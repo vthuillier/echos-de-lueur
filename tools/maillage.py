@@ -1,0 +1,191 @@
+"""Fabrique des volumes : sphères, tubes, boîtes, formes gonflées. Une unité vaut une case de la carte.
+
+x va vers l'est, y vers le haut, z vers le sud (vers nous). Un sommet porte une couleur, une « lueur » (1 : il éclaire
+la nuit) et un os (la partie du corps qui le fait bouger).
+"""
+
+import numpy as np
+from scipy.spatial import Delaunay, QhullError
+
+
+class Volume:
+    def __init__(s):
+        s.p, s.n, s.c, s.o, s.f = [], [], [], [], []
+        s.nb = 0
+
+    def pose(s, p, f, couleur, n=None, os=0, lueur=0, ombre=0.0):
+        """p : sommets, f : triangles (sens direct vu du dehors). Sans normales, elles sont lissées."""
+        p, f = np.asarray(p, float), np.asarray(f, int).reshape(-1, 3)
+        if n is None:
+            n = normales(p, f)
+        c = np.zeros((len(p), 4))
+        c[:, :3] = couleur
+        if ombre:  # plus sombre vers le bas : le volume se lit mieux
+            h = p[:, 1]
+            t = (h - h.min()) / max(1e-6, np.ptp(h))
+            c[:, :3] *= (1 - ombre * (1 - t))[:, None]
+        c[:, 3] = lueur * 255
+        s.p.append(p), s.n.append(n), s.c.append(c), s.o.append(np.full(len(p), os)), s.f.append(f + s.nb)
+        s.nb += len(p)
+        return s
+
+    def ajoute(s, v, dx=0, dy=0, dz=0, k=1.0):
+        for p, n, c, o in zip(v.p, v.n, v.c, v.o):
+            s.p.append(p * k + (dx, dy, dz)), s.n.append(n), s.c.append(c), s.o.append(o)
+        s.f += [f + s.nb for f in v.f]
+        s.nb += v.nb
+        return s
+
+    # ---- formes
+    def sphere(s, x, y, z, rx, ry=None, rz=None, c=(255, 255, 255), rot=0, seg=12, tour=8, **o):
+        ry, rz = ry or rx, rz or rx
+        P, F = [], []
+        for j in range(tour + 1):
+            a = np.pi * j / tour
+            for i in range(seg):
+                b = 2 * np.pi * i / seg
+                P.append((np.sin(a) * np.cos(b), np.cos(a), np.sin(a) * np.sin(b)))
+        for j in range(tour):
+            for i in range(seg):
+                a, b = j * seg + i, j * seg + (i + 1) % seg
+                if j:
+                    F.append((a, b, b + seg))
+                if j < tour - 1:
+                    F.append((a, b + seg, a + seg))
+        P = np.array(P)
+        N = P / (rx, ry, rz)
+        N /= np.linalg.norm(N, axis=1)[:, None]
+        R = tourne_z(rot)
+        # deux anneaux de pôle confondus : sans conséquence
+        return s.pose(P * (rx, ry, rz) @ R.T + (x, y, z), F, c, N @ R.T, **o)
+
+    def tube(s, pts, r0, r1, c, seg=8, **o):
+        """Un tube arrondi aux deux bouts, qui suit des points et change d'épaisseur."""
+        pts = np.asarray(pts, float)
+        n = len(pts) - 1
+        axes, rayons = [], []
+        d0 = pts[1] - pts[0]
+        d0 /= np.linalg.norm(d0) + 1e-9
+        d1 = pts[-1] - pts[-2]
+        d1 /= np.linalg.norm(d1) + 1e-9
+        for a in (0.0, 0.5, 0.87):
+            axes.append(pts[0] - d0 * r0 * np.sqrt(1 - a * a)), rayons.append(max(1e-3, r0 * a))
+        for i in range(n + 1):
+            axes.append(pts[i]), rayons.append(r0 + (r1 - r0) * i / n)
+        for a in (0.87, 0.5, 0.0):
+            axes.append(pts[-1] + d1 * r1 * np.sqrt(1 - a * a)), rayons.append(max(1e-3, r1 * a))
+        axes = np.array(axes)
+        P = []
+        u = None
+        for i, (q, r) in enumerate(zip(axes, rayons)):
+            d = axes[min(i + 1, len(axes) - 1)] - axes[max(i - 1, 0)]
+            d = d / (np.linalg.norm(d) + 1e-9)
+            if u is None:
+                u = np.cross(d, (0, 0, 1.0) if abs(d[2]) < 0.9 else (1.0, 0, 0))
+            u = u - d * np.dot(u, d)
+            u /= np.linalg.norm(u) + 1e-9
+            v = np.cross(d, u)
+            for k in range(seg):
+                t = 2 * np.pi * k / seg
+                P.append(q + (u * np.cos(t) + v * np.sin(t)) * r)
+        F = []
+        for j in range(len(axes) - 1):
+            for k in range(seg):
+                a, b = j * seg + k, j * seg + (k + 1) % seg
+                F += [(a, b, b + seg), (a, b + seg, a + seg)]
+        return s.pose(P, F, c, **o)
+
+    def boite(s, x0, y0, z0, x1, y1, z1, c, **o):
+        q = [(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1), (x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0)]
+        for a in ((0, 1, 2, 3), (1, 5, 6, 2), (5, 4, 7, 6), (4, 0, 3, 7), (3, 2, 6, 7), (4, 5, 1, 0)):
+            s.face([q[i] for i in a], c, **o)
+        return s
+
+    def face(s, pts, c, **o):
+        """Un polygone plat, sens direct vu du dehors."""
+        pts = np.asarray(pts, float)
+        n = np.cross(pts[1] - pts[0], pts[2] - pts[0])
+        n = np.tile(n / (np.linalg.norm(n) + 1e-9), (len(pts), 1))
+        return s.pose(pts, [(0, i, i + 1) for i in range(1, len(pts) - 1)], c, n, **o)
+
+    def tableaux(s):
+        return tuple(np.concatenate(x) if x else np.zeros((0, 3)) for x in (s.p, s.n, s.c, s.o, s.f))
+
+
+def tourne_z(degres):
+    a = np.radians(degres)
+    return np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1.0]])
+
+
+def normales(p, f):
+    """Normales lissées ; les sommets au même endroit partagent la leur."""
+    fn = np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]])
+    _, g = np.unique(np.round(p, 5), axis=0, return_inverse=True)
+    g = g.reshape(-1)
+    n = np.zeros((g.max() + 1, 3))
+    for k in range(3):
+        np.add.at(n, g[f[:, k]], fn)
+    n = n[g]
+    return n / (np.linalg.norm(n, axis=1)[:, None] + 1e-12)
+
+
+def dedans(poly, q):
+    m = np.zeros(len(q), bool)
+    n = len(poly)
+    for j in range(n):
+        (x1, y1), (x2, y2) = poly[j], poly[(j + 1) % n]
+        if y1 != y2:
+            m ^= ((y1 > q[:, 1]) != (y2 > q[:, 1])) & (q[:, 0] < (x2 - x1) * (q[:, 1] - y1) / (y2 - y1) + x1)
+    return m
+
+
+def au_bord(poly, q):
+    """Distance de chaque point au contour."""
+    d = np.full(len(q), 1e9)
+    n = len(poly)
+    for j in range(n):
+        a, b = np.array(poly[j]), np.array(poly[(j + 1) % n])
+        ab = b - a
+        t = np.clip(((q - a) @ ab) / (ab @ ab + 1e-12), 0, 1)
+        d = np.minimum(d, np.linalg.norm(q - a - t[:, None] * ab, axis=1))
+    return d
+
+
+def remplit(poly, pas):
+    """Découpe un polygone en triangles réguliers. Rend points, triangles, et nombre de points du contour."""
+    poly = np.asarray(poly, float)
+    bord = []
+    n = len(poly)
+    for j in range(n):
+        a, b = poly[j], poly[(j + 1) % n]
+        k = max(1, int(round(np.linalg.norm(b - a) / pas)))
+        bord += [a + (b - a) * i / k for i in range(k)]
+    garde = [bord[0]]
+    for q in bord[1:]:  # les courbes ont trop de points
+        if np.linalg.norm(q - garde[-1]) > pas * 0.55:
+            garde.append(q)
+    bord = np.array(garde if len(garde) > 2 else bord)
+    x0, y0 = bord.min(0)
+    x1, y1 = bord.max(0)
+    g = [
+        (x + (pas / 2 if j % 2 else 0), y)
+        for j, y in enumerate(np.arange(y0 + pas / 2, y1, pas * 0.87))
+        for x in np.arange(x0 + pas / 4, x1, pas)
+    ]
+    g = np.array(g).reshape(-1, 2)
+    if len(g):
+        g = g[dedans(bord, g)]
+    if len(g):
+        g = g[au_bord(bord, g) > pas * 0.45]
+    q = np.concatenate([bord, g])
+    if len(q) < 3:
+        return q, np.zeros((0, 3), int), len(bord)
+    try:  # un léger tremblement évite les points alignés
+        t = Delaunay(q + np.random.default_rng(1).normal(0, 1e-4, q.shape)).simplices
+    except QhullError:  # forme trop fine pour avoir une surface
+        return q, np.zeros((0, 3), int), len(bord)
+    t = t[dedans(bord, q[t].mean(1))]
+    u, v = q[t[:, 1]] - q[t[:, 0]], q[t[:, 2]] - q[t[:, 0]]
+    aire = u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0]
+    t[aire < 0] = t[aire < 0][:, ::-1]
+    return q, t[np.abs(aire) > 1e-6], len(bord)
