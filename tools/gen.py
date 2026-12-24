@@ -3,7 +3,7 @@
 import sys, os, numpy as np
 from collections import deque
 from pix import png, rgb, rgb15, Art, iris
-import tiles as T, creatures as K, content as C, contenu2, villes, bestiaire, mots, langue, tableaux
+import tiles as T, creatures as K, content as C, contenu2, villes, fin, bestiaire, mots, langue, tableaux
 
 OUT = []
 w = OUT.append

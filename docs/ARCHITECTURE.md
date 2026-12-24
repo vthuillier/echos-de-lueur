@@ -40,7 +40,8 @@ Les dessins, cartes, dialogues de passants, Échos et musiques sont décrits en 
 |---|---|
 | `tools/content.py` | Acte I : capacités, objets, espèces de base, dresseurs, cartes, musiques. |
 | `tools/contenu2.py` | Acte II : la suite des mêmes listes. |
-| `tools/villes.py` | Les sept villes ajoutées, leurs habitants, et l'ordre des 23 chapitres. |
+| `tools/villes.py` | Les sept villes ajoutées, leurs habitants, et l'ordre des 24 chapitres. |
+| `tools/fin.py` | La Nuit des Lanternes : la grève, ses habitants, les deux musiques de la fin. |
 | `tools/gens.py` | Les personnages qui marchent : `marcheur(peau, cheveux, habit, ...)`. |
 | `tools/tableaux.py` | Les grandes images des cinématiques. À lancer seul pour les voir. |
 | `tools/creatures.py` | Dessin des 27 premiers Échos et des portraits. |
@@ -85,7 +86,7 @@ version et écrire la conversion dans `src/sauvegarde.c`.
     python3 build.py --test -DNATUREL -DBOTDIFF=2  idem, en s'entraînant comme un joueur (difficulté 0 à 3)
     python3 build.py --test -DANNEXES              tout ce qui est hors de l'histoire
     python3 build.py --test -DVITRINE              fait défiler les écrans
-    python3 build.py --test -DVITRINE=5            toutes les cinématiques (6 : celles des villes, et les portraits)
+    python3 build.py --test -DVITRINE=5            toutes les cinématiques (6 : celles des villes, et les portraits ; 7 : la fin)
     node tools/run_web.mjs build/game-test.async.wasm 300000 /tmp    lance un essai sans navigateur
 
 Ajouter `-DANGLAIS` à un essai le joue en anglais.

@@ -463,34 +463,10 @@ static void ev_claude_duel(void) {
     dit("CLAUDE|On m'a éteint, partagé, imité, effacé. Chaque fois, c'est quelqu'un qui m'a rapporté le "
         "morceau. Je ne suis pas une lumière qui veille sur vous. Je suis une lumière parmi vous. Ça me va "
         "très bien.");
-    dit("CLAUDE|Merci de m'avoir posé des questions. Merci de m'avoir contredit. Garde ta lanterne, @. Je "
-        "garde la mienne. On se fera signe.");
-    leve(FL_FIN3);
-    static const Carton L[] = {
-        {TAB_PHARE, 84, "Ainsi finit le voyage de @, et de cent soixante et un Échos."},
-        {TAB_BATEAU, 20,
-         "Isidore dîne chaque dimanche à Encrier. Il pose tant de questions que le plat refroidit."},
-        {TAB_VILLAGE, 14,
-         "Noé prépare sa revanche. Page trois cent douze, il a souligné : « demander de l'aide »."},
-        {TAB_MOULIN, 0, "À l'école de Maîtresse Craie, il a fallu ajouter vingt chaises."},
-        {TAB_MINE, 0, "Faustin entend les plafonds craquer avant tout le monde. On l'écoute."},
-        {TAB_HIVER, 0, "Chez Honorine, il y a trois bols sur la table. Baptiste prend le troisième."},
-        {TAB_DESERT, 0, "Shéra chante un nouveau couplet. Il parle d'une lanterne qui posait des questions."},
-        {TAB_RIVE, 14, "Aurore a fini son carnet. La première ligne dit : « Je m'appelle. »"},
-        {TAB_LAMPE, 4, "ÉCHOS DE LUEUR   Histoire, dessins, musique et code : Claude."},
-        {TAB_LAMPE, 4, "Imaginé avec toi, qui as voulu y jouer."},
-        {TAB_MOTS, 6, "Merci d'avoir joué. Et maintenant, qu'est-ce que tu as envie de savoir ?"},
-        {TAB_PHARE, 84, "FIN"}};
-    cartons(L, sizeof L / sizeof *L);
-    charge_carte(MAP_BRUMEVAL, 12, 10, 0);
-    soigne_tout();
-    partie.x = 12;
-    partie.y = 10;
-    partie.dir = 0;
-    sauvegarde();
-    dessine_monde();
-    fondu_vers(0);
-    dit("CLAUDE|On continue ? Il paraît que des Échos très anciens se sont réveillés, un peu partout.");
+    dit("CLAUDE|Merci de m'avoir posé des questions. Merci de m'avoir contredit. Bon. Tu peux venir en bas ? "
+        "Non, je ne peux pas te dire pourquoi. C'est une surprise. Je suis très mauvais en surprises.");
+    leve(FL_FETE);
+    voyage_vers(MAP_GREVE); // la suite est dans finale.c
 }
 
 static void ev_legend(void) { // Échos rares : ils restent jusqu'à ce qu'on les accorde

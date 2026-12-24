@@ -2,7 +2,8 @@
 
 static u8 teinte_r = 32, teinte_v = 32, teinte_b = 32;
 
-static int heure(void) { return partie.temps % 1200; }
+// Sur la grève des lanternes, il fait toujours nuit.
+static int heure(void) { return partie.carte == MAP_GREVE ? 900 : partie.temps % 1200; }
 
 // Vrai la nuit.
 static int fait_nuit(void) {

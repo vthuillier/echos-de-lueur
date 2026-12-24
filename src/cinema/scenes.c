@@ -501,11 +501,11 @@ static void cartons(const Carton *c, int n) {
 
 static void carton_chapitre(int i) {
     static const u8 T[NB_CHAPITRES][2] = {
-        {TAB_VILLAGE, 40}, {TAB_MOULIN, 20}, {TAB_PHARE, 70},   {TAB_MOTS, 20},   {TAB_VAGUE, 20},
-        {TAB_VILLAGE, 40}, {TAB_MIROIR, 90}, {TAB_MINE, 20},    {TAB_HIVER, 30},  {TAB_HIVER, 0},
-        {TAB_MIROIR, 0},   {TAB_LAMPE, 10},  {TAB_RIVE, 40},    {TAB_DESERT, 30}, {TAB_RIVE, 40},
-        {TAB_VAGUE, 20},   {TAB_VAGUE, 0},   {TAB_VILLAGE, 40}, {TAB_BLANC, 0},   {TAB_BLANC, 30},
-        {TAB_BLANC, 60},   {TAB_ARENE, 40},  {TAB_PHARE, 70}};
+        {TAB_VILLAGE, 40}, {TAB_MOULIN, 20}, {TAB_PHARE, 70},   {TAB_MOTS, 20},     {TAB_VAGUE, 20},
+        {TAB_VILLAGE, 40}, {TAB_MIROIR, 90}, {TAB_MINE, 20},    {TAB_HIVER, 30},    {TAB_HIVER, 0},
+        {TAB_MIROIR, 0},   {TAB_LAMPE, 10},  {TAB_RIVE, 40},    {TAB_DESERT, 30},   {TAB_RIVE, 40},
+        {TAB_VAGUE, 20},   {TAB_VAGUE, 0},   {TAB_VILLAGE, 40}, {TAB_BLANC, 0},     {TAB_BLANC, 30},
+        {TAB_BLANC, 60},   {TAB_ARENE, 40},  {TAB_PHARE, 70},   {TAB_LANTERNES, 96}};
     commence_film();
     bande_bas = 66;
     montre_tableau(T[i][0], T[i][1], 0);

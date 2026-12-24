@@ -403,7 +403,7 @@ static void essais_annexes(void) {
                 image_monde();
                 nuit += palette[40] != d;
             }
-            n += dehors() ? nuit >= 4 : nuit == 0;
+            n += dehors() && m != MAP_GREVE ? nuit >= 4 : nuit == 0; // sur la grève, il fait toujours nuit
         }
         STEP(26, n == NB_CARTES);
     }

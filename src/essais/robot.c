@@ -27,7 +27,8 @@ static const But BUTS[] = {
     {ev_page, FL_MEM_PAGE, 0},     {ev_noe_blanc, FL_NOEB, 0},     {ev_omblanc, FL_FIN2, 60},
     {ev_octave, FL_JARD, 0},       {ev_octave, FL_VENTS, 0},       {ev_champ, FL_AR1, 65},
     {ev_champ, FL_AR2, 65},        {ev_champ, FL_AR3, 66},         {ev_champ, FL_AR4, 67},
-    {ev_champ, FL_CHAMP, 70},      {ev_isidore, FL_LETTRE2, 0},    {ev_claude_duel, FL_FIN3, 74}};
+    {ev_champ, FL_CHAMP, 70},      {ev_isidore, FL_LETTRE2, 0},    {ev_claude_duel, FL_FETE, 74},
+    {ev_fete, FL_FIN3, 0}};
 #define NB_BUTS (int)(sizeof BUTS / sizeof *BUTS)
 #ifndef BOTDIFF
 #define BOTDIFF 1

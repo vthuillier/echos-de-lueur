@@ -20,6 +20,26 @@ static void vitrine(void) { // montre chaque menu ; les touches viennent du scri
     fondu = 0;
     int t;
     charge_carte(MAP_ENCRIER, 12, 12, 0);
+#if VITRINE == 7 // la fin : la grève, puis tout ce qui suit
+    partie.temps = 52000;
+    partie.pas = 21480;
+    partie.victoires = 214;
+    partie.paix = 6;
+    partie.mots_nes = 3;
+    partie.sort_miroir = 1;
+    for (int i = 0; i < 6; i++) partie.equipe[i].lieu = 3 + i * 7, partie.promesse[i] = TENUE;
+    partie.equipe[2] = echo_du_mot("Brouette", 40);
+    leve(FL_PARLE);
+    leve(FL_FETE);
+    fondu = 16;
+    partie.chapitre = NB_CHAPITRES - 1;
+    voyage_vers(MAP_GREVE);
+#ifdef DIRECT
+    fondu_vers(16);
+    grande_fin("Lumière");
+#endif
+    boucle_monde();
+#endif
 #if VITRINE == 6 // les villes : cinématiques, chant, et une vue de chaque carte
     fondu = 16;
     film_moulin();
@@ -28,16 +48,18 @@ static void vitrine(void) { // montre chaque menu ; les touches viennent du scri
     film_choeur();
     film_caravane();
     film_quarante_lampes();
-    static const u8 V[][3] = {{MAP_MOULIN, 10, 10}, {MAP_DIGUE, 12, 9}, {MAP_FILON, 10, 9}, {MAP_CHOEUR, 10, 10},
-                              {MAP_OASIS, 10, 10},  {MAP_BARQUES, 10, 9}, {MAP_MEMOIRE, 10, 8}, {MAP_SALLE, 8, 6}};
+    static const u8 V[][3] = {{MAP_MOULIN, 10, 10}, {MAP_DIGUE, 12, 9},  {MAP_FILON, 10, 9},
+                              {MAP_CHOEUR, 10, 10}, {MAP_OASIS, 10, 10}, {MAP_BARQUES, 10, 9},
+                              {MAP_MEMOIRE, 10, 8}, {MAP_SALLE, 8, 6}};
     for (int i = 0; i < 8; i++) {
         charge_carte(V[i][0], V[i][1], V[i][2], 0);
         fondu = 0;
         for (int k = 0; k < 40; k++) image_monde();
     }
-    static const char *const QUI[] = {"MATHURIN", "CRAIE", "NESTOR", "GARANCE", "FAUSTIN", "HONORINE",
-                                      "CÉLESTE", "SHÉRA", "CORENTIN", "LUCIEN", "ÉLIAS", "PAPA"};
-    for (int i = 0; i < 12; i++) dit(formate("%s|Bonjour, @ ! Belle journée pour poser une question.", QUI[i]));
+    static const char *const QUI[] = {"MATHURIN", "CRAIE", "NESTOR",   "GARANCE", "FAUSTIN", "HONORINE",
+                                      "CÉLESTE",  "SHÉRA", "CORENTIN", "LUCIEN",  "ÉLIAS",   "PAPA"};
+    for (int i = 0; i < 12; i++)
+        dit(formate("%s|Bonjour, @ ! Belle journée pour poser une question.", QUI[i]));
     menu_voyage();
     for (;;) dit(chant(3) ? "CÉLESTE|Juste !" : "CÉLESTE|Raté.");
     bilan_film = 2;

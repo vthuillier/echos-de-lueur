@@ -154,21 +154,26 @@ static int menu_voyage(void) {
             "lumière. Pour l'instant, on marche. C'est joli aussi.");
         return 0;
     }
+    if (partie.carte == MAP_GREVE && !drapeau(FL_FIN3)) {
+        dit("CLAUDE|Partir maintenant ? Ils sont tous là, @. Colombe t'attend au bout du ponton.");
+        return 0;
+    }
     if (carte->ambiance > MOOD_LAVA) {
         dit("CLAUDE|Il me faut le ciel au-dessus de nous. Sortons d'abord.");
         return 0;
     }
-    static const u8 T[2][7] = {
-        {MAP_MOULIN, MAP_PORT, MAP_FRANCHE, MAP_DIGUE, MAP_FILON, MAP_SOINDRE, MAP_CHOEUR},
+    static const u8 T[2][8] = {
+        {MAP_MOULIN, MAP_PORT, MAP_FRANCHE, MAP_DIGUE, MAP_FILON, MAP_SOINDRE, MAP_CHOEUR, MAP_GREVE},
         {MAP_ENCRIER, MAP_OASIS, MAP_PALIM, MAP_BARQUES, MAP_FORGE, MAP_ENCRIER, MAP_ENCRIER}};
     static const char *const RIVES[] = {"Notre rive", "L'autre rive"};
     int rive = drapeau(FL_ENCR) ? demande("CLAUDE|De quel côté de l'eau ?", RIVES, 2) : 0;
-    const char *o[8];
-    u8 id[8];
+    const char *o[9];
+    u8 id[9];
     int n = 0;
-    for (int i = 0; i < (rive ? 5 : 7); i++) {
+    for (int i = 0; i < (rive ? 5 : 8); i++) {
         int m = T[rive][i];
-        if (m != partie.carte && partie.visitees[m >> 3] >> (m & 7) & 1 && ARRIVEES[m * 2]) {
+        int connue = partie.visitees[m >> 3] >> (m & 7) & 1 || (m == MAP_GREVE && drapeau(FL_FIN3));
+        if (m != partie.carte && connue && ARRIVEES[m * 2]) {
             o[n] = CARTES[m].nom;
             id[n++] = m;
         }
@@ -209,8 +214,11 @@ static const char *conseil_acte2(void) {
                ? "Au bout de la Ville d'Avant, il y a le Blanc. Je suis avec toi. Niveau 60 conseillé."
            : !drapeau(FL_CHAMP) ? "Octave peut te mener aux Quatre Vents. Cinq amis t'y attendent, et aucun "
                                   "ne te fera de cadeau. Niveau 65 conseillé."
-           : !drapeau(FL_FIN3) ? "Viens me voir en haut du Grand Phare. J'ai une faveur à te demander."
-                               : "On a tout vécu, ou presque. Des Échos rares se cachent encore : au jardin, "
-                                 "sur la crête, dans le bois, à la Bibliothèque et dans le Blanc. Et Colombe "
-                                 "récompense un Carnet bien rempli.";
+           : !drapeau(FL_FETE) && !drapeau(FL_FIN3)
+               ? "Viens me voir en haut du Grand Phare. J'ai une faveur à te demander."
+           : !drapeau(FL_FIN3)
+               ? "Colombe t'attend au bout du ponton. Prends le temps de dire bonsoir à tout le monde."
+               : "On a tout vécu, ou presque. Des Échos rares se cachent encore : au jardin, "
+                 "sur la crête, dans le bois, à la Bibliothèque et dans le Blanc. Et Colombe "
+                 "récompense un Carnet bien rempli.";
 }

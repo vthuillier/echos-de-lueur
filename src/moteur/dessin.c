@@ -161,8 +161,8 @@ static const char *fin_du_mot(const char *s) {
     for (;; s++) {
         while (*s && *s != ' ') s++;
         u8 suivant = *s ? s[1] : 0;
-        if (!*s || ((u8)s[-1] != 0xAB && suivant != 0xBB && suivant != '?' && suivant != '!' && suivant != ':' &&
-                    suivant != ';'))
+        if (!*s || ((u8)s[-1] != 0xAB && suivant != 0xBB && suivant != '?' && suivant != '!' &&
+                    suivant != ':' && suivant != ';'))
             return s;
     }
 }

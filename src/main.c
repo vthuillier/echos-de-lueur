@@ -47,6 +47,7 @@
 #include "cinema/monde_filme.c"
 #include "cinema/evolution.c"
 #include "cinema/scenes.c"
+#include "cinema/finale.c"
 #include "monde/lieux.c"
 
 // Histoire, Claude, et ce qu'on fait à côté
@@ -60,6 +61,7 @@
 #include "annexe/promesses.c"
 #include "histoire/villes2.c"
 #include "histoire/acte2.c"
+#include "histoire/finale.c"
 #include "annexe/medailles.c"
 #include "histoire/naissance.c"
 #include "menus/options.c"

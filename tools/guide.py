@@ -187,6 +187,7 @@ STORY = [
     "Tout ce qu’on a voulu effacer s’est rassemblé en un Écho, Omblanc, qui porte la peine de tout le monde.",
     "Isidore, Vérane, Baptiste, Vesper et Noé, l’un après l’autre. C’est le tournoi final.",
     "Claude, qui a commenté tous tes combats, aimerait jouer une fois contre toi. Sans faire semblant de perdre.",
+    "Tout le monde t’attend sur la grève. Chacun confie un mot à une lanterne. Tu écris le tien, et la nuit répond jusqu’à l’aube.",
 ]
 CH = [(a, b) for (a, _, _, _), b in zip(C.CHAPTERS, STORY)]
 port = None
@@ -224,7 +225,7 @@ tpl = pathlib.Path('web/guide.html').read_text('utf-8')
 for k, v in (
     ('GENS', gens),
     ('CH1', chap(0, 12)),
-    ('CH2', chap(12, 23)),
+    ('CH2', chap(12, 24)),
     ('EQ', eq),
     ('DATA', json.dumps(E, ensure_ascii=False, separators=(',', ':')).replace('},{', '},\n{')),
     ('DATA_EN', json.dumps(ANGLAIS, ensure_ascii=False, separators=(',', ':')).replace('],[', '],\n[')),

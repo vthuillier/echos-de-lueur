@@ -23,7 +23,8 @@ static struct {
     u16 allumees;         // un bit par groupe de fenêtres ou de barques
     u8 niveau[14];        // éclat de chaque groupe, 0 à 16
     u8 orage;             // images restantes d'un éclair
-    s16 leve;             // hauteur de la vague, ou ouverture du voile
+    s16 leve;             // hauteur de la vague, ouverture du voile, ou chemin parcouru
+    s16 nuit;             // obscurité de l'aube, 0 à 16
     s16 bouge_x, bouge_y; // secousse
 } vue;
 
@@ -191,9 +192,31 @@ static void vit_mine(void) {
     if (vue.t % 40 == 0) etincelle(E_POUSSIERE, hasard(240), 34, 0, 6, 1, 60);
 }
 
-static void (*const VIES[])(void) = {vit_phare,  vit_lampe, vit_mots,   vit_village, vit_miroir,
-                                     vit_vague,  vit_blanc, vit_arene,  vit_rive,    vit_bateau,
-                                     vit_moulin, vit_hiver, vit_desert, vit_mine};
+static void vit_lanternes(void) {
+    vit_groupes(14);
+    for (int k = 0; k < 14; k++)
+        eclaire(k + 1, k % 5 == 3 ? RVB(255, 150, 120) : RVB(255, 184, 88),
+                vue.niveau[k] - (sinus(vue.t * 3 + k * 53) > 60) * 3);
+    ecart_y[2] = vue.t / 6; // elles montent, sans fin
+}
+
+// Le petit jour : vue.nuit descend de 14 à 0, les couleurs et les rayons arrivent. vue.leve fait défiler le chemin.
+static void vit_aube(void) {
+    const u16 *p = couleurs_tableau();
+    for (int k = 1; k < 32; k++) {
+        u16 c = k == 9 ? melange(p[9], p[5], vue.nuit) : p[k]; // la nuit, pas encore de soleil
+        palette[k] = melange(c, RVB(10, 14, 52), vue.nuit * 7 / 8);
+    }
+    for (int k = 0; k < 14; k++) {
+        int f = 7 + (sinus(vue.t + k * 73) * 4 >> 7);
+        eclaire(k + 1, RVB(200, 130, 70), k & 1 ? f * (14 - vue.nuit) / 14 : 0);
+    }
+    ecart_x[1] = vue.leve;
+}
+
+static void (*const VIES[])(void) = {vit_phare,  vit_lampe, vit_mots,      vit_village, vit_miroir, vit_vague,
+                                     vit_blanc,  vit_arene, vit_rive,      vit_bateau,  vit_moulin, vit_hiver,
+                                     vit_desert, vit_mine,  vit_lanternes, vit_aube};
 
 // Adoucit un mouvement : lent au départ et à l'arrivée. Rend de 0 à 256.
 static int adouci(int i, int n) {

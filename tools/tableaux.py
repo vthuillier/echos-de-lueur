@@ -784,7 +784,147 @@ def mine():
     )
 
 
-TABLEAUX = [phare, lampe, mots, village, miroir, vague, blanc, arene, rive, bateau, moulin, hiver, desert, mine]
+def lanternes():
+    """La Nuit des Lanternes. 256 de haut : la foule sur la grève en bas, puis la caméra monte avec les lumières."""
+    a, b, c = Plan(256), Plan(256), Plan(256)
+    a.degrade(0, 172, [1, 2, 3, 4, 5])
+    etoiles(a, 150, 150, 7, 8, 81)
+    for x, w, h in ((20, 46, 10), (92, 38, 7), (236, 44, 13)):
+        a.ovale(x, 173, w, h, 6)
+    a.rect(224, 146, 5, 18, 9).rect(222, 143, 9, 4, 9).rect(224, 144, 5, 2, 10)  # le Grand Phare, au loin
+    a.degrade(172, 256, [11, 12, 13])
+    vagues(a, 173, 214, 14, 82)
+    r = np.random.RandomState(83)
+    for _ in range(60):  # les reflets des lanternes
+        x, y = r.randint(2, L - 8), r.randint(176, 206)
+        a.rect(x, y, 2 + (y - 172) // 6, 1, 10)
+    # la grève et la foule, de dos
+    b.poly([(0, 256), (0, 208), (60, 204), (128, 206), (200, 203), (256, 208), (256, 256)], 3)
+    b.poly([(0, 256), (0, 220), (80, 216), (170, 219), (256, 220), (256, 256)], 2)
+    gens = [(12, 26, 'q'), (31, 28, 'h'), (49, 18, 'e'), (66, 29, 'l'), (84, 27, 't'), (104, 25, 'q'), (150, 25, 'l'),
+            (168, 17, 'e'), (184, 29, 'm'), (203, 27, 'b'), (221, 25, 'q'), (241, 28, 'l')]  # fmt: skip
+    for k, (x, h, genre) in enumerate(gens):
+        y = 222 + (k * 5) % 7
+        corps = 4 + k % 3
+        b.poly([(x - 5, y), (x - 4, y - h + 9), (x + 4, y - h + 9), (x + 5, y)], corps)
+        b.ovale(x, y - h + 5, 4, 4.6, 7 if k % 2 else 8)
+        if genre == 't':
+            b.rect(x - 7, y - h + 1, 14, 2, 9).rect(x - 4, y - h - 6, 8, 8, 9)
+        if genre == 'm':
+            b.ovale(x, y - h + 3, 5.4, 4, 10)
+        if genre == 'l':
+            b.poly([(x - 5, y - h + 14), (x - 4, y - h + 2), (x + 4, y - h + 2), (x + 5, y - h + 14)], 7 if k % 2 else 9)
+        if genre == 'b':
+            b.rect(x - 5, y - h + 1, 10, 3, 11)
+        if genre == 'h':
+            b.ovale(x + 4, y - h, 2.4, 2.4, 7)
+        if k % 2:  # un bras levé
+            b.trait([(x + 4, y - h + 11), (x + 9, y - h + 1)], 1.1, corps)
+    # toi, au bout, avec la lanterne de Claude à ton côté
+    b.poly([(122, 224), (123, 206), (132, 206), (133, 224)], 11).ovale(127.5, 202, 4.2, 4.6, 7)
+    b.trait([(131, 208), (136, 198)], 1.2, 11)
+    b.contour(1)
+    for y in range(180, 230):  # un liseré de lumière sur les épaules
+        for x in range(1, L - 1):
+            if b.i[y, x] == 1 and b.i[y - 1, x] == 0 and b.i[y + 1, x] > 3:
+                b.i[y, x] = 12
+    # les lanternes : 14 groupes, posées sur la grille des tuiles pour qu'un même dessin resserve. Le plan défile
+    # vers le haut et se répète : il doit être rempli partout.
+    pris = np.zeros((32, 32), bool)
+    n = 0
+    for _ in range(4000):
+        t = 3 if n < 34 else 2
+        u, v = r.randint(0, 33 - t), r.randint(0, 33 - t)
+        if n >= 120 or pris[v : v + t, u : u + t].any():
+            continue
+        pris[v : v + t, u : u + t] = True
+        g = 1 + n % 14
+        x, y, rayon = u * 8 + t * 4, v * 8 + t * 4, t * 4.2
+        c.ou(np.hypot(c.x - x, c.y - y) / rayon + c.t * 0.9 < 1, g)
+        c.rect(x - t // 2, y - t // 2, t, t + 1, g)
+        n += 1
+    return dict(
+        nom='LANTERNES',
+        plans=[a, b, c],
+        pals=[
+            pal('#070a24', '#0d1234', '#172050', '#2b3272', '#4a4488', '#0c1230', '#ffffff', '#8c98d8', '#8a86b0', '#e8a85c',
+                '#15265a', '#101d48', '#0b1434', '#35559c'),
+            pal('#0a0718', '#17132c', '#231c3c', '#2c2650', '#38264c', '#223250', '#4a3040', '#2e2438', '#2a1a30', '#7a5a2c',
+                '#7a3440', '#ffc470'),
+            None,
+        ],
+    )
+
+
+def aube():
+    """Le chemin du retour, au petit matin. Le plan 1 défile : le motif se répète tous les 256 pixels."""
+    a, b, c = Plan(160), Plan(160), Plan(160)
+    a.degrade(0, 84, [1, 2, 3, 4, 5])
+    etoiles(a, 26, 26, 7, 8, 91)
+    a.ovale(70, 85, 20, 20, 9)
+    r = np.random.RandomState(92)
+    for _ in range(6):
+        x, y, w = r.randint(0, L), r.randint(18, 56), r.randint(20, 40)
+        for k in range(5):
+            for dx in (-L, 0, L):
+                a.ovale(x + dx + (k - 2) * w / 4, y + r.randint(-2, 3), w / 4, 3 + r.randint(0, 3), 10)
+    for x, w, h in ((140, 40, 8), (22, 34, 6)):
+        a.ovale(x, 85, w, h, 6)
+    a.degrade(84, 160, [11, 12, 13])
+    vagues(a, 86, 112, 14, 93)
+    for y in range(86, 112, 2):
+        w = 16 + (y - 84) // 2 + r.randint(0, 8)
+        a.rect(70 - w // 2 + r.randint(-3, 4), y, w, 1, 9)
+    a.poly([(186, 90), (196, 80), (226, 78), (244, 90)], 6)  # le Grand Phare
+    for y in range(44, 80):
+        w = 4 + (y - 44) / 14
+        for x in range(int(210 - w), int(211 + w)):
+            a.i[y, x] = (15 if (y - 44) // 7 % 2 else 7) if x < 211 else (4 if (y - 44) // 7 % 2 else 8)
+    a.rect(204, 41, 13, 3, 6).rect(207, 34, 7, 7, 9).poly([(203, 35), (210, 28), (211, 28), (218, 35)], 15)
+
+    def onde(x, h, *k):
+        return h + sum(u * np.sin(2 * np.pi * n * x / L + p) for u, n, p in k)
+
+    for x in range(L):
+        y1 = int(onde(x, 101, (4, 1, 0), (2, 3, 1)))
+        b.i[y1:, x] = 2
+        b.i[y1 : y1 + 2, x] = 3
+        y2 = int(onde(x, 111, (2, 2, 2)))
+        for y in range(y2, 126):  # le chemin
+            b.i[y, x] = 5 if BAYER[y % 4, x % 4] < 0.8 else 6
+        b.i[y2, x] = 4
+        y3 = int(onde(x, 124, (1.5, 3, 0)))
+        b.i[y3:, x] = 7
+        b.i[y3 : y3 + 1, x] = 3
+    for k in range(70):  # herbes et fleurs
+        x = (k * 37 + r.randint(0, 9)) % L
+        y = int(onde(x, 101, (4, 1, 0), (2, 3, 1))) if k % 2 else 125 + r.randint(0, 10)
+        for d in (-1, 1):
+            b.rect((x + d) % L, y - 2, 1, 4, 3)
+        if k % 5 == 0:
+            b.rect(x, y - 5, 1, 5, 2).rect(max(0, x - 1), y - 6, 3, 2, 8 + k // 5 % 3)
+    for x in (36, 164):  # une barrière
+        for d in (0, 14, 28):
+            b.rect(x + d, 92, 3, 14, 11)
+        b.rect(x - 3, 95, 38, 2, 11).rect(x - 3, 100, 38, 2, 11)
+    b.contour(1)
+    b.i[:, 0], b.i[:, -1] = b.i[:, 1], b.i[:, -2]  # pas de trait au raccord, le plan défile
+    secteurs(c, 70, 82, 14, rayon=230)
+    c.i[92:] = 0
+    return dict(
+        nom='AUBE',
+        plans=[a, b, c],
+        pals=[
+            pal('#4a5cae', '#8a86cc', '#d898bc', '#f8b498', '#ffdc9c', '#5c5a94', '#ffffff', '#c8bce4', '#fff6cc', '#ffd8cc',
+                '#7c98d4', '#5a78bc', '#40589c', '#ffe4b8', '#e85c50'),
+            pal('#1c1a38', '#4c9c60', '#8cd070', '#d8a878', '#f0cc98', '#e0b484', '#3c8454', '#ff8c9c', '#ffe07c', '#ffffff',
+                '#a87850'),
+            None,
+        ],
+    )
+
+
+TABLEAUX = [phare, lampe, mots, village, miroir, vague, blanc, arene, rive, bateau, moulin, hiver, desert, mine, lanternes, aube]
 
 
 def apercu(t, cy=0, lum=None):
@@ -819,6 +959,8 @@ if __name__ == '__main__':
         'MOULIN': (0, {3: '#ffffff', 4: '#ffffff'}),
         'HIVER': (0, {k: '#%02x%02x%02x' % (250 - k * 20, 180 - k * 14, 80) for k in range(1, 10)}),
         'DESERT': (0, {k: J for k in range(1, 15)}),
+        'LANTERNES': (96, {k: '#ffb850' for k in range(1, 15)}),
+        'AUBE': (0, {k: '#a08040' for k in (2, 9, 11, 13)}),
         'MINE': (0, {k: '#60e0e0' for k in range(1, 13, 2)}),
     }
     ims = []

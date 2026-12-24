@@ -17,6 +17,9 @@ static void interagit(void) {
 
 // Pendant qu'on se promène : les passants regardent autour d'eux, les objets brillent.
 static void vie_du_monde(void) {
+    if (partie.carte == MAP_GREVE && image % 14 == 0) // des lumières montent de partout
+        etincelle(E_ORBE + hasard(4), hasard(240), 60 + hasard(110), (int)hasard(5) - 2, -7 - (int)hasard(5),
+                  0, 90);
     if (image % 40) return;
     int i = 2 + hasard(nb_entites);
     if (i >= nb_entites || !entites[i].actif) return;

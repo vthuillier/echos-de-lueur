@@ -9,8 +9,8 @@ static void menu_claude(void) {
                                                     "le moulin, au nord-ouest de Moulin-Soufflé."
                                                   : "À Moulin-Soufflé, au bout du sentier, le moulin s'est "
                                                     "arrêté. Commençons par l'école, au nord-est.")
-        : !drapeau(FL_L1) ? "Le phare de Port-Question est au nord. Lis les trois livres, puis parle à "
-                            "Isidore. Vise le niveau 10 environ."
+        : !drapeau(FL_L1)     ? "Le phare de Port-Question est au nord. Lis les trois livres, puis parle à "
+                                "Isidore. Vise le niveau 10 environ."
         : drapeau(FL_VU_VILLAGE) && !drapeau(FL_DIGUE) &&
                 partie.visitees[MAP_FRANCHE >> 3] >> (MAP_FRANCHE & 7) & 1
             ? (fuites_vues() == 3 ? "On a vu les trois fuites. Nestor attend sur la place de Digue-Haute."
