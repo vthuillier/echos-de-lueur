@@ -28,5 +28,8 @@ def halos():
 
 
 def couleurs():
-    """Seize dégradés d'une lumière de flamme."""
-    return [(int(255 * k / 15), int(168 * (k / 15) ** 1.15), int(72 * (k / 15) ** 1.5)) for k in range(16)]
+    """Seize dégradés d'une lumière de flamme, puis seize d'une lumière de cristal."""
+    t = [k / 15 for k in range(16)]
+    return [(int(255 * k), int(168 * k**1.15), int(72 * k**1.5)) for k in t] + [
+        (int(60 * k**1.5), int(190 * k**1.1), int(230 * k)) for k in t
+    ]

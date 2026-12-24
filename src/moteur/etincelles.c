@@ -2,7 +2,7 @@
 // Elles servent partout : poussière des pas, coups, soins, confettis, étoiles des cinématiques.
 
 // Petites images de 8x8 : flocon, goutte, feuille, luciole, étoile, grain de sable, coeur, flèches, poussière,
-// puis quatre orbes de couleur, un par Lueur.
+// puis quatre orbes de couleur, un par Lueur, et la fumée.
 #define TUILE_PARTICULES 640
 
 enum {
@@ -16,7 +16,8 @@ enum {
     E_HAUT,
     E_BAS,
     E_POUSSIERE,
-    E_ORBE
+    E_ORBE,
+    E_FUMEE = E_ORBE + 4
 };
 
 #define PREMIERE_ETINCELLE 44 // numéro de sprite
@@ -58,11 +59,11 @@ static void charge_particules(void) {
         {0x00090000, 0x00999000, 0x09999900, 0x00999000, 0x00999000, 0x00999000},
         {0, 0x00DDD000, 0x00DDD000, 0x00DDD000, 0x0DDDDD00, 0x00DDD000, 0x000D0000},
         {0, 0x000FF000, 0x00FFFF00, 0x00FFFF00, 0x000FF000}};
-    static const u16 C[16] = {0,      0,      0x7FFF, 0x7F54, 0x1E9F, 0x0D7A, 0x3BFF, 0x7FFF,
+    static const u16 C[16] = {0,      0x6F5A, 0x7FFF, 0x7F54, 0x1E9F, 0x0D7A, 0x3BFF, 0x7FFF,
                               0x7E9F, 0x5FBF, 0x365F, 0x7E8C, 0x2FAC, 0x7E2D, 0x5D7F, 0x4F39};
     static const u8 TEINTE[4] = {4, 11, 12, 14}; // Curiosité, Honnêteté, Soin, Courage
     static u32 t[32];
-    for (int i = 0; i < 14; i++) {
+    for (int i = 0; i <= E_FUMEE; i++) {
         memset(t, 0, sizeof t);
         if (i < E_ORBE)
             memcpy(t, G[i], 32);
@@ -70,7 +71,10 @@ static void charge_particules(void) {
             for (int y = 0; y < 11; y++)
                 for (int x = 0; x < 11; x++) {
                     int d = (x - 5) * (x - 5) + (y - 5) * (y - 5);
-                    int c = d < 6 ? 2 : d < 17 || (d < 30 && (x ^ y) & 1) ? TEINTE[i - E_ORBE] : 0;
+                    int c = i == E_FUMEE                        ? (d < 5 ? 2 : d < 12 ? 1 : 0)
+                            : d < 6                             ? 2
+                            : d < 17 || (d < 30 && (x ^ y) & 1) ? TEINTE[i - E_ORBE]
+                                                                : 0;
                     t[(y >> 3) * 16 + (x >> 3) * 8 + (y & 7)] |= (u32)c << (x & 7) * 4;
                 }
         charge_sprites(TUILE_PARTICULES + i * 4, t, 32);

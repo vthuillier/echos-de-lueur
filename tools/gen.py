@@ -169,14 +169,22 @@ STAMP = {
 GR = '.,:_~'
 WARP = '<>^v'
 FURN = 'btdcpmks#'
-tset = [bytes(32)]
-tix = {tset[0]: 0}
-tarr = [[[0] * 8]]
-metas = {}
-mlist = []
 
 
-def tile(a):
+class Jeu:
+    """Un jeu de 1024 tuiles au plus. Chaque carte n'en utilise qu'un, chargé en arrivant."""
+
+    def __init__(s):
+        s.tix = {bytes(64): 0}
+        s.tarr = [[[0] * 8]]
+        s.metas = {}
+        s.mlist = []
+
+
+JEUX = {m: Jeu() for m in (*T.OUT, 'int', 'cave', 'tower', 'phare', 'englouti', 'bibli', 'blanc')}  # un par ambiance
+
+
+def tile(jeu, a):
     """Numéro de la tuile, avec les bits 10 et 11 si une tuile retournée fait l'affaire.
 
     a : ses quatre images. Une tuile immobile a quatre images pareilles.
@@ -185,12 +193,12 @@ def tile(a):
         a = a[:1]
     for bits, b in ((0, a), (1024, a[:, :, ::-1]), (2048, a[:, ::-1]), (3072, a[:, ::-1, ::-1])):
         k = b.tobytes()
-        if k in tix:
-            return tix[k] | bits
+        if k in jeu.tix:
+            return jeu.tix[k] | bits
     k = a.tobytes()
-    tix[k] = len(tarr)
-    tarr.append([t8(x) for x in a])
-    return tix[k]
+    jeu.tix[k] = len(jeu.tarr)
+    jeu.tarr.append([t8(x) for x in a])
+    return jeu.tix[k]
 
 
 moods = T.moods()
@@ -242,9 +250,9 @@ MK = list(C.MAPS)
 warps_out = {}
 
 
-def stamp(kind):
+def stamp(kind, v=0):
     return {
-        'house': T.house,
+        'house': lambda k: T.house(k, v),
         'light': lambda k: T.light(),
         'tower': lambda k: T.tower(),
         'moulin': lambda k: T.moulin(),
@@ -260,6 +268,8 @@ for mi, (key, m) in enumerate(C.MAPS.items()):
     H = len(rows)
     rows = [r + r[-1] * (W - len(r)) for r in rows]
     outdoor = m['mood'] in T.OUT
+    jeu = JEUX[m['mood']]
+    T.lieu = m['mood']
     spot = None
     solid = np.zeros((H, W), int)
     kind = [list(r) for r in rows]
@@ -352,16 +362,24 @@ for mi, (key, m) in enumerate(C.MAPS.items()):
                 q = kind[Y][X]
                 return q == k or (k in ':_' and q in ':_')
 
+            def mur(dx, dy, x=x, y=y):
+                X, Y = x + dx, y + dy
+                return not (0 <= X < W and 0 <= Y < H) or rows[Y][X] == 'w'
+
+            def meme(dx, dy, x=x, y=y, k=k):
+                X, Y = x + dx, y + dy
+                return 0 <= X < W and 0 <= Y < H and (rows[Y][X] == k or k == 'r' and rows[Y][X].isdigit())
+
             for j in range(P):
                 for i in range(P):
                     if outdoor:
                         v = T.ground_px(k, i, j, x, y, lambda a, b: same(a, b))
                     else:
-                        v = T.inner_px(k, i, j, x, y, y < H - 1 and rows[y + 1][x] != 'w', m['style'])
+                        v = T.inner_px(k, i, j, x, y, mur, meme, m['style'])
                     ln[0, y * P + j, x * P + i] = v
     # objets, du nord au sud
     objs = []
-    lueurs = []  # ce qui brille la nuit : x, y, 1 pour un grand halo
+    lueurs = []  # ce qui brille la nuit : x, y, sorte (0 petit halo, 1 grand halo, 2 cheminée, 3 cristal)
     for x, y, c in stamps:
         for dx, dy, grand in {
             'house': ((19, 20, 0), (61, 20, 0)),
@@ -373,7 +391,10 @@ for mi, (key, m) in enumerate(C.MAPS.items()):
         }[STAMP[c][4]]:
             lueurs.append((x * 16 + dx, (y + STAMP[c][2]) * 16 - dy, grand))
         n, sw, sh, p, k = STAMP[c]
-        im = stamp(k)(n)
+        v = T.h2(x, y, mi) % 3  # trois façons de bâtir
+        im = stamp(k, v)(n)
+        if k == 'house' and (v == 1 or n == 'A'):
+            lueurs.append((x * 16 + 63, (y + sh) * 16 - 72, 2))  # une cheminée qui fume
         objs.append(((y + sh) * 16, x * 16, (y + sh) * 16 - im.shape[0], im, p, sh))
     done = set()
     for y in range(H):
@@ -387,10 +408,10 @@ for mi, (key, m) in enumerate(C.MAPS.items()):
                 q = [(x + i, y + j) for i in (0, 1) for j in (0, 1)]
                 if all(z in trees and z not in done for z in q):
                     done |= set(q)
-                    objs.append(((y + 2) * 16, x * 16, (y + 2) * 16 - 48, T.tree(), 1, 2))
+                    objs.append(((y + 2) * 16, x * 16, (y + 2) * 16 - 48, T.arbre(m['mood'], T.h2(x, y, mi)), 1, 2))
                 else:
                     done.add((x, y))
-                    objs.append(((y + 1) * 16, x * 16, (y + 1) * 16 - 24, T.tree(0), 1, 1))
+                    objs.append(((y + 1) * 16, x * 16, (y + 1) * 16 - 24, T.arbuste(m['mood']), 1, 1))
             if outdoor:
                 im = {'t': T.bush, '#': T.rock, 'S': T.sign, '!': T.lamp}.get(c)
                 if im:
@@ -411,12 +432,33 @@ for mi, (key, m) in enumerate(C.MAPS.items()):
                 if c in 'btdcpmks#' or c in WARP or c == 'D':
                     if c in '^v':
                         continue
-                    im = T.furn(c)
+                    im, pl = T.furn(c, T.h2(x, y, mi), lambda dx, dy: 0 <= y + dy < H and 0 <= x + dx < W and rows[y + dy][x + dx] == c)
                     hh = 2 if c == 'd' else 1
-                    objs.append(((y + hh) * 16, x * 16, (y + hh) * 16 - im.shape[0], im, 1, hh))
+                    objs.append(((y + hh) * 16, x * 16, (y + hh) * 16 - im.shape[0], im, pl, hh))
+                    if c == 'k':  # un cristal luit
+                        lueurs.append((x * 16 + 8, y * 16 + 4, 3))
+                if c == 'w' and 0 < y < H - 1 and rows[y - 1][x] == 'w' and rows[y + 1][x] in '_.or123456789':
+                    if rows[y][x - 1 : x + 2] == 'www' and (x + T.h2(y, mi)) % 3 == 0:
+                        deco = T.decor_mural(m['style'], T.h2(x, y, mi + 3))
+                        if deco:
+                            objs.append(((y + 1) * 16 - 3, x * 16, y * 16 - 6, deco[0], deco[1], 1))
                 if c == '!':
                     im = T.small('lampe').render()
                     objs.append(((y + 1) * 16, x * 16, (y + 1) * 16 - 24, im, 1, 1))
+    if outdoor:
+        eau = lambda x, y: 0 <= x < W and 0 <= y < H and kind[y][x] == '~' and (x, y) not in foot
+        for y in range(H):
+            for x in range(W):
+                h = T.h2(x, y, 7 + mi)
+                if not eau(x, y):
+                    continue
+                if all(eau(x + i, y + j) for i in (-1, 0, 1) for j in (-1, 0, 1)):
+                    if h % 13 == 0:  # nénuphars, glaces flottantes
+                        im = T.flottant(m['mood'], h // 13 % 2)
+                        if im is not None:
+                            objs.append(((y + 1) * 16, x * 16, y * 16, im, 1, 1))
+                elif not eau(x, y - 1) and eau(x, y + 1) and h % 3 == 0 and m['mood'] != 'lava' and '_' not in rows[y - 1][x] + rows[y][x]:
+                    objs.append(((y + 1) * 16, x * 16, y * 16, T.joncs(h % 2), 1, 1))
     # ombres portées sur le sol, vers le bas à droite (lumière en haut à gauche)
     if outdoor:
         DK = {4: 3, 3: 2, 2: 1, 7: 6, 6: 5}
@@ -454,6 +496,12 @@ for mi, (key, m) in enumerate(C.MAPS.items()):
                                 if ln[0, y * P + j, x * P + i] != T.ground_px(k, i, j, x, y, same):
                                     v = 0  # à l'ombre : ne bouge pas
                                 vif[t][0, y * P + j, x * P + i] = v
+    else:  # sous les meubles, une ombre à droite
+        for b, x, y, im, p, fh in objs:
+            for j in range(max(0, b - 9), min(H * P, b)):
+                for i in range(x + 15, min(W * P, x + 19)):
+                    if i - x - 15 < 4 - (b - j) // 3 and kind[j // P][i // P] != 'w' and b % 16 == 0:
+                        ln[0, j, i] = T.PLUS_SOMBRE.get(int(ln[0, j, i]), ln[0, j, i]) if m['mood'] != 'blanc' else 6
     objs.sort(key=lambda o: o[0])
     for b, x, y, im, p, fh in objs:
         top = b - fh * 16 - y  # partie qui dépasse au-dessus de l'emprise : devant le joueur
@@ -513,12 +561,12 @@ for mi, (key, m) in enumerate(C.MAPS.items()):
                                         range(15),
                                         key=lambda z: sum((u - v) ** 2 for u, v in zip(pals[p][z + 1], col)),
                                     )
-                        ent.append(tile(a) | (int(p) << 12))
+                        ent.append(tile(jeu, a) | (int(p) << 12))
             e = tuple(ent)
-            if e not in metas:
-                metas[e] = len(mlist)
-                mlist.append(e)
-            mp.append(metas[e])
+            if e not in jeu.metas:
+                jeu.metas[e] = len(jeu.mlist)
+                jeu.mlist.append(e)
+            mp.append(jeu.metas[e])
     m.update(
         spot=spot,
         lueurs=lueurs,
@@ -540,18 +588,26 @@ for mi, (key, m) in enumerate(C.MAPS.items()):
             z = (ln[l] > 0) & (lp[l] == p)
             im[z] = np.array(pals[p], np.uint8)[ln[l][z]]
     m['img'] = im
-# Les tuiles qui bougent d'abord : le jeu les remplace toutes d'un seul coup.
-ordre = sorted(range(1, len(tarr)), key=lambda i: len(tarr[i]) == 1)
-rang = {0: 0} | {i: n + 1 for n, i in enumerate(ordre)}
-mlist = [tuple(e & ~1023 | rang[e & 1023] for e in m) for m in mlist]
-tarr = [tarr[0]] + [tarr[i] for i in ordre]
-vives = [t for t in tarr if len(t) > 1]
-print('tuiles', len(tarr), 'dont animées', len(vives), 'métatuiles', len(mlist))
-assert len(tarr) <= 1024
-arr('u32', 'world_tiles', [x for t in tarr for x in t[0]])
-arr('u32', 'tuiles_vives', [x for k in range(4) for t in vives for x in t[k]])
-w(f'#define NB_VIVES {len(vives)}')
-w('static const u16 METATUILES[][12]={' + ','.join('{' + ','.join(map(str, e)) + '}' for e in mlist) + '};')
+for nom, j in JEUX.items():
+    # Les tuiles qui bougent d'abord : le jeu les remplace toutes d'un seul coup.
+    ordre = sorted(range(1, len(j.tarr)), key=lambda i: len(j.tarr[i]) == 1)
+    rang = {0: 0} | {i: n + 1 for n, i in enumerate(ordre)}
+    metatuiles = [tuple(e & ~1023 | rang[e & 1023] for e in m) for m in j.mlist]
+    j.tarr = [j.tarr[0]] + [j.tarr[i] for i in ordre]
+    vives = [t for t in j.tarr if len(t) > 1]
+    print('tuiles', nom, len(j.tarr), 'dont animées', len(vives), 'métatuiles', len(metatuiles))
+    assert len(j.tarr) <= 1024 and len(metatuiles) <= 4096, nom
+    j.vives = len(vives)
+    arr('u32', 'monde_' + nom, [x for t in j.tarr for x in t[0]])
+    arr('u32', 'vives_' + nom, [x for k in range(4) for t in vives for x in t[k]] or [0])
+    w(f'static const u16 metatuiles_{nom}[][12]={{' + ','.join('{' + ','.join(map(str, e)) + '}' for e in metatuiles) + '};')
+w(
+    'typedef struct{const u32*tuiles,*vives;const u16(*metatuiles)[12];u16 mots,mots_vifs;}Jeu;static const Jeu JEUX[]={'
+    + ','.join(f'{{monde_{n},vives_{n},metatuiles_{n},{len(j.tarr) * 8},{j.vives * 8}}}' for n, j in JEUX.items())
+    + '};static const u8 JEU_DE[]={'
+    + ','.join(str(list(JEUX).index(m)) for m in mk)
+    + '};'
+)
 # --- événements
 w('enum{' + ','.join('MAP_' + k.upper() for k in MK) + f'}};\n#define NB_CARTES {len(MK)}')
 SG = list(partition.MORCEAUX)
@@ -688,7 +744,6 @@ for k, m in C.MAPS.items():
         + ''.join('{%d,%d,%d,%d},' % (C.SI[a], b, c, d) for a, b, c, d in m['wild'])
         + '{0}};'
     )
-assert len(mlist) <= 4096
 w(
     'static const Carte CARTES[]={'
     + ','.join(
@@ -717,7 +772,7 @@ w(
     'static const Voix VOIX[]={' + ','.join('{%d,%s}' % (f, cstr(t) if t else '0') for f, t in voix) + '};'
 )
 w(
-    'typedef struct{s16 x,y;u8 grand;}Lueur;'
+    'typedef struct{s16 x,y;u8 sorte;}Lueur;'
     + ''.join(
         f'static const Lueur lueurs_{k}[]={{' + ','.join('{%d,%d,%d}' % l for l in m['lueurs']) + '};'
         for k, m in C.MAPS.items()

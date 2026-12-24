@@ -527,7 +527,13 @@ def moods():
             f = Art('#34687e', '#5fc9c8', '#4a8494', '#c9fff2').pal
         if k == 'blanc':
             f = Art('#d8d8ea', '#b8d0f8', '#c0b8e0', '#8fb8ff').pal
-        out[k] = [g, f] + [f] * 6
+        vert = {
+            'tower': ('#8a6ad0', '#5a5190', '#8d85c6', '#ff7ad0'),
+            'englouti': ('#2f9a86', '#34687e', '#5c9ca8', '#f0a04c'),
+            'cave': ('#4a8a7a', '#5a5478', '#857fa8', '#c9fff2'),
+            'blanc': ('#dcdcec', '#c8c8dc', '#d8d8ea', '#8fb8ff'),
+        }.get(k, ('#4cae5c', '#c8744a', '#98a0b4', '#ff8fa8'))
+        out[k] = [g, f, Art(*vert).pal, Art('#8a93b0', '#c9a25a', '#5a6380', '#fff2b0').pal] + [f] * 4
     return out
 
 
@@ -552,9 +558,36 @@ def edge(px, py, n):
     return dx if not a else dy
 
 
+lieu = 'day'  # l'ambiance de la carte en cours, donnée par gen.py
+
+
 def grass(x, y, cx, cy):
     v = h2(cx, cy) % 9
     c = 3
+    if (h2(cx // 3, cy // 3, 5) + (cx + cy) % 2) % 4 == 0 and (x * 5 + y * 3) % 16 in (0, 7) and (x ^ y) & 2:
+        return 2  # une plaque plus rase
+    q = h2(cx, cy, 9) % 14
+    if q < 4:  # une petite chose par terre, selon le climat
+        dx, dy = x - (4 + q * 2), y - (11 - q * 2)
+        if lieu in ('day', 'dawn', 'dusk') and q < 3:  # pâquerette ou trèfle
+            if (dx, dy) == (0, 0):
+                return 14
+            if abs(dx) + abs(dy) == 1:
+                return 15 if q < 2 else 1
+        if lieu in ('forest', 'marsh') and q < 3:  # champignon
+            if dy == 0 and -2 < dx < 3 or dy == -1 and dx in (0, 1):
+                return 13 if (dx, dy) != (1, 0) else 15
+            if dy == 1 and dx in (0, 1):
+                return 15
+        if lieu == 'snow':  # traces de pattes
+            if (dx, dy) in ((0, 0), (0, 1), (3, 3), (3, 4), (0, 6), (0, 7)):
+                return 1
+        if lieu == 'sand':  # coquillage, brindille
+            if dy == 0 and -3 < dx < 3 or dy == -1 and dx in (-1, 0, 1):
+                return 15 if q < 2 else 5
+        if lieu == 'lava':  # braise dans une fente
+            if dy == dx // 2 and -4 < dx < 4:
+                return 13 if abs(dx) < 2 else 1
     if v < 5:
         ox, oy = ((3, 4), (9, 9), (5, 10), (10, 3), (2, 8))[v]
         if (x - ox, y - oy) in ((0, 0), (3, 0), (1, 1), (2, 2)):
@@ -639,39 +672,134 @@ def ground_px(kind, x, y, cx, cy, n, t=0):
     return 3
 
 
-def inner_px(k, x, y, cx, cy, below, style):
-    """sols et murs d'intérieur"""
-    if k == 'w':
-        if not below:
-            return 14 if y > 1 else 13
-        if style == 'cave':
-            v = h2(x // 4 + cx * 4, y // 4 + cy * 4) % 4
-            if y > 13:
-                return 12
-            if y < 2:
-                return 8
-            return 6 if (x + y // 4 * 3) % 8 == 0 or y % 5 == 4 else (7 if v else 5)
-        if y < 1:
-            return 13
-        if y > 12:
-            return 12 if y > 13 else 13
-        if style == 'tower':
-            return 10 if x in (7, 8) and 3 < y < 10 else (6 if (x % 8 == 0) else 7 if y % 6 else 6)
-        return 6 if y == 12 or x % 8 == 0 else (8 if y < 3 else 7)
-    if k == 'r':
-        return 11 if x % 16 in (2, 13) and y % 4 < 2 else (9 if (x + y) % 8 == 0 else 10)
+def paroi(X, Y, style):
+    """Un mur vu de face, haut de 24 pixels. X : abscisse dans toute la carte."""
+    if Y == 0:
+        return 1
+    if lieu == 'blanc':  # un mur que personne n'a fini de dessiner
+        return 6 if (Y == 1 or Y == 22 or X % 24 == 0) and (X * 7 + Y * 3) % 11 < 7 else 8 if Y < 22 else 7
     if style == 'cave':
-        v = h2(cx, cy) % 6
-        if v == 1 and (x - 4, y - 6) in ((0, 0), (1, 0), (2, 1)):
-            return 3
-        if v == 2 and (x - 10, y - 9) in ((0, 0), (1, 0)):
+        X %= 112
+        v = h2(X // 7, (Y + X // 7 * 3) // 6)
+        if Y < 4:
+            return 8 if (X + Y * 3) % 7 < 5 and Y < 3 else 7
+        if Y > 20:
+            return 12
+        if (X + v % 5) % 7 == 0 or (Y + X // 7 * 3) % 6 == 0:
+            return 6
+        if v % 9 == 0 and lieu == 'englouti':
+            return 9 if (X + Y) % 2 else 7  # mousse des profondeurs
+        return 5 if v % 5 == 0 else 7 if (X + Y) % 9 else 8
+    if style in ('tower', 'phare'):  # pierres de taille
+        if Y < 4:
+            return (8, 8, 6)[Y - 1]
+        if Y > 21:
+            return 12
+        r = (Y - 4) // 6
+        u = (X + r % 2 * 8) % 16
+        if (Y - 4) % 6 == 5 or u == 15:
+            return 6
+        if (Y - 4) % 6 == 0 or u == 0:
+            return 8
+        if style == 'tower' and r == 1 and X // 16 % 3 == 1 and 4 < X % 16 < 12 and 1 < (Y - 4) % 6 < 4:
+            return 10
+        return 7 if h2(X // 16, r, 3) % 6 else 8
+    # papier peint, puis boiseries
+    if Y < 3:
+        return 8
+    if Y == 3:
+        return 6
+    if Y > 22:
+        return 12
+    if Y > 16:
+        if Y == 17:
+            return 12
+        if Y == 18:
             return 5
+        return 12 if X % 10 == 0 else 3 if X % 10 == 1 or Y == 22 else 4
+    if (X + 4) % 12 == 5 and Y % 6 == 2 or (X + 4) % 12 in (4, 6) and Y % 6 == 1:
+        return 6
+    return 8 if X // 6 % 2 else 7
+
+
+def plancher(x, y, cx, cy, style):
+    X, Y = cx * 16 + x, cy * 16 + y
+    if lieu == 'blanc':
+        if x == 0 or y == 0:
+            return 3 if (X + Y) % 5 < 3 else 5
+        return 6 if h2(cx, cy, 4) % 17 == 0 and (x - y) in (0, 7) and 4 < x < 12 else 4
+    if style == 'cave':
+        v = h2(cx, cy, 2)
+        o = np.pi / 32  # le motif revient tous les 64 pixels : moins de tuiles
+        n = np.sin(X * 2 * o + 2 * np.sin(Y * o)) + np.sin((Y * 3 + X) * o)
+        if n > 1.25:
+            return 5 if (X + Y) % 2 else 4
+        if n < -1.35:
+            return 3
+        if v % 5 == 0:  # caillou et son ombre
+            dx, dy = x - 3 - v // 5 % 8, y - 4 - v // 40 % 8
+            if dy == 0 and dx in (0, 1, 2) or dy == -1 and dx in (0, 1):
+                return 8 if dy else 5
+            if dy == 1 and dx in (0, 1, 2, 3):
+                return 6
+        if v % 7 == 1 and y == 8 + (x // 3 % 2) + x // 6 and 3 < x < 13:
+            return 3
         return 4
     if style == 'tower':
-        return 3 if x == 15 or y == 15 else (5 if x == 0 or y == 0 else 4)
+        if x == 15 or y == 15:
+            return 12
+        if x == 0 or y == 0:
+            return 5
+        if h2(cx, cy) % 9 == 0 and (abs(x - 7) + abs(y - 7) in (4, 5) and (x + y) % 2 or (x, y) in ((7, 7), (6, 7), (8, 7))):
+            return 6  # une rune usée
+        return 3 if x == 14 or y == 14 or h2(cx, cy, 6) % 5 == 0 and y == x // 2 + 5 and x < 9 else 4
     if style == 'phare':
-        return (4 if ((x // 8 + y // 8) % 2) else 5) if x % 8 and y % 8 else 3
-    return 3 if y % 8 == 7 or (x + (y // 8) * 7) % 16 == 0 else (5 if y % 8 == 0 else 4)
+        if abs(x - 7.5) + abs(y - 7.5) > 13:
+            return 7 if abs(x - 7.5) + abs(y - 7.5) > 14 else 3
+        if x == 15 or y == 15:
+            return 3
+        return (4, 5)[(cx + cy) % 2] if x and y else 5
+    if lieu == 'bibli':  # parquet à chevrons
+        d = (Y + (x % 8 if x < 8 else 7 - x % 8)) % 8
+        return 3 if d == 0 or x in (7, 15) and d % 2 else 5 if d == 1 else 4
+    r = Y // 8  # lames de parquet
+    u = (X + r * 23) % 48
+    if Y % 8 == 7 or u == 0:
+        return 3
+    if Y % 8 == 0 or u == 1:
+        return 5
+    g = h2(u // 9, r % 6, 8)
+    if g % 5 == 0 and Y % 8 == 2 + g % 4 and u % 9 > 1:
+        return 5 if g % 2 else 3
+    if g % 23 == 3 and u % 9 in (3, 4) and Y % 8 in (3, 4):
+        return 3  # un noeud du bois
+    return 4
+
+
+PLUS_SOMBRE = {5: 4, 4: 3, 3: 12, 11: 10, 10: 9, 9: 12, 7: 3, 6: 3}
+
+
+def inner_px(k, x, y, cx, cy, mur, meme, style):
+    """Sols et murs d'intérieur. mur(dx, dy) : y a-t-il un mur à côté ; meme(dx, dy) : la même matière."""
+    if k == 'w':
+        if not mur(0, 1):
+            return paroi(cx * 16 + x, y + 8, style)
+        if not mur(0, 2) and y >= 8:
+            return paroi(cx * 16 + x, y - 8, style)
+        d = edge(x, y, mur)
+        return 13 if 1 <= d < 2.5 else 1 if d < 1 else 14
+    if k == 'r':
+        d = edge(x, y, meme)
+        if d < 3:
+            c = 9 if d < 1 else 11 if d < 2 else 10
+        else:
+            m = abs(x - 7.5) + abs(y - 7.5)
+            c = 11 if 4 < m < 6 or m < 2 else 9 if m > 13 else 10
+    else:
+        c = plancher(x, y, cx, cy, style)
+    if mur(0, -1) and (y < 2 or y < 5 and (x + y) % 2):  # l'ombre du mur
+        c = PLUS_SOMBRE.get(c, c) if lieu != 'blanc' else 6 if y < 1 else c
+    return c
 
 
 # ---------- objets ----------
@@ -718,6 +846,141 @@ def tree(big=1):
         [(8, 2), (13, 7), (15, 15), (12, 20), (4, 20), (1, 15), (3, 7)], 'A'
     )
     return leaves(a.render(), 2)
+
+
+def arbre(ambiance, n):
+    """Un arbre de 32x48, selon le climat. n : un nombre au hasard, toujours le même pour un même endroit."""
+    n %= 12
+    if ambiance == 'snow':
+        return sapin(n % 2)
+    if ambiance == 'sand':
+        return palmier(n % 2)
+    if ambiance == 'lava':
+        return arbre_mort(n % 2, True)
+    if ambiance == 'marsh':
+        return arbre_mort(n % 2, False) if n < 3 else saule()
+    if ambiance == 'forest' and n < 5:
+        return sapin(n % 2)
+    if ambiance in ('dusk', 'dawn', 'day') and n < 3:
+        return bouleau()
+    g = tree()
+    if n in (3, 4) and ambiance != 'forest':  # en fleurs, ou chargé de fruits
+        for x, y in ((9, 12), (17, 6), (21, 16), (12, 21), (24, 27), (6, 29), (17, 27), (12, 35), (25, 36), (19, 37)):
+            if g[y, x] > 2 and g[y + 1, x + 1] > 2:
+                g[y : y + 2, x : x + 2] = 15
+                g[y, x] = 2
+    return g
+
+
+def arbuste(ambiance):
+    if ambiance == 'snow':
+        a = Art('#000', '#000', '#000', w=16, h=24)
+        a.p([(7, 19), (9, 19), (10, 23), (6, 23)], 'B').p([(8, 7), (15, 20), (1, 20)], 'A').p([(8, 1), (13, 12), (3, 12)], 'A')
+        return a.render()
+    return tree(0)
+
+
+def sapin(fin):
+    a = Art('#000', '#000', '#000', w=32, h=48)
+    k = 2 if fin else 0
+    a.p([(13, 38), (19, 38), (20, 47), (12, 47)], 'B')
+    for y, e, h in ((41, 15 - k, 16), (32, 12 - k, 15), (22, 9 - k, 14), (13, 6 - k // 2, 12)):
+        a.p([(16, y - h), (16 + e, y), (16 + e * 0.4, y - 1), (16, y + 1), (16 - e * 0.4, y - 1), (16 - e, y)], 'A')
+    g = a.render()
+    for y, e in ((40, 11), (31, 8), (21, 5)):  # aiguilles
+        for x in range(16 - e, 16 + e, 4):
+            if g[y - 3, x] in (4, 5):
+                g[y - 3, x] = g[y - 2, x + 1] = g[y - 3, x] - 1
+            if g[y - 6, x + 1] in (4, 5):
+                g[y - 6, x + 1] += 1
+    return g
+
+
+def bouleau():
+    a = Art('#000', '#000', '#000', w=32, h=48)
+    a.p([(14, 26), (18, 26), (19, 47), (13, 47)], 'C').p([(18, 32), (24, 26), (25, 28), (19, 36)], 'C')
+    a.b([(16, 14), (25, 19), (28, 28), (23, 35), (16, 33), (9, 35), (4, 28), (7, 19)], 'A')
+    a.b([(14, 1), (22, 5), (25, 14), (21, 22), (13, 24), (7, 19), (6, 9)], 'A')
+    g = leaves(a.render(), 5)
+    for y, x in ((37, 14), (40, 17), (43, 15), (35, 17), (45, 16)):
+        g[y, x : x + 2] = 1
+    return g
+
+
+def palmier(penche):
+    a = Art('#000', '#000', '#000', w=32, h=48)
+    s = 3 if penche else -2
+    a.p([(14, 46), (15 + s, 16), (18 + s, 16), (20, 46)], 'B')
+    a.b([(9, 46), (12, 41), (17, 43), (22, 40), (27, 45), (24, 47), (12, 47)], 'A')
+    c = 16 + s
+    for dx, dy, h in ((-14, 12, 3), (14, 12, 3), (-13, 2, -4), (13, 2, -4), (-6, 17, 6), (7, 17, 6), (0, -11, -3)):
+        x, y = c + dx, 14 + dy
+        mx, my = c + dx * 0.55, 14 + dy * 0.25 + (-5 if dy > 0 else -3)
+        a.p([(c, 12), (mx, my - 2), (x, y), (mx, my + 4), (c, 17)], 'A')
+    a.e(c - 2, 17, 1.8, 1.8, 'B').e(c + 2.5, 17.5, 1.8, 1.8, 'B')
+    g = a.render()
+    for y in range(20, 40, 4):
+        for x in range(8, 24):
+            if g[y, x] in (8, 9):
+                g[y, x] = 7
+    return g
+
+
+def saule():
+    a = Art('#000', '#000', '#000', w=32, h=48)
+    a.p([(13, 28), (19, 28), (22, 47), (10, 47)], 'B')
+    a.b([(16, 2), (26, 7), (31, 18), (29, 26), (16, 24), (3, 26), (1, 18), (6, 7)], 'A')
+    for x, h in ((3, 41), (8, 37), (13, 33), (20, 34), (25, 38), (29, 42)):
+        a.p([(x - 2.5, 18), (x + 2.5, 18), (x + 1.4, h - 3), (x, h), (x - 1.4, h - 3)], 'A')
+    return leaves(a.render(), 4)
+
+
+def arbre_mort(penche, braise):
+    a = Art('#000', '#000', '#000', w=32, h=48)
+    s = 1 if penche else -1
+    m = lambda l: [(16 + s * x, y) for x, y in l]
+    a.p(m([(-5, 47), (-3, 26), (-1, 12), (2, 12), (3, 28), (7, 47)]), 'B')
+    for l, e in (([(0, 27), (-7, 20), (-12, 9)], 1.8), ([(1, 22), (8, 16), (12, 6)], 1.7), ([(0, 15), (-3, 7), (-2, 2)], 1.3), ([(8, 16), (14, 15)], 1), ([(-8, 18), (-14, 19)], 1)):
+        a.l(m(l), e, 0.7, 'B')
+    g = a.render()
+    if braise:
+        for x, y in ((15, 40), (16, 34), (17, 28), (15, 45)):
+            if g[y, x] > 2:
+                g[y, x : x + 2] = 15
+    else:
+        for x, y in ((14, 42), (17, 37), (15, 31), (12, 45)):  # lichen
+            if g[y, x] > 2:
+                g[y, x : x + 2] = 5
+    return g
+
+
+def flottant(ambiance, n):
+    """Ce qui flotte loin du bord : nénuphar, glaçon. None si rien ne convient."""
+    p = Px(16, 16)
+    if ambiance in ('day', 'forest', 'marsh', 'dawn'):
+        for x, y, r in ((5, 6, 3.6), (11, 10, 2.8)) if n else ((8, 8, 4.2),):
+            for j in range(16):
+                for i in range(16):
+                    d = ((i - x) / r) ** 2 + ((j - y) / (r * 0.65)) ** 2
+                    if d <= 1.25 and not (i > x and abs(j - y) < (i - x) * 0.4):
+                        p.a[j, i] = 3 if d > 0.95 else 5 if j < y else 4
+        x, y = (5, 5) if n else (7, 7)
+        p.r(x - 1, y - 1, 3, 2, 15).r(x, y - 2, 1, 1, 15).r(x, y - 1, 1, 1, 2)
+        return p.a
+    if ambiance == 'snow':
+        p.r(3, 6, 10, 5, 13).r(2, 7, 12, 3, 13).r(4, 5, 8, 4, 2).r(3, 6, 10, 2, 2).r(4, 11, 8, 1, 11)
+        return p.a
+    return None
+
+
+def joncs(n):
+    p = Px(16, 16)
+    for x, h, k in ((2, 9, 0), (4, 13, 1), (7, 10, 0), (9, 8, 0), (12, 12, 1), (14, 7, 0))[n:]:
+        for j in range(h):
+            p.a[14 - j, x + (j > h * 0.6)] = 4 if j < 3 else 5 if j < h - 2 else 6
+        if k:
+            p.r(x + 1, 13 - h, 2, 4, 8).r(x + 1, 13 - h, 1, 4, 9)
+    return p.a
 
 
 def bush():
@@ -767,7 +1030,8 @@ def sign():
 
 
 def lamp():
-    p = Px(16, 32).box(6, 10, 4, 21, 12).box(3, 28, 10, 4, 12).box(3, 1, 10, 11, 15).r(4, 2, 8, 1, 2).r(6, 4, 4, 5, 2)
+    p = Px(16, 32).box(6, 10, 4, 21, 12).box(3, 28, 10, 4, 12).box(3, 1, 10, 11, 15).r(4, 2, 8, 1, 2).r(4, 2, 1, 5, 2)
+    p.r(3, 0, 10, 1, 12).r(5, 0, 6, 1, 1).r(7, 12, 1, 16, 13).r(2, 12, 12, 1, 1).r(2, 31, 12, 1, 1)
     return p.a
 
 
@@ -811,7 +1075,8 @@ def tallg(t=0):
     return g
 
 
-def house(kind):
+def house(kind, v=0):
+    """Une maison. v : 0 simple, 1 volets et cheminée, 2 pignon à lucarne."""
     W, H = 80, 72
     p = Px(W, H)
     p.box(4, 34, 72, 37, 9).r(5, 35, 70, 3, 7).r(5, 66, 70, 4, 8)
@@ -840,6 +1105,19 @@ def house(kind):
     p.r(36, 51, 8, 1, 11).r(36, 57, 8, 1, 11).r(39, 49, 1, 19, 11)  # planches de la porte
     for x in range(9, 72, 9):
         p.r(x, 5, 1, 2, 3)  # tuiles faîtières
+    if v == 1 and kind != 'A':
+        p.r(58, 0, 10, 13, 1).r(59, 2, 8, 11, 13).r(59, 1, 8, 1, 14).r(59, 5, 3, 1, 12).r(63, 8, 4, 1, 12).r(65, 2, 2, 11, 12)
+        for x in (12, 54):
+            p.box(x - 5, 45, 5, 15, 5).box(x + 14, 45, 5, 15, 5)
+            for y in range(47, 58, 2):
+                p.r(x - 4, y, 3, 1, 4).r(x + 15, y, 3, 1, 4)
+    if v == 2 and kind in 'HhB':
+        for y in range(6, 36):
+            k = min(17, (y - 5) * 17 // 19)
+            p.r(40 - k - 2, y, 2 * k + 4, 1, 1).r(40 - k - 1, y, 2 * k + 2, 1, 6 if y < 34 else 3)
+            if y > 9:
+                p.r(40 - k + 2, y, max(0, 2 * k - 4), 1, 9 if y > 12 else 10)
+        p.box(33, 20, 14, 13, 15).r(34, 21, 12, 2, 2).r(39, 21, 2, 11, 1).r(34, 26, 12, 1, 1).r(31, 33, 18, 2, 12)
     if kind == 'C':
         p.box(27, 14, 26, 20, 2)
         for y, (x0, w) in enumerate(
@@ -1007,59 +1285,170 @@ def tower():
     return p.a
 
 
-# meubles 16x16 sauf mention
-def furn(k):
+# meubles 16x16 sauf mention. Chacun rend son image et sa palette : 1 bois et tissus, 2 plantes, 3 métaux
+def livres(p, x, y, l, h, graine):
+    """Une rangée de livres."""
+    X, k = x, 0
+    while X < x + l:
+        g = h2(k, y, graine)
+        e = min(2 + g % 2, x + l - X)
+        d = g // 3 % 3
+        c = (13, 9, 15, 5, 12, 8, 10, 6)[g // 9 % 8]
+        if g % 11 == 0:
+            e, d = min(3, x + l - X), 1
+            p.r(X, y + h - 3, e, 3, c)  # un livre couché
+        else:
+            p.r(X, y + d, e, h - d, c).r(X, y + d + 1, e, 1, 2 if g % 4 == 0 else c)
+        X += e
+        k += 1
+
+
+def furn(k, g=0, voisin=lambda dx, dy: False):
+    """g : un nombre au hasard, fixe pour ce meuble ; voisin(dx, dy) : le même meuble continue-t-il par là."""
     p = Px(16, 16)
+    O, E, N, S = voisin(-1, 0), voisin(1, 0), voisin(0, -1), voisin(0, 1)
     if k == 'b':
-        p = Px(16, 24).box(0, 0, 16, 24, 4)
-        for y in (2, 9, 16):
-            p.r(2, y, 12, 6, 1)
-            for i, c in enumerate((13, 9, 15, 5, 10, 13)):
-                p.r(2 + i * 2, y + (i % 3 == 1), 2, 6 - (i % 3 == 1), c)
-        return p.a
+        p = Px(16, 28).r(0, 0, 16, 28, 1).r(1 - O, 1, 14 + O + E, 26, 4).r(0, 1, 16, 1, 6).r(0, 2, 16, 1, 5)
+        for i, y in enumerate((4, 12, 20)):
+            p.r(2 - O, y, 12 + O + E, 7, 1).r(1 - O, y + 7, 14 + O + E, 1, 5)
+            livres(p, 2 - O, y + 1, 12 + O + E, 6, g + i * 31)
+        if g % 5 == 0:  # un globe parmi les livres
+            y = 13 + g % 2 * 8
+            p.r(4, y, 8, 6, 1).r(6, y, 4, 4, 8).r(5, y + 1, 6, 2, 9).r(6, y + 1, 2, 1, 15).r(7, y + 4, 2, 1, 6).r(6, y + 5, 4, 1, 6)
+        return p.a, 1
     if k == 't':
-        return p.box(0, 2, 16, 11, 5).r(1, 3, 14, 2, 6).box(1, 12, 4, 4, 4).box(11, 12, 4, 4, 4).a
+        p.r(1 - O, 2, 14 + O + E, 10 + 4 * S, 5).r(0, 2, 1, 10, 0 if not O else 5)
+        p.r(0 if O else 1, 1, 16 - (not O) - (not E), 1, 0 if N else 1).r(0 if O else 1, 2, 16 - (not O) - (not E), 1, 5 if N else 6)
+        if not O:
+            p.r(0, 2, 1, 14 if S else 10, 1)
+        if not E:
+            p.r(15, 2, 1, 14 if S else 10, 1)
+        if not S:
+            p.r(0, 10, 16, 1, 3).r(0, 11, 16, 1, 1).r(0 if O else 1, 9, 16 - (not O) - (not E), 1, 4)
+            if not O:
+                p.r(1, 12, 3, 4, 1).r(2, 12, 1, 3, 4)
+            if not E:
+                p.r(12, 12, 3, 4, 1).r(13, 12, 1, 3, 4)
+        else:
+            p.r(0, 12, 16, 4, 5).r(0, 12, 1, 4, 5 if O else 1).r(15, 12, 1, 4, 5 if E else 1)
+        for x in range(2, 14, 5):
+            p.r(x + g % 3, 4 + (x + g) % 4, 3, 1, 4)  # veines du bois
+        q = g % 6
+        if q == 0:  # une tasse fumante
+            p.r(6, 5, 5, 4, 1).r(7, 5, 3, 3, 2).r(11, 6, 1, 2, 1).r(7, 5, 3, 1, 4).r(8, 2, 1, 2, 2)
+        if q == 1:  # un livre ouvert
+            p.r(3, 4, 10, 5, 1).r(4, 4, 4, 4, 2).r(9, 4, 3, 4, 2).r(5, 5, 2, 1, 7).r(5, 7, 2, 1, 7).r(10, 5, 2, 1, 7).r(10, 7, 1, 1, 7)
+        if q == 2:  # une bougie
+            p.r(7, 3, 3, 6, 1).r(8, 4, 1, 4, 2).r(8, 1, 1, 2, 15).r(6, 8, 5, 1, 1)
+        if q == 3:  # une coupe de fruits
+            p.r(4, 6, 8, 3, 1).r(5, 6, 6, 2, 8).r(5, 4, 2, 2, 13).r(7, 3, 2, 3, 15).r(9, 4, 2, 2, 13)
+        return p.a, 1
     if k == 'd':
-        return Px(16, 32).box(0, 2, 16, 30, 4).box(1, 4, 14, 9, 2).box(1, 12, 14, 18, 13).r(2, 13, 12, 2, 14).a
+        p = Px(16, 34).r(0, 0, 16, 34, 1).r(1, 1, 14, 5, 5).r(1, 1, 14, 1, 6).r(3, 3, 10, 1, 4)
+        p.r(1, 6, 14, 27, 2).r(2, 7, 12, 6, 2).r(3, 8, 10, 4, 10).r(3, 8, 10, 1, 2).r(1, 13, 14, 1, 1)
+        p.r(1, 14, 14, 17, 13).r(1, 14, 14, 3, 14).r(1, 17, 14, 1, 12)
+        for y in range(19, 30, 4):
+            for x in range(1 + (y // 4 % 2) * 3, 15, 6):
+                p.r(x, y, 2, 2, 15)
+        return p.r(1, 31, 14, 2, 4).r(1, 30, 14, 1, 12).a, 1
     if k == 'c':
-        return p.box(0, 3, 16, 13, 4).r(0, 3, 16, 1, 1).r(0, 4, 16, 3, 6).r(0, 7, 16, 1, 3).a
+        p = Px(16, 20).r(0, 1, 16, 19, 1).r(0, 2, 16, 5, 6).r(0, 2, 16, 1, 2).r(0, 6, 16, 1, 5).r(0, 8, 16, 11, 4)
+        p.r(0 if O else 0, 1, 1, 19, 6 if O else 1).r(15, 1, 1, 19, 6 if E else 1)
+        p.r(0, 7, 16, 1, 1).r(0, 8, 1, 12, 4 if O else 1).r(15, 8, 1, 12, 4 if E else 1)
+        p.r(3, 10, 10, 7, 3).r(4, 11, 8, 5, 5).r(4, 11, 8, 1, 6).r(0, 19, 16, 1, 1)
+        if g % 3 == 0:  # une cloche
+            p.r(5, 3, 6, 3, 1).r(6, 1, 4, 3, 15).r(6, 0, 4, 1, 1).r(5, 4, 6, 1, 15).r(7, 2, 1, 1, 2)
+        elif g % 3 == 1:  # des papiers
+            p.r(3, 3, 7, 3, 2).r(4, 4, 5, 1, 8).r(8, 2, 5, 3, 2).r(9, 3, 3, 1, 8)
+        return p.a, 1
     if k == 'p':
-        a = Art('#000', '#000', '#000', w=16, h=24)
-        a.p([(4, 16), (12, 16), (11, 23), (5, 23)], 'A').b([(8, 16), (1, 12), (2, 5)], 'B').b(
-            [(8, 16), (15, 12), (14, 5)], 'B'
-        ).b([(8, 16), (5, 8), (8, 1), (11, 8)], 'B')
-        return a.render()
+        a = Art('#000', '#000', '#000', w=16, h=26)
+        a.p([(3, 17), (13, 17), (11, 25), (5, 25)], 'B')
+        for pts in ([(8, 18), (0, 14), (1, 7), (6, 11)], [(8, 18), (16, 14), (15, 7), (10, 11)], [(8, 18), (3, 9), (5, 2), (9, 8)], [(8, 18), (8, 7), (12, 1), (13, 9)]):
+            a.b(pts, 'A')
+        i = a.render()
+        i[17, 3:13] = 10
+        if g % 3 == 0:
+            for x, y in ((3, 8), (12, 6), (6, 4)):
+                i[y : y + 2, x : x + 2] = 15
+        return i, 2
     if k == 'm':
-        return (
-            Px(16, 24)
-            .box(0, 2, 16, 22, 8)
-            .box(2, 4, 12, 9, 1)
-            .r(4, 6, 8, 1, 15)
-            .r(4, 8, 5, 1, 15)
-            .r(4, 10, 7, 1, 15)
-            .r(3, 15, 3, 3, 13)
-            .r(8, 15, 5, 1, 10)
-            .r(8, 17, 5, 1, 10)
-            .a
-        )
+        p = Px(16, 26).r(0, 0, 16, 26, 1).r(1, 1, 14, 24, 8).r(1, 1, 14, 1, 10).r(1, 1, 1, 24, 9).r(2, 3, 12, 11, 1).r(3, 4, 10, 9, 7)
+        for i, l in enumerate((7, 4, 8, 5)):
+            p.r(4, 5 + i * 2, l - g % 2 * (i % 2), 1, 15 if i % 2 else 10)
+        p.r(2, 15, 12, 3, 7).r(3, 16, 2, 1, 13).r(6, 16, 2, 1, 15).r(9, 16, 4, 1, 10).r(2, 20, 12, 4, 7)
+        for y in (20, 22):
+            p.r(3, y, 10, 1, 9)
+        return p.a, 1
     if k == 'k':
-        a = Art('#000', '#000', '#000', w=16, h=24)
-        a.p([(8, 1), (13, 9), (11, 22), (5, 22), (3, 9)], 'B').p([(3, 14), (6, 17), (5, 23), (1, 22)], 'B').p(
-            [(13, 15), (15, 19), (14, 23), (10, 23)], 'B'
+        a = Art('#000', '#000', '#000', w=16, h=26)
+        a.p([(8, 1), (12, 8), (11, 23), (5, 23), (4, 8)], 'B').p([(2, 12), (5, 15), (6, 24), (1, 23), (0, 16)], 'B').p(
+            [(13, 13), (16, 18), (15, 24), (10, 24), (11, 17)], 'B'
         )
-        return a.render()
+        i = a.render()
+        for y in range(5, 20):
+            if i[y, 6] > 6:
+                i[y, 6] = 15 if y < 15 else 10
+            if i[y, 9] > 6:
+                i[y, 9] = 7
+        return i, 1
     if k == '>':
         for i in range(4):
-            p.r(1, i * 4, 14, 4, 3 + i).r(1, i * 4 + 3, 14, 1, 1)
-        return p.r(0, 0, 1, 16, 1).r(15, 0, 1, 16, 1).a
+            p.r(1, i * 4, 14, 4, 3 + i).r(1, i * 4 + 3, 14, 1, 1).r(1, i * 4, 14, 1, min(6, 4 + i))
+        return p.r(0, 0, 1, 16, 1).r(15, 0, 1, 16, 1).a, 1
     if k == '<':
-        return p.box(0, 0, 16, 16, 1).r(2, 2, 12, 3, 5).r(2, 6, 12, 3, 4).r(2, 10, 12, 3, 3).a
+        return p.box(0, 0, 16, 16, 1).r(2, 1, 12, 4, 5).r(2, 1, 12, 1, 6).r(2, 6, 12, 3, 4).r(2, 10, 12, 3, 3).a, 1
     if k == 'D':
-        return p.box(1, 3, 14, 12, 13).r(3, 5, 10, 8, 14).r(5, 8, 6, 2, 2).a
+        p.r(1, 3, 14, 12, 1).r(2, 4, 12, 10, 13).r(2, 4, 12, 1, 14).r(3, 6, 10, 6, 12).r(4, 7, 8, 4, 13)
+        return p.r(5, 8, 6, 2, 2).r(2, 15, 1, 1, 14).r(5, 15, 1, 1, 14).r(8, 15, 1, 1, 14).r(11, 15, 1, 1, 14).a, 1
     if k == '#':
-        return rock_i()
+        return rock_i(), 1
     if k == 's':
-        return Px(16, 24).box(2, 4, 12, 20, 8).r(4, 6, 8, 2, 10).box(4, 10, 8, 8, 15).a
+        p = Px(16, 26).r(2, 2, 12, 22, 1).r(3, 3, 10, 20, 8).r(3, 3, 2, 20, 9).r(1, 0, 14, 4, 1).r(2, 1, 12, 2, 10)
+        p.r(1, 22, 14, 4, 1).r(2, 23, 12, 2, 9).r(4, 8, 8, 9, 1).r(5, 9, 6, 7, 15).r(7, 11, 2, 3, 1).r(5, 9, 6, 1, 2)
+        return p.a, 1
+
+
+def decor_mural(style, g):
+    """Ce qui est accroché au mur, seize pixels de large. Rend (image, palette) ou None."""
+    p = Px(16, 20)
+    if lieu == 'blanc':
+        return None
+    if style == 'cave':
+        if g % 3 == 0:  # une veine de cristal
+            p.r(4, 8, 2, 4, 10).r(5, 6, 1, 3, 15).r(8, 10, 2, 3, 9).r(9, 9, 1, 2, 15).r(11, 7, 1, 3, 10).r(4, 12, 7, 1, 1)
+            return p.a, 1
+        return None
+    if style == 'tower':
+        if g % 2:  # une bannière
+            p.r(3, 1, 10, 1, 6).r(4, 2, 8, 13, 1).r(5, 2, 6, 12, 13).r(5, 2, 2, 12, 14).r(5, 14, 2, 2, 13).r(9, 14, 2, 2, 13)
+            return p.r(6, 5, 4, 4, 2).r(7, 6, 2, 2, 1).a, 1
+        p.r(5, 2, 6, 15, 1).r(6, 1, 4, 1, 1).r(6, 3, 4, 13, 10).r(6, 3, 1, 13, 15).r(8, 3, 1, 13, 8).r(5, 9, 6, 1, 1)
+        return p.a, 1
+    if style == 'phare':  # un hublot sur la mer
+        for y in range(16):
+            for x in range(16):
+                d = np.hypot(x - 7.5, y - 8)
+                p.a[y + 1, x] = 0 if d > 7.4 else 1 if d > 6.6 else 9 if d > 4.8 else 1 if d > 4.2 else 10 if y < 9 else 8
+        return p.r(6, 5, 2, 1, 2).a, 3 if g % 2 else 1
+    q = g % 6
+    if q < 2 and lieu != 'bibli':  # une fenêtre et ses rideaux
+        p.r(1, 1, 14, 16, 1).r(2, 2, 12, 14, 9).r(3, 3, 10, 6, 10).r(4, 3, 3, 2, 2).r(8, 2, 1, 14, 2).r(2, 9, 12, 1, 2)
+        p.r(1, 1, 3, 15, 13).r(12, 1, 3, 15, 13).r(1, 1, 1, 15, 14).r(14, 1, 1, 15, 12).r(1, 0, 14, 2, 5).r(1, 17, 14, 1, 5)
+        return p.a, 1
+    if q == 2:  # une horloge
+        p.r(4, 1, 8, 17, 1).r(5, 2, 6, 15, 5).r(5, 3, 6, 6, 2).r(7, 4, 1, 3, 1).r(8, 6, 2, 1, 1).r(6, 11, 4, 4, 3).r(7, 11, 1, 3, 15).r(7, 13, 2, 2, 15)
+        return p.a, 1
+    if q == 3 or lieu == 'bibli' and q == 0:  # un paysage encadré
+        p.r(1, 3, 14, 11, 1).r(2, 4, 12, 9, 15).r(3, 5, 10, 7, 10).r(3, 9, 10, 3, 8).r(5, 8, 4, 2, 8).r(9, 6, 2, 2, 2)
+        return p.a, 1
+    if q == 4:  # une étagère et ses bocaux
+        p.r(1, 12, 14, 2, 1).r(1, 11, 14, 2, 5).r(2, 6, 3, 5, 1).r(3, 7, 1, 3, 9).r(6, 5, 3, 6, 1).r(7, 6, 1, 4, 13).r(11, 7, 3, 4, 1).r(12, 8, 1, 2, 15)
+        return p.a, 1
+    if lieu == 'bibli':  # une applique
+        p.r(6, 6, 4, 6, 1).r(7, 7, 2, 4, 15).r(5, 12, 6, 1, 6).r(7, 13, 2, 3, 5).r(7, 5, 2, 1, 15)
+        return p.a, 1
+    return None
 
 
 def rock_i():

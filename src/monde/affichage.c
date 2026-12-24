@@ -3,6 +3,8 @@
 // Où la caméra regarde, en pixels depuis le héros (cinéma)
 static s16 regard_x, regard_y;
 
+static const Jeu *tuiles; // les tuiles du lieu
+
 // Place la caméra, le décor et les personnages.
 static void recharge_monde(void);
 
@@ -26,12 +28,13 @@ RAPIDE static void dessine_monde(void) {
         camera_x = tx;
         camera_y = ty;
         plans_changes = 1;
+        const u16(*metatuiles)[12] = tuiles->metatuiles;
         for (int j = 0; j < 11; j++)
             for (int i = 0; i < 16; i++) {
                 int x = tx + i, y = ty + j;
                 x = x < 0 ? 0 : x >= carte->w ? carte->w - 1 : x;
                 y = y < 0 ? 0 : y >= carte->h ? carte->h - 1 : y;
-                const u16 *m = METATUILES[carte->carte[y * carte->w + x] & 4095];
+                const u16 *m = metatuiles[carte->carte[y * carte->w + x] & 4095];
                 for (int l = 0; l < 3; l++) {
                     u16 *o = &plans[l][j * 64 + i * 2];
                     o[0] = m[l * 4];
@@ -43,8 +46,8 @@ RAPIDE static void dessine_monde(void) {
     }
     decalage_x = cx & 15;
     decalage_y = cy & 15;
-    if (dehors() && !(image % 14)) // l'eau, les herbes et les fleurs bougent
-        charge_decor_en(1, tuiles_vives + image / 14 % 4 * NB_VIVES * 8, NB_VIVES * 8);
+    if (tuiles->mots_vifs && !(image % 14)) // l'eau, les herbes et les fleurs bougent
+        charge_decor_en(1, tuiles->vives + image / 14 % 4 * tuiles->mots_vifs, tuiles->mots_vifs);
     if (!(image & 63)) {
         ciel(0);
         nature_du_lieu();
@@ -106,7 +109,8 @@ static void actualise_personnages(void) {
 
 // Recharge les dessins du monde, après un combat ou un menu.
 static void recharge_monde(void) {
-    charge_decor(world_tiles, sizeof world_tiles / 4);
+    tuiles = &JEUX[JEU_DE[carte->ambiance]];
+    charge_decor(tuiles->tuiles, tuiles->mots);
     lumiere = menu_ouvert = 0;
     memset(ecart_x, 0, sizeof ecart_x);
     memset(ecart_y, 0, sizeof ecart_y);
