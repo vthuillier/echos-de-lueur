@@ -142,7 +142,7 @@ static void essais_annexes(void) {
     fondu = 0;
     t_scr = 0;
     n = menu_voyage();
-    STEP(12, n == 1 && partie.carte == MAP_PORT);
+    STEP(12, n == 1 && partie.carte == MAP_MOULIN); // première rive, première ville
     n = 0;
     for (int i = 0; i < NB_ESPECES; i++) {
         partie_riche();

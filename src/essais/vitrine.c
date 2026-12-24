@@ -1,6 +1,8 @@
 // Fait défiler les écrans pour en prendre des images. Compilé avec -DVITRINE.
 
 #ifdef VITRINE
+static volatile int bilan_film;
+
 static void vitrine(void) { // montre chaque menu ; les touches viennent du script
     memset(&partie, 0, sizeof partie);
     memcpy(partie.nom, "ALEX", 5);
@@ -18,6 +20,56 @@ static void vitrine(void) { // montre chaque menu ; les touches viennent du scri
     fondu = 0;
     int t;
     charge_carte(MAP_ENCRIER, 12, 12, 0);
+#if VITRINE == 6 // les villes : cinématiques, chant, et une vue de chaque carte
+    fondu = 16;
+    film_moulin();
+    film_digue();
+    film_hiver();
+    film_choeur();
+    film_caravane();
+    film_quarante_lampes();
+    static const u8 V[][3] = {{MAP_MOULIN, 10, 10}, {MAP_DIGUE, 12, 9}, {MAP_FILON, 10, 9}, {MAP_CHOEUR, 10, 10},
+                              {MAP_OASIS, 10, 10},  {MAP_BARQUES, 10, 9}, {MAP_MEMOIRE, 10, 8}, {MAP_SALLE, 8, 6}};
+    for (int i = 0; i < 8; i++) {
+        charge_carte(V[i][0], V[i][1], V[i][2], 0);
+        fondu = 0;
+        for (int k = 0; k < 40; k++) image_monde();
+    }
+    static const char *const QUI[] = {"MATHURIN", "CRAIE", "NESTOR", "GARANCE", "FAUSTIN", "HONORINE",
+                                      "CÉLESTE", "SHÉRA", "CORENTIN", "LUCIEN", "ÉLIAS", "PAPA"};
+    for (int i = 0; i < 12; i++) dit(formate("%s|Bonjour, @ ! Belle journée pour poser une question.", QUI[i]));
+    menu_voyage();
+    for (;;) dit(chant(3) ? "CÉLESTE|Juste !" : "CÉLESTE|Raté.");
+    bilan_film = 2;
+    for (;;) image_suivante();
+#endif
+#if VITRINE == 5 // toutes les cinématiques, sans les passer
+    en_combat = 0;
+    fondu = 16;
+    bilan_film = 1;
+#ifdef OUVERTURE
+    ecran_titre(0);
+#endif
+    for (int i = 0; i < NB_CHAPITRES; i++) carton_chapitre(i);
+    for (int i = 2; i < 4; i++) film_lueur(i, "de la Curiosité");
+    film_tour_miroir();
+    film_quatre_lueurs();
+    film_rallumage();
+    film_traversee(CARTES[MAP_ENCRIER].nom);
+    film_quarante_barques();
+    film_voile();
+    film_arene();
+    film_champion();
+    film_avant_claude();
+    Echo n = echo_du_mot("Amour", 20);
+    en_combat = 1;
+    scene_naissance(&n);
+    partie.equipe[0] = nouvel_echo(0, 20);
+    evolue(&partie.equipe[0]);
+    generique();
+    bilan_film = 2;
+    for (;;) image_suivante();
+#endif
 #if VITRINE == 4 // mots, parole, promesses, souvenirs
     static const char *const M[] = {"Amour",   "Lune",  "Brouette", "Orage",  "Silence",
                                     "Bonjour", "Idée",  "Chocolat", "Zut",    "Papa",

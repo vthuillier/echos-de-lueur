@@ -13,7 +13,7 @@ static u32 somme(const void *v, u32 n) {
 
 // Écrit la partie.
 static void sauvegarde(void) {
-    partie.magie = VERSION(4);
+    partie.magie = VERSION(5);
     partie.controle = somme(&partie, sizeof partie);
     ecrit_sauvegarde(&partie, sizeof partie);
 }
@@ -56,8 +56,6 @@ static int charge_version1(void) { // convertit une partie de la première versi
     memcpy(partie.accordes, o.accordes, 4);
     convertit_echos(partie.equipe, o.equipe, 6);
     convertit_echos(partie.refuge, o.refuge, 30);
-    for (int i = 0; i < NB_CHAPITRES; i++)
-        if (CHAPITRES[i].drapeau && drapeau(CHAPITRES[i].drapeau)) partie.chapitre = i;
     return 1;
 }
 
@@ -83,11 +81,36 @@ _Static_assert(__builtin_offsetof(Partie, pas) - __builtin_offsetof(Partie, opti
                    __builtin_offsetof(PartieV3, pas) - __builtin_offsetof(PartieV3, options),
                "PartieV3 et Partie divergent");
 
+// La version 5 a ajouté des villes sur la route. Une partie plus ancienne qui les a déjà dépassées les trouve
+// réglées, et les chapitres, qui ont changé de numéro, sont recomptés.
+static void rattrape_histoire(void) {
+    static const struct {
+        u8 carte, drapeau, neuf; // déjà allé sur cette carte, ou déjà levé ce drapeau : alors celui-ci aussi
+    } R[] = {{MAP_PORT, FL_L1, FL_MOULIN},      {MAP_GROTTE, FL_L2, FL_DIGUE},
+             {MAP_SOINDRE, FL_L3, FL_FILON},    {MAP_CRETE, FL_L3, FL_HIVER},
+             {MAP_CRETE, FL_L4, FL_CHOEUR},     {MAP_PALIM, FL_PG1, FL_OASIS},
+             {MAP_BRAISES, FL_PG3, FL_BARQUES}, {MAP_BLANC, FL_FIN2, FL_MEMOIRE}};
+
+    for (int i = 0; i < (int)(sizeof R / sizeof *R); i++)
+        if (partie.visitees[R[i].carte >> 3] >> (R[i].carte & 7) & 1 || drapeau(R[i].drapeau))
+            leve(R[i].neuf);
+    partie.chapitre = 1;
+    for (int i = 0; i < NB_CHAPITRES; i++) {
+        int m = CHAPITRES[i].carte;
+        if (CHAPITRES[i].drapeau && drapeau(CHAPITRES[i].drapeau) && partie.visitees[m >> 3] >> (m & 7) & 1)
+            partie.chapitre = i + 1;
+    }
+}
+
 // Relit la partie, quelle que soit sa version. Rend 0 s'il n'y en a pas de valable.
 static int charge_partie(void) {
     lit_sauvegarde(&partie, sizeof partie);
-    if (partie.magie == VERSION(4) && partie.controle == somme(&partie, sizeof partie)) return 1;
-    if (charge_version3() || charge_version1()) return 1;
+    int juste = partie.controle == somme(&partie, sizeof partie); // la 4 et la 5 ont la même forme
+    if (partie.magie == VERSION(5) && juste) return 1;
+    if ((partie.magie == VERSION(4) && juste) || charge_version3() || charge_version1()) {
+        rattrape_histoire();
+        return 1;
+    }
     memset(&partie, 0, sizeof partie);
     return 0;
 }

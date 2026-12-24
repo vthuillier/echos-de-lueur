@@ -36,9 +36,16 @@ typedef struct {
     s16 dresseur;
     u8 cache_si, visible_si;
     s16 objets;
+    s16 voix; // début de ses paroles dans VOIX, ou -1
     const char *texte;
     void (*action)(void);
 } Personnage;
+
+// Une parole d'habitant, à partir du moment où un drapeau de l'histoire est levé.
+typedef struct {
+    u8 drapeau;
+    const char *texte;
+} Voix;
 
 typedef struct {
     u8 x, y, to, tx, ty, dir, genre, drapeau;

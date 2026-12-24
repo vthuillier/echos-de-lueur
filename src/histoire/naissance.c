@@ -21,21 +21,7 @@ static Echo echo_du_mot(const char *mot, int niveau) {
 static void scene_naissance(Echo *m) {
     fondu_vers(16);
     en_combat = 1;
-    charge_combat();
-    efface_ecran();
-    ecrit_au_centre(120, 60, nom_de(m), BLANC);
-    joue_musique(SONG_PHARE);
-    fondu_vers(0);
-    attend(70);
-    joue_son(SON_MONTE);
-    fondu_vers(-16);
-    efface_ecran();
-    Camp s = {0};
-    s.echo = m;
-    charge_echo(&s, 0, 0);
-    place_sprite(4, 88, 34, 320, 3, 0, 1);
-    fondu_vers(0);
-    cri_de(m);
+    film_naissance(m);
     dit(formate("Le mot tremble, puis ouvre les yeux. %s est né !", nom_de(m)));
     dit(formate("Son humeur : %s. Le même mot donnera toujours le même Écho, dans tous les jeux du monde.",
                 HUMEURS[ESPECES[m->espece].type]));
@@ -43,18 +29,13 @@ static void scene_naissance(Echo *m) {
     dit(place == 1   ? "Il rejoint ton équipe."
         : place == 2 ? "Équipe complète : il t'attend au Refuge, à la Halte."
                      : "Le Refuge est plein... Il redevient un mot, en attendant.");
-    fondu_vers(16);
-    cache_sprites(0, NB_SPRITES);
-    efface_ecran();
+    retire_tableau();
     en_combat = 0;
     if (place) {
         partie.mots_nes++;
         partie.jour_mot = partie.temps / 1200 + 1;
     }
-    recharge_monde();
-    joue_musique(carte->musique);
-    dessine_monde();
-    fondu_vers(0);
+    retour_au_monde();
 }
 
 // Isidore propose d'écrire un mot, une fois par jour de jeu.

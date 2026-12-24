@@ -2,6 +2,7 @@
 
 // Fait trembler le décor.
 static void secousse(int n) {
+    if (partie.options & OPT_NOANIM) return;
     for (int i = 0; i < n; i++) {
         decalage_x = (i & 2 ? 3 : -3) * (n - i) / n;
         decalage_y = (i & 1 ? 2 : -2) * (n - i) / n;
@@ -53,6 +54,53 @@ static void particules(Camp *a, Camp *d, int t,
         joue_son(SON_COUP);
         secousse(16);
     }
+}
+
+// Où viser le milieu d'un Écho.
+static int milieu_x(const Camp *s) { return s->x + 32; }
+
+static int milieu_y(const Camp *s) { return s->y + 34; }
+
+// Ce qui jaillit d'un coup reçu, selon l'humeur de la capacité.
+static void impact(const Camp *d, int humeur, int fort) {
+    static const u8 G[7] = {E_ETOILE, E_LUCIOLE, E_ORBE + 3, E_FLOCON, E_COEUR, E_GOUTTE, E_POUSSIERE};
+    if (partie.options & OPT_NOANIM) return;
+    gerbe(G[humeur], milieu_x(d), milieu_y(d), fort ? 16 : 9, fort ? 44 : 28);
+}
+
+// Flèches qui montent ou descendent : une valeur change.
+static void fleches(const Camp *s, int monte) {
+    if (partie.options & OPT_NOANIM) return;
+    pluie_d_etincelles(monte ? E_HAUT : E_BAS, s->x + 10, monte ? s->y + 52 : s->y + 8, 44, 9,
+                       monte ? -1 : 1);
+    images_combat(16);
+}
+
+// Du monde au combat. genre : 0 Écho sauvage, 1 dresseur, 2 grand dresseur.
+static void transition(int genre) {
+    for (int i = 0; i < 2; i++) {
+        fondu_vers(-12);
+        fondu_vers(0);
+    }
+    if (genre == 0)
+        for (int i = 1; i <= 15; i++) { // les herbes se referment, une rangée sur deux
+            for (int j = 0; j < 10; j++) rectangle(j & 1 ? 240 - i * 16 : 0, j * 16, i * 16, 16, NUIT);
+            image_suivante();
+        }
+    else if (genre == 1)
+        for (int i = 0; i < 25; i++) { // un damier en diagonale
+            for (int j = 0; j < 10; j++) rectangle((i - j) * 16, j * 16, 16, 16, j & 1 ? NUIT : ENCRE);
+            image_suivante();
+        }
+    else
+        for (int i = 1; i <= 20; i++) { // deux mâchoires, puis un trait de lumière
+            rectangle(0, 0, 240, i * 4, NUIT);
+            rectangle(0, 160 - i * 4, 240, i * 4, NUIT);
+            if (i > 16) rectangle(0, 78, 240, 4, ORANGE);
+            attend(1 + (i > 16));
+        }
+    fondu = 16;
+    image_suivante();
 }
 
 // Étincelles d'un Écho irisé.

@@ -320,6 +320,11 @@ def talk(look, d, text, **k):
     return (look, d, ('talk', text), k)
 
 
+def voix(look, d, *paroles, **k):
+    """Un habitant dont la parole change : (drapeau, texte), dans l'ordre de l'histoire. '' : dès le début."""
+    return (look, d, ('voix', paroles), k)
+
+
 def tr(look, d, key, sight=4, **k):
     return (look, d, ('trainer', key), dict(sight=sight, **k))
 
@@ -713,7 +718,7 @@ ww__rrrrr__1___w
 wwp____________w
 www____DD_____ww
 wwwwwwwwwwwwwwww''',
-    npc={'1': ev('marin', 0, 'papa')},
+    npc={'1': ev('papa', 0, 'papa')},
     **I,
 )
 M(
@@ -748,7 +753,7 @@ w___rrrr_______w
 wp__rrrr______pw
 w_____DD_______w
 wwwwwwwwwwwwwwww''',
-    npc={'1': ev('colombe', 0, 'halte', look2=1), '2': ev('gars', 2, 'halte_tip'), '3': ev('livre', 0, 'annonces')},
+    npc={'1': ev('dame', 0, 'halte'), '2': ev('gars', 2, 'halte_tip'), '3': ev('livre', 0, 'annonces')},
     **I,
 )
 M(

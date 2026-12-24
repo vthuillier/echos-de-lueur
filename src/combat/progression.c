@@ -31,7 +31,15 @@ static void gagne_xp(Echo *m, int xp, int flv) { // un Écho en retard sur son a
     g = g < 0 ? 0 : g > 12 ? 12 : g;
     xp += xp * g / 8;
     if (!partie.difficulte) xp += xp / 2;
+    int avant = m->xp;
     m->xp += xp;
+    if (m == allie.echo && !(partie.options & OPT_NOANIM)) { // la barre se remplit
+        int r = xp_requise(m->niveau), a = 97 * avant / r, b = 97 * (m->xp > r ? r : m->xp) / r;
+        for (; a <= b; a += 2) {
+            rectangle(131, 105, a, 2, BLEU);
+            images_combat(1);
+        }
+    }
     while (m->xp >= xp_requise(m->niveau) && m->niveau < 100) {
         m->xp -= xp_requise(m->niveau);
         int h = pv_max(m);
@@ -42,6 +50,11 @@ static void gagne_xp(Echo *m, int xp, int flv) { // un Écho en retard sur son a
             allie.pv_affiches = m->pv;
         }
         redessine_combat();
+        if (m == allie.echo) {
+            pluie_d_etincelles(E_ETOILE, allie.x + 4, allie.y + 54, 56, 10, -1);
+            pluie_d_etincelles(E_HAUT, allie.x + 4, allie.y + 54, 56, 6, -1);
+            images_combat(20);
+        }
         dit(formate("%s passe au niveau %d !", nom_de(m), m->niveau));
         for (const u8 *l = ESPECES[m->espece].apprend; l[0]; l += 2)
             if (l[0] == m->niveau) apprend(m, l[1]);
@@ -49,44 +62,4 @@ static void gagne_xp(Echo *m, int xp, int flv) { // un Écho en retard sur son a
     }
 }
 
-// Fait évoluer un Écho, avec l'animation.
-static void evolue(Echo *m) {
-    int a = m->espece, b = a + 1;
-    en_combat = 1;
-    charge_combat();
-    efface_ecran();
-    joue_musique(SONG_PHARE);
-    Camp s = {0};
-    s.echo = m;
-    charge_echo(&s, 0, 0);
-    Echo t = *m;
-    t.espece = b;
-    Camp z = {0};
-    z.echo = &t;
-    charge_echo(&z, 0, 1);
-    place_sprite(4, 88, 34, 320, 3, 0, 1);
-    dit(formate("Oh ? %s résonne très fort !", ESPECES[a].nom));
-    for (int i = 0; i < 90; i++) {
-        int f = (i * i / 500) & 1;
-        place_sprite(4, 88, 34, 320 + f * 64, 3, f, 1);
-        fondu = i > 74 ? -(i - 74) : 0;
-        image_suivante();
-    }
-    place_sprite(4, 88, 34, 384, 3, 1, 1);
-    joue_son(SON_OBTENU);
-    while (fondu < 0) {
-        fondu++;
-        attend(2);
-    }
-    int h = pv_max(m);
-    m->espece = b;
-    m->pv += pv_max(m) - h;
-    note_vu(b, 1);
-    if (m->iris) partie.iris[b >> 3] |= 1 << (b & 7);
-    partie.evolutions++;
-    cri_de(m);
-    dit(formate("%s est devenu %s !", ESPECES[a].nom, ESPECES[b].nom));
-    sprites[4].actif = 0;
-    efface_ecran();
-    en_combat = 0;
-}
+static void evolue(Echo *m); // la scène est dans cinema/evolution.c

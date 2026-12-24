@@ -1,7 +1,8 @@
-"""Décors, personnages 16x24 et police. Tout est dessiné ici, sans image externe."""
+"""Décors et police. Les personnages sont dans gens.py. Tout est dessiné ici, sans image externe."""
 
 import numpy as np
 from pix import Art, ramp, hexc, mix
+from gens import LOOKS  # noqa: F401  (les autres outils le lisent ici)
 
 # ---------- police ----------
 F = {
@@ -153,158 +154,6 @@ def font():
     return out
 
 
-# ---------- personnages ----------
-HEAD_D = [
-    "     kkkkkk     ",
-    "    khhhhhhk    ",
-    "   khhhhhhhhk   ",
-    "  khhhhhhhhhhk  ",
-    "  khhhhhhhhhhk  ",
-    "  khhhhhhhhhhk  ",
-    "  khHsssssshHk  ",
-    "  kHskssssksHk  ",
-    "  kSskssssksSk  ",
-    "   kssssssssk   ",
-    "    kSssssSk    ",
-]
-HEAD_U = HEAD_D[:6] + [
-    "  khhhhhhhhhhk  ",
-    "  kHhhhhhhhhHk  ",
-    "  kHhhhhhhhhHk  ",
-    "   kHhhhhhHHk   ",
-    "    kHHHHHHk    ",
-]
-HEAD_L = [
-    "     kkkkkk     ",
-    "    khhhhhhk    ",
-    "   khhhhhhhhk   ",
-    "  khhhhhhhhhhk  ",
-    "  khhhhhhhhhhk  ",
-    "  khhhhhhhhhHk  ",
-    "  kssshhhhhhHk  ",
-    "  kskssshhhHHk  ",
-    "  ksksssShhHk   ",
-    "   kssssSSHHk   ",
-    "    ksssSkk     ",
-]
-BODY_D = ["   kkccaacckk   ", "  kccccaaccCck  ", "  kckcccccCkCk  ", "  kskcccccCksk  ", "  kkkcccccCkkk  "]
-BODY_U = [r.replace('a', 'c') for r in BODY_D]
-BODY_L = ["    kcccccCk    ", "    kcckcCCk    ", "    kcckcCCk    ", "    kcskcCCk    ", "    kckkcCk     "]
-LEG = ["    kttttttk    ", "    kttkktTk    ", "    kbbkkbbk    ", "    kkk  kkk    "]
-LEG1 = ["    kttttttk    ", "    kttktbbk    ", "    kbbkkkk     ", "    kkk         "]
-LEG_L = ["    kttttTk     ", "    kttttTk     ", "    kbbbbbk     ", "    kkkkkkk     "]
-LEG_L1 = ["    kttttTk     ", "   kttkktTTk    ", "  kbbk  kbbk    ", "  kkk    kkk    "]
-SYM = {
-    ' ': 0,
-    'k': 1,
-    'w': 2,
-    's': 3,
-    'S': 4,
-    'h': 5,
-    'H': 6,
-    'c': 7,
-    'C': 8,
-    't': 9,
-    'T': 10,
-    'b': 11,
-    'a': 12,
-    'A': 13,
-}
-
-
-def walker(skin, hair, cloth, legs='#3b4468', acc='#ffd84a', style=''):
-    dk = lambda h: mix(hexc(h), (38, 16, 70), 0.35)
-    pal = [
-        (0, 0, 0),
-        hexc('#1d1430'),
-        (255, 255, 255),
-        hexc(skin),
-        dk(skin),
-        hexc(hair),
-        dk(hair),
-        hexc(cloth),
-        dk(cloth),
-        hexc(legs),
-        dk(legs),
-        hexc('#4a2f3a'),
-        hexc(acc),
-        dk(acc),
-        mix(hexc(hair), (255, 250, 214), 0.38),
-        mix(hexc(cloth), (255, 250, 214), 0.42),
-    ]
-    fr = []
-    for hd, bd, lg in (
-        (HEAD_D, BODY_D, (LEG, LEG1)),
-        (HEAD_U, BODY_U, (LEG, LEG1)),
-        (HEAD_L, BODY_L, (LEG_L, LEG_L1)),
-    ):
-        for n in range(3):
-            L = lg[1 if n else 0]
-            if n == 2 and hd is not HEAD_L:
-                L = [r[::-1] for r in L]
-            rows = [" " * 16] * 4 + hd + bd + L
-            rows = [list(r) for r in rows]
-            for y, r in enumerate(rows):
-                for x, c in enumerate(r):
-                    if style == 'cap' and c in 'hH' and y < 9:
-                        r[x] = 'a' if y < 8 else 'A'
-                    if style == 'hood' and c in 'hH':
-                        r[x] = 'c' if c == 'h' else 'C'
-                    if style == 'bald' and c in 'hH' and y < 11:
-                        r[x] = 's' if c == 'h' else 'S'
-            if style == 'long':
-                for y in range(11, 17):
-                    for x, c in ((2, 'k'), (3, 'h'), (12, 'H'), (13, 'k')):
-                        if hd is HEAD_L and x < 11:
-                            continue
-                        rows[y][x] = c
-            if style == 'bun':
-                for x in range(6, 10):
-                    rows[2][x] = 'k'
-                    rows[3][x] = 'h'
-            if style == 'spike':
-                for x, y in ((4, 4), (4, 3), (7, 3), (8, 3), (11, 4), (12, 3)):
-                    rows[y][x] = 'h'
-                    rows[y - 1][x] = 'k'
-            im = np.array([[SYM[c] for c in r] for r in rows], np.uint8)
-            for y, x in ((5, 5), (5, 6), (6, 4), (6, 5), (7, 4)):  # lumière en haut à gauche
-                if im[y, x] == 5:
-                    im[y, x] = 14
-                elif im[y, x] in (7, 12):
-                    im[y, x] = 15
-            for y in (15, 16, 17):
-                xs = [x for x in range(16) if im[y, x] == 7]
-                if len(xs) > 3 and hd is not HEAD_U:
-                    im[y, xs[1]] = 15
-            if hd is HEAD_D and (im[12] == 3).sum() > 3:
-                im[13, 5] = im[13, 10] = 4
-            if n:
-                im = np.concatenate([im[1:21], im[21:]]) if False else im
-            fr.append(im)
-    return fr, pal
-
-
-LOOKS = {
-    'hero': walker('#f2c7a0', '#6b3f2a', '#e8604c', '#34507a', '#ffd84a'),
-    'colombe': walker('#f0c49c', '#9a9ab0', '#4f8f8a', '#e9e4d8', '#ffd84a', 'bun'),
-    'noe': walker('#c98a5e', '#33243f', '#e8a33a', '#43506e', '#4f94e0', 'spike'),
-    'isidore': walker('#f5d3b5', '#2f3d63', '#4fa7c9', '#2f3d63', '#fff3a0', 'cap'),
-    'verane': walker('#8a5a3c', '#241a2e', '#f3efe4', '#8a86a0', '#5fc2b0', 'long'),
-    'baptiste': walker('#e6b48c', '#e8e4ee', '#d0604f', '#5a4660', '#fff0dc', 'bald'),
-    'vesper': walker('#f7e4dc', '#6a4a9c', '#33304f', '#33304f', '#ff7ad0', 'long'),
-    'reflet': walker('#e6c4ac', '#33304f', '#77749c', '#4b4870', '#ff7ad0', 'hood'),
-    'fille': walker('#f2c7a0', '#c9603a', '#5dbb62', '#6a4a9c', '#ffffff', 'long'),
-    'gars': walker('#8a5a3c', '#241a2e', '#4f94e0', '#3b4468', '#ffffff'),
-    'vieux': walker('#f0c49c', '#d8d4e0', '#8a6a4a', '#4a3f52', '#fff0dc', 'bun'),
-    'plume': walker('#f7e4dc', '#e8e0f0', '#8f7fe0', '#4b4870', '#ffd35a', 'long'),
-    'ambre': walker('#e0b088', '#c0503f', '#f4f0e4', '#6a6890', '#e0a03f', 'bun'),
-    'octave': walker('#8a5a3c', '#d8d4e0', '#2f4d7d', '#2f3d63', '#ffd84a', 'cap'),
-    'sibylle': walker('#a8683f', '#e8503f', '#5a4a50', '#3a2a30', '#ffb347', 'spike'),
-    'lacune': walker('#e6c4ac', '#ffffff', '#e8e8f4', '#b0b0cc', '#8fb8ff', 'hood'),
-    'marin': walker('#c98a5e', '#33243f', '#ffffff', '#2f4d7d', '#4f94e0', 'cap'),
-}
-
-
 def small(kind):
     if kind == 'claude':
         a = Art('#ff9f55', '#fff1d0', '#e2603f', w=16, h=16)
@@ -328,6 +177,20 @@ def small(kind):
         a.p([(2, 18), (14, 18), (15, 23), (1, 23)], 'C').b([(8, 6), (13, 12), (12, 19), (4, 19), (3, 12)], 'A').e(
             8, 6, 4.5, 5, 'B'
         ).e(6.5, 6, 0.7, 1, 1, noline=1).e(9.5, 6, 0.7, 1, 1, noline=1)
+        return a
+    if kind == 'fuite':  # un filet d'eau entre deux pierres, et sa flaque
+        a = Art('#5a95dc', '#d9f3ff', '#98a0b4', w=16, h=16)
+        a.p([(1, 1), (15, 1), (15, 6), (1, 6)], 'C').e(8, 12, 7, 3, 'A').p([(6, 4), (10, 4), (11, 12), (5, 12)], 'B')
+        return a
+    if kind == 'lampion':  # une lampe de barque, éteinte, au bout d'un piquet
+        a = Art('#c8553d', '#fff0c0', '#8a5a3c', w=16, h=24)
+        a.p([(7, 10), (9, 10), (9, 23), (7, 23)], 'C').b([(8, 1), (13, 5), (13, 10), (8, 14), (3, 10), (3, 5)], 'A')
+        a.e(8, 7.5, 2.4, 3, 'B', noline=1)
+        return a
+    if kind == 'souche':  # une vieille souche au creux de laquelle on parle
+        a = Art('#9a6a42', '#e2bf7e', '#5dbb62', w=16, h=16)
+        a.p([(2, 6), (14, 6), (15, 15), (1, 15)], 'A').e(8, 6, 6, 3, 'B').e(8, 6, 2.6, 1.3, 1, noline=1)
+        a.e(3, 13, 2.5, 1.6, 'C', noline=1)
         return a
     if kind == 'lampe':
         a = Art('#ffd84a', '#fff6d0', '#5a6380', w=16, h=24)
@@ -978,6 +841,23 @@ def house(kind):
         p.box(26, 14, 28, 20, 2).box(32, 21, 16, 10, 5).r(36, 17, 8, 1, 1).r(35, 18, 1, 3, 1).r(44, 18, 1, 3, 1)
         for i in range(8):
             p.r(6 + i * 9, 36, 5, 7, 5).r(6 + i * 9, 42, 5, 1, 1)
+    if kind == 'N':  # théâtre : fronton, rideau rouge et deux masques
+        p.box(20, 8, 40, 26, 15).r(21, 9, 38, 2, 2).r(24, 13, 32, 17, 1)
+        for x in range(25, 55):
+            d = min(x - 25, 54 - x)
+            p.r(x, 14, 1, max(4, 15 - d), 5 if x % 4 else 3)
+        p.box(27, 21, 11, 9, 2).box(42, 21, 11, 9, 2)
+        p.r(29, 24, 2, 2, 1).r(34, 24, 2, 2, 1).r(30, 27, 5, 1, 1).r(44, 24, 2, 2, 1).r(49, 24, 2, 2, 1)
+        p.r(45, 28, 5, 1, 1).r(44, 27, 1, 1, 1).r(50, 27, 1, 1, 1)
+    if kind == 'B':  # maison de pêcheur : une bouée et un filet
+        for x in range(18):
+            for y in range(18):
+                r = (x - 8.5) ** 2 + (y - 8.5) ** 2
+                if 14 < r < 74:
+                    p.a[13 + y, 31 + x] = 1 if r > 58 or r < 24 else (2 if (x < 9) == (y < 9) else 15)
+        for y in range(38, 58, 4):
+            for x in range(24 + y // 4 % 2 * 2, 31, 4):
+                p.r(x, y, 2, 1, 12).r(x + 1, y + 1, 1, 2, 12)
     if kind == 'A':
         p.r(60, 0, 8, 12, 1).r(61, 1, 6, 11, 13)
         p.box(28, 16, 24, 16, 15).r(29, 17, 22, 2, 2).r(39, 17, 2, 14, 1)
@@ -1010,6 +890,89 @@ def light():
     for x in range(10, 54, 5):
         p.r(x, 20, 1, 6, 1)  # garde-corps
     p.box(24, 94, 16, 25, 12).r(26, 96, 12, 22, 13).r(35, 106, 2, 2, 15).box(26, 54, 12, 14, 15).r(27, 55, 10, 2, 2)
+    return p.a
+
+
+def moulin():
+    W, H = 64, 112
+    p = Px(W, H)
+    for y in range(44, 111):  # le corps, en pierre claire, s'élargit vers le bas
+        k = int(18 - (y - 44) * 10 / 67)
+        w = W - 2 * k - 2
+        p.r(k, y, W - 2 * k, 1, 1)
+        for x in range(w):
+            t = x / w
+            c = 10 if t < 0.3 else 9 if t < 0.72 else 8
+            if y % 9 == 0 and c > 8 and (x + y) % 5:
+                c -= 1
+            p.a[y, k + 1 + x] = c
+    for y in range(24, 46):  # le toit
+        k = int(32 - (y - 24) * 18 / 21)
+        p.r(k, y, W - 2 * k, 1, 1).r(k + 1, y, W - 2 * k - 2, 1, 5 if y % 5 else 4)
+        p.r(k + 1, y, 3, 1, 6)
+    p.box(25, 90, 14, 21, 12).r(27, 92, 10, 18, 13).r(34, 101, 2, 2, 15).box(27, 66, 10, 12, 15).r(28, 67, 8, 2, 2)
+    p.r(9, 108, 46, 3, 12)
+    for sx in (-1, 1):  # quatre ailes en croix
+        for sy in (-1, 1):
+            for i in range(5, 34):
+                x, y = 32 + sx * i, 40 + sy * i
+                p.r(x - 1, y - 1, 3, 3, 1)
+                if i > 9:
+                    for j in range(2, 9):
+                        X = x + sx * sy * j * sy
+                        Y = y - sx * sy * j * sx
+                        if 0 <= X < W and 0 <= Y < H:
+                            c = 1 if j == 8 or i in (10, 33) else (8 if i % 5 == 0 or j == 5 else 2)
+                            p.r(X, Y, 1, 1, c)
+                            if X + 1 < W and not p.a[Y, X + 1]:
+                                p.a[Y, X + 1] = c
+            for i in range(5, 34):
+                p.r(32 + sx * i, 40 + sy * i, 1, 1, 13)
+    return p.box(28, 36, 9, 9, 13).r(30, 38, 3, 3, 15).a
+
+
+def tente():
+    W, H = 80, 74
+    p = Px(W, H)
+    for y in range(8, 72):  # toile rayée qui tombe d'un mât
+        t = (y - 8) / 63
+        k = int(38 * (1 - t) ** 1.7) if y < 46 else max(1, 8 - (y - 46) // 3)
+        w = W - 2 * k
+        p.r(k, y, w, 1, 1)
+        for x in range(k + 1, W - k - 1):
+            u = (x - 40) / max(6, w / 2)
+            b = int((u + 1) * 4.5)
+            c = 5 if b % 2 else 10
+            if u > 0.45:
+                c -= 1
+            if u < -0.55:
+                c += 1 if c == 5 else 0
+            p.a[y, x] = c
+        if y in (44, 45, 46):
+            for x in range(k + 1, W - k - 1):
+                p.a[y, x] = 15 if (x // 4) % 2 else 1
+    for i in range(20):  # l'entrée : deux pans relevés
+        p.r(40 - i // 2 - 1, 50 + i, i + 2, 1, 13)
+        p.r(40 - i // 2 - 3, 50 + i, 2, 1, 15).r(40 + i // 2 + 1, 50 + i, 2, 1, 15)
+    p.r(39, 0, 2, 12, 12).r(41, 1, 10, 6, 1).r(41, 2, 9, 4, 5)
+    p.r(2, 70, 76, 2, 1)
+    return p.a
+
+
+def mine():
+    a = Art('#000', '#000', '#000', w=80, h=72)
+    a.tex = 'pierre'
+    a.b([(2, 71), (4, 44), (14, 26), (26, 10), (42, 4), (58, 12), (70, 28), (77, 46), (78, 71)], 'C')
+    a.b([(6, 71), (9, 52), (22, 44), (28, 71)], 'C').b([(52, 71), (58, 46), (70, 50), (75, 71)], 'C')
+    g = a.render()
+    p = Px(80, 72)
+    p.a[:] = g
+    p.box(24, 38, 32, 33, 1).r(28, 44, 24, 27, 1)
+    p.box(23, 36, 34, 7, 9).box(23, 42, 6, 29, 9).box(51, 42, 6, 29, 9).r(25, 38, 30, 1, 10)
+    p.box(36, 45, 8, 9, 10).r(38, 47, 4, 5, 2)
+    p.r(33, 60, 2, 11, 13).r(45, 60, 2, 11, 13)
+    for y in (63, 67):
+        p.r(30, y, 20, 2, 8)
     return p.a
 
 

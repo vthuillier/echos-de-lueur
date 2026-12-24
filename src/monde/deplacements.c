@@ -17,6 +17,15 @@ static void avance_lanterne(void) {
     suit(HEROS.px + ox[HEROS.dir], HEROS.py + oy[HEROS.dir]);
 }
 
+// Ce qu'un pas soulève : des feuilles dans les herbes, de la poussière quand on court.
+static void traces_de_pas(const Entite *e, int sp) {
+    int x = e->px + 8 - vue_x, y = e->py + 12 - vue_y;
+    if (type_de_case(e->x, e->y) & 2)
+        for (int i = 0; i < 3; i++) etincelle(E_FEUILLE, x, y, i * 10 - 10, -16 - (int)hasard(8), 2, 16);
+    else if (sp > 1 && e == &HEROS)
+        etincelle(E_POUSSIERE, x - DX[e->dir] * 6, y + 2, -DX[e->dir] * 4, -4, 0, 12);
+}
+
 // Avance d'une case. sp : pixels par image (1 marche, 2 course).
 static void fait_un_pas(Entite *e, int d, int sp) {
     e->dir = d;
@@ -30,6 +39,7 @@ static void fait_un_pas(Entite *e, int d, int sp) {
     }
     e->x += DX[d];
     e->y += DY[d];
+    traces_de_pas(e, sp);
 }
 
 static void marche(Entite *e, int d, int n) {
@@ -47,11 +57,18 @@ static void bulle(Entite *e) {
     for (i = 8; i < 28; i++)
         if (sprites[i].actif && sprites[i].tuile == (e - entites) * 16) break;
     int x = sprites[i].x, y = sprites[i].y - 6;
-    cadre(x, y, 16, 16);
-    rectangle(x + 7, y + 4, 2, 5, ROUGE);
-    rectangle(x + 7, y + 10, 2, 2, ROUGE);
-    for (int k = 0; k < 30; k++) image_monde();
-    rectangle(x, y, 16, 16, 0);
+    static const s8 H[] = {6, 2, -2, -4, -3, 0}; // elle surgit et rebondit
+    for (int k = 0; k < 34; k++) {
+        if (k < 12 && !(k & 1)) {
+            rectangle(x, y - 5, 16, 28, 0);
+            int Y = y + H[k / 2];
+            cadre(x, Y, 16, 16);
+            rectangle(x + 7, Y + 4, 2, 5, ROUGE);
+            rectangle(x + 7, Y + 10, 2, 2, ROUGE);
+        }
+        image_monde();
+    }
+    rectangle(x, y - 5, 16, 28, 0);
 }
 
 // Point de retour après une défaite, avec la ville où mène sa porte.

@@ -15,9 +15,24 @@ static void interagit(void) {
         }
 }
 
+// Pendant qu'on se promène : les passants regardent autour d'eux, les objets brillent.
+static void vie_du_monde(void) {
+    if (image % 40) return;
+    int i = 2 + hasard(nb_entites);
+    if (i >= nb_entites || !entites[i].actif) return;
+    Entite *e = &entites[i];
+    const Personnage *n = &carte->personnages[i - 2];
+    int x = e->px + 8 - vue_x, y = e->py + 6 - vue_y;
+    if (n->objets >= 0)
+        etincelle(E_ETOILE, x + (int)hasard(9) - 4, y, 0, -5, 0, 26);
+    else if (!n->vue && e->echo < 0 && e->apparence < LK_ITEM)
+        e->dir = hasard(3) ? n->dir : hasard(4);
+}
+
 // Boucle sans fin de l'exploration.
 static void boucle_monde(void) {
     for (;;) {
+        vie_du_monde();
         if (a_verifier) {
             a_verifier = 0;
             if (!en_combat) {

@@ -1,16 +1,45 @@
 // Écran titre et début d'une nouvelle partie.
 
+// Le premier matin : on ouvre les yeux, et Papa arrive.
+static void reveil(void) {
+    dessine_monde();
+    bande_haut = bande_bas = 80;
+    efface_ecran();
+    fondu = 0;
+    en_combat = 1; // pas de portrait : on a encore les yeux fermés
+    dit("PAPA|@ ? @, réveille-toi !");
+    en_combat = 0;
+    bandes_vers(58, 14);
+    bandes_vers(80, 8);
+    attend(16);
+    bandes_vers(14, 24);
+    Entite *papa = &entites[2];
+    bulle(papa);
+    marche(papa, 2, 4);
+    marche(papa, 1, 1);
+    papa->dir = 2;
+    HEROS.dir = 3;
+    dit("PAPA|Tu as vu, cette nuit ? Non, bien sûr, tu dormais. Le Grand Phare s'est éteint.");
+    dit("PAPA|Soixante ans que je le vois briller par cette fenêtre. Je n'avais jamais remarqué comme la mer "
+        "est "
+        "noire, sans lui.");
+    saute(&HEROS);
+    dit("PAPA|Et puis il y a eu cette étincelle, qui est tombée au sud du village. Colombe a couru dehors en "
+        "chaussons pour la ramasser.");
+    dit("PAPA|Elle a demandé à te voir, dès ton réveil. Son atelier est tout en bas du village. File ! Je "
+        "garde "
+        "ton petit déjeuner au chaud.");
+    marche(papa, 0, 1);
+    marche(papa, 3, 4);
+    papa->dir = 0;
+    bandes_vers(0, 7);
+    dit("Croix pour marcher, A pour parler, START pour le menu.");
+}
+
 // Début d'une nouvelle partie.
 static void introduction(void) {
     partie.difficulte = 1;
-    dessine_nuit(0);
-    fondu_vers(0);
-    en_combat = 1;
-    dit("Il était une fois un archipel où chaque mot sincère faisait naître une petite créature. On les "
-        "appelait les Échos.");
-    dit("Au sommet du Grand Phare vivait une voix qui aimait les questions. Elle s'appelait Claude.");
-    dit("Un soir, sans prévenir, le phare s'éteignit.");
-    en_combat = 0;
+    film_ouverture();
     fondu_vers(16);
     efface_ecran();
     fondu = 0;
@@ -31,40 +60,51 @@ static void introduction(void) {
     memcpy(partie.soin_retour, &partie.retour_carte, 3);
     charge_carte(MAP_MAISON, 5, 5, 0);
     annonce_chapitre();
-    affiche_lieu();
-    dessine_monde();
-    fondu_vers(0);
-    attend(50);
-    efface_ecran();
+    reveil();
 }
 
 // Écran titre.
 static void ecran_titre(int saved) {
-    cache_sprites(0, NB_SPRITES);
-    memset(plans, 0, sizeof plans);
-    plans_changes = 1;
-    palette_ui();
     fondu = 16;
     joue_musique(SONG_TITLE);
-    dessine_nuit(1);
-    cadre(28, 8, 184, 30);
-    ecrit_au_centre(120, 16, "É C H O S   D E   L U E U R", ENCRE);
-    charge_sprites(448, mon_front + 3 * 512, 512);
-    memcpy(palette + 256, mon_pal + 48, 32);
-    place_sprite(0, 14, 88, 448, 3, 0, 0);
-    charge_sprites(384, mon_front + 6 * 512, 512);
-    memcpy(palette + 272, mon_pal + 96, 32);
-    place_sprite(1, 162, 88, 384, 3, 1, 0);
+    efface_ecran();
+    pose_tableau(TAB_PHARE, 0); // la caméra descend des étoiles jusqu'au phare
+    vue.force = 0;
+    vue.but = 16;
+    travelling(0, 96, 200);
     fondu_vers(0);
+    for (int i = 0; i < 200 && !(touches_neuves & (T_A | T_START)); i++) image_suivante();
+    vue.n = 0;
+    vue.x = 8;
+    vue.y = 96;
+    acteur_espece(0, 3, 14, 100, 0);
+    acteur_espece(1, 6, 162, 100, 1);
+    for (int i = 9; i >= 0; i--) { // le titre tombe et rebondit, les deux Échos sautent sur la falaise
+        rectangle(0, 0, 240, 44, 0);
+        cadre(28, 8 - i * i / 2, 184, 30);
+        ecrit_au_centre(120, 16 - i * i / 2, "É C H O S   D E   L U E U R", ENCRE);
+        sprites[4].y = sprites[5].y = 84 + i * 8;
+        image_suivante();
+    }
+    gerbe(E_ETOILE, 120, 24, 20, 50);
+    int calme = 0;
     do {
         image_suivante();
-        rectangle(80, 144, 82, 14, BLEU);
-        if (image & 32) ecrit_au_centre(120, 145, "Appuie sur A", BLANC);
-        sprites[0].y = 88 + ((image >> 5) & 1);
-        sprites[1].y = 88 + (((image >> 5) + 1) & 1);
+        rectangle(76, 143, 90, 16, 0);
+        if (image & 32) {
+            ecrit_au_centre(121, 146, "Appuie sur A", ENCRE);
+            ecrit_au_centre(120, 145, "Appuie sur A", BLANC);
+        }
+        sprites[4].y = 84 - (image % 128 < 8 ? image % 8 : 0);
+        sprites[5].y = 84 - ((image + 60) % 160 < 8 ? (image + 60) % 8 : 0);
+        if (image % 50 == 0) etincelle(E_LUCIOLE, hasard(240), 120, (int)hasard(7) - 3, -6, 0, 90);
+        if (++calme == 1500) { // personne ne joue : on raconte l'histoire, puis on revient
+            film_ouverture();
+            ecran_titre(saved);
+            return;
+        }
     } while (!(touches_neuves & (T_A | T_START)));
     joue_son(SON_OK);
-    cache_sprites(0, 2);
     if (!saved) { // au tout premier lancement, dans quelle langue jouer ?
         static const char *const L[] = {"Français", "English"};
         partie.options = choisit(78, 58, 84, L, 2, !!EN_ANGLAIS, 0) ? OPT_ANGLAIS : 0;
@@ -84,7 +124,7 @@ static void ecran_titre(int saved) {
                 efface_ecran();
         }
     }
-    fondu_vers(16);
+    retire_tableau();
     if (!saved)
         introduction();
     else {

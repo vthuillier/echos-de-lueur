@@ -336,6 +336,23 @@ C.FLAGS2 = [
     'TUTO1',
     'TUTO2',
     'TUTO3',
+    # objets ramassés de l'acte II : leur place est figée ici, les sauvegardes en dépendent
+    'O_DUNES_5',
+    'O_DUNES_6',
+    'O_DUNES_4',
+    'O_MARAIS_6',
+    'O_MARAIS_5',
+    'O_MARAIS_4',
+    'O_ENGLOUTI1_3',
+    'O_BRAISES_4',
+    'O_BRAISES_5',
+    'O_BIBLI1_2',
+    'O_BIBLI2_3',
+    'O_JARDIN_4',
+    # toute nouveauté s'ajoute à la fin
+    'VU_VILLAGE',
+    'VU_TOUR',
+    'VU_ARENE',
 ]
 # --- cartes : toujours ajouter à la fin
 M(

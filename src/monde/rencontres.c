@@ -22,6 +22,42 @@ static int duel_contre(const Dresseur *t) {
 // Duel contre un dresseur du jeu (TR_*).
 static int duel(int t) { return duel_contre(&DRESSEURS[t]); }
 
+// L'image se referme en rond sur le héros.
+static void ferme_iris(void) {
+    int x = HEROS.px + 8 - vue_x, y = HEROS.py - vue_y;
+    static const u8 R[] = {150, 118, 90, 66, 46, 30, 17, 7};
+    for (int k = 0; k < (int)sizeof R; k++) {
+        int r = R[k];
+        for (int j = 0; j < 160; j += 4) {
+            int d = j + 2 - y, l = 0;
+            if (d < 0) d = -d;
+            if (d < r)
+                for (l = r; l * l + d * d > r * r; l -= 2) {}
+            rectangle(0, j, x - l, 4, NUIT);
+            rectangle(x + l, j, 240 - x - l, 4, NUIT);
+        }
+        image_monde();
+    }
+    fondu = 16;
+    image_suivante();
+    efface_ecran();
+}
+
+// Le héros disparaît dans l'ouverture de la porte.
+static void saute_le_seuil(void) {
+    for (int i = 0; i < 8; i++) {
+        HEROS.py--;
+        HEROS.anim += 2;
+        image_monde();
+    }
+    HEROS.py += 8;
+    HEROS.actif = 0;
+    image_monde();
+    HEROS.actif = 1;
+}
+
+static void decouvre_lieu(void);
+
 // Passe la porte sur laquelle se trouve le héros.
 static void franchit(void) {
     for (int i = 0; i < carte->nb_passages; i++) {
@@ -34,7 +70,8 @@ static void franchit(void) {
             return;
         }
         if (w->genre != 1 || 1) joue_son(SON_PORTE);
-        fondu_vers(16);
+        if (HEROS.dir == 1 && w->genre == 1) saute_le_seuil();
+        ferme_iris();
         if (w->genre == 1) {
             partie.retour_carte = partie.carte;
             partie.retour_x = HEROS.x;
@@ -51,7 +88,8 @@ static void franchit(void) {
         dessine_monde();
         fondu_vers(0);
         for (int k = 0; k < 40 && !touches; k++) image_monde();
-        rectangle(0, 0, 240, 30, 0);
+        range_lieu();
+        decouvre_lieu();
         return;
     }
 }
@@ -71,6 +109,11 @@ static void active_personnage(int i) {
         partie.objets[it] += q;
         leve(n->cache_si);
         joue_son(SON_OBTENU);
+        gerbe(E_ETOILE, e->px + 8 - vue_x, e->py + 4 - vue_y, 10, 22);
+        for (int k = 0; k < 14; k++) { // l'objet saute dans le sac
+            e->py -= 2;
+            image_monde();
+        }
         actualise_personnages();
         dit(formate("Tu trouves : %s x%d !", OBJETS[it].nom, q));
         return;
@@ -90,6 +133,13 @@ static void active_personnage(int i) {
         return;
     }
     a_verifier = 1;
+    if (n->voix >= 0) { // la dernière parole que l'histoire permet
+        const char *t = VOIX[n->voix].texte;
+        for (const Voix *v = VOIX + n->voix; v->texte; v++)
+            if (!v->drapeau || drapeau(v->drapeau)) t = v->texte;
+        dit(t);
+        return;
+    }
     if (n->action)
         n->action();
     else

@@ -70,6 +70,11 @@ static void presente_dresseur(void) {
     memcpy(palette + 256 + 2 * 16, face_pal + dresseur->portrait * 16, 32);
     place_sprite(4, 152, 10, 448, 3, 2, 1);
     fondu_vers(0);
+    for (int i = 10; i > 0; i--) { // il entre en glissant
+        sprites[4].x = 152 + i * i;
+        image_suivante();
+    }
+    sprites[4].x = 152;
     en_combat = 2;
     ecrit(10, 118, formate("%s veut se battre !", dresseur->nom), ENCRE);
     for (int i = 0; i < 60 && !(i > 10 && touches_neuves & T_A); i++) image_suivante();
@@ -81,11 +86,8 @@ static void presente_dresseur(void) {
 
 static void ouvre_combat(void) {
     joue_musique(musique_de_combat());
-    for (int i = 0; i < 3; i++) {
-        fondu_vers(-14);
-        fondu_vers(0);
-    }
-    fondu_vers(16);
+    int m = musique_de_combat();
+    transition(m == SONG_BATTLE ? !!dresseur : 2);
     charge_combat();
     efface_ecran();
     entre_en_scene(&adverse, &duel_.ennemis[0], 0);
@@ -105,6 +107,7 @@ static void ouvre_combat(void) {
     }
     affiche_etats();
     cri_de(adverse.echo);
+    gerbe(dresseur ? E_ETOILE : E_FEUILLE, milieu_x(&adverse), 68, 9, 24);
     message(dresseur ? formate("%s envoie %s !", dresseur->nom, nom_de(adverse.echo))
                      : formate("Un %s sauvage apparaît !", nom_de(adverse.echo)));
     if (adverse.echo->iris) {
@@ -164,6 +167,15 @@ static void detaille_capacite(int k) {
 }
 
 static int choisit_capacite(void) {
+    int possible = 0;
+    for (int i = 0; i < 4; i++) {
+        int k = allie.echo->capacites[i];
+        if (k != 255 && CAPACITES[k].cout <= allie.souffle) possible = 1;
+    }
+    if (!possible) { // plus rien à lancer : attaque() le fera reprendre haleine
+        duel_.capacite = allie.echo->capacites[0];
+        return ATTAQUE;
+    }
     for (;;) {
         cadre(0, 112, 240, 48);
         for (int i = 0; i < 4; i++) {
@@ -187,9 +199,9 @@ static int choisit_capacite(void) {
         joue_son(SON_BOUGE);
         if (touches_neuves & T_B) return RIEN;
         if (touches_neuves & T_A && k != 255) {
-            // la première capacité reste toujours possible, même à bout de Souffle
-            if (CAPACITES[k].cout > allie.souffle && k != allie.echo->capacites[0]) {
+            if (CAPACITES[k].cout > allie.souffle) {
                 joue_son(SON_NON);
+                message("Pas assez de Souffle ! Il en revient trois points par tour.");
                 continue;
             }
             duel_.capacite = k;
@@ -432,6 +444,7 @@ static void annonce_victoire(void) {
     avance_annonce(0, 0);
     joue_musique(SONG_WIN);
     redessine_combat();
+    pluie_d_etincelles(E_ETOILE, allie.x, allie.y + 50, 64, 12, -1);
     if (!dresseur) {
         message("Victoire !");
         return;

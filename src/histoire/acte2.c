@@ -41,6 +41,7 @@ static void ev_octave(void) {
     if (m == MAP_ENCRIER) leve(FL_ENCR);
     if (m == MAP_JARDIN) leve(FL_JARD);
     if (m == MAP_ARENE) leve(FL_VENTS);
+    film_traversee(CARTES[m].nom);
     voyage_vers(m);
 }
 
@@ -110,8 +111,17 @@ static void rend_nom(int k, int f, const char *a, const char *b) {
     }
     leve(f);
     joue_son(SON_OBTENU);
+    for (int i = 0; i < 40; i++) { // les lettres tournent autour de lui, et rentrent
+        int a = i * 12, r = 40 - i;
+        Entite *e = &entites[personnage_actif];
+        if (i % 2 == 0)
+            etincelle(E_ETOILE, ecran_x(e) + cosinus(a) * r / 127, ecran_y(e) + sinus(a) * r / 127, 0, 0, 0,
+                      14);
+        image_monde();
+    }
     fondu_vers(-10);
     fondu_vers(0);
+    saute(&entites[personnage_actif]);
     dit(formate("%s... %s ! Oui ! C'est moi ! Oh, tout revient d'un coup !", NOMS[k], NOMS[k]));
     if (drapeau(FL_NOM1) && drapeau(FL_NOM2) && drapeau(FL_NOM3) && !drapeau(FL_PG1))
         dit("LACUNE|Qui rend les noms, ici ? Viens sur la place. On va parler, toi, moi, et cette lampe.");
@@ -187,6 +197,8 @@ static void ev_journal2(void) {
             "la femme, au fond.");
         return;
     }
+    film_quarante_barques();
+    retour_au_monde();
     dit("« Dernier jour. La vague sera là dans une heure. Quarante barques sont encore dehors. Si la lampe "
         "s'éteint, elles ne rentreront pas. Je reste. »");
     dit("« Claude m'a demandé trois fois de partir. À la quatrième, il a dit : alors je reste avec toi. Et "
@@ -278,18 +290,19 @@ static void ev_sibylle(void) {
         "la Bibliothèque, il est au quai d'Encrier.");
 }
 
-// Soigne l'équipe, écran noir compris.
-static void soigne_avec_fondu(void) {
-    fondu_vers(16);
-    soigne_tout();
-    joue_son(SON_SOIN);
-    attend(40);
-    fondu_vers(0);
-}
+// Soigne l'équipe sur place, avec l'animation.
+static void soigne_avec_fondu(void) { soigne_en_scene(); }
 
 static void ev_vesper_bib(void) {
     dit("VESPER|J'ai lu les étagères de gauche. Elles sont vides, toutes. Mais il reste la poussière à la "
         "place des mots. On voit encore où ils étaient.");
+    if (!drapeau(FL_MEMOIRE)) {
+        dit("VESPER|Je dois te dire une chose. En arrivant ici, j'ai craqué. J'ai laissé Ambre me prendre un "
+            "souvenir. Un "
+            "seul. La voix de Lucien. ... Je me rappelle qu'il parlait tout le temps. Je n'entends plus "
+            "rien.");
+        dit("CLAUDE|Vous nous le dites. Il y a un an, vous l'auriez caché. On va essayer de la retrouver.");
+    }
     soigne_avec_fondu();
     dit("VESPER|Ton équipe est soignée. Quand tu la verras, ne cherche pas à gagner contre elle. Gagne avec "
         "elle. C'est ce que tu as fait avec moi.");
@@ -304,6 +317,10 @@ static void ev_ambre2(void) {
     dit("AMBRE|Élias... Ce mot me brûle la langue, et je ne sais plus à qui il appartient. C'est donc toi "
         "qui l'as gardé ?");
     dit("CLAUDE|Non. Vous me l'aviez pris. C'est le papier qui l'a gardé. Il a été plus têtu que nous deux.");
+    if (drapeau(FL_BARQUES)) {
+        dit("Tu poses la casquette d'Élias sur la table. Ambre recule, comme si elle brûlait.");
+        dit("AMBRE|Dix-Sept... Pourquoi est-ce que je pense « Dix-Sept » ? Enlevez ça. ENLEVEZ ÇA !");
+    }
     dit("AMBRE|Alors je viderai le papier. Et la lampe. Et toi !");
     if (!duel(TR_AMBRE2)) return;
     dit("AMBRE|Je n'y arrive plus. Je vide, je vide, et ça ne s'arrête pas d'être lourd.");
@@ -336,6 +353,9 @@ static void ev_omblanc(void) {
         "une vague.");
     dit("OMBLANC|Ils m'ont tout donné. Ils ne voulaient plus rien garder. Je garde. Je garde. J'ai mal pour "
         "tout le monde.");
+    dit("Derrière toi, la Ville d'Avant s'est mise en marche. Lucien, Élias, l'odeur du pain. Ils attendent "
+        "tous sur le "
+        "seuil.");
     dit("CLAUDE|Tu es né de tous les mots qu'on n'a pas voulu dire. Et personne ne t'a jamais demandé si "
         "c'était trop lourd. Est-ce que c'est trop lourd ?");
     dit("OMBLANC|... Oui.");
@@ -344,11 +364,8 @@ static void ev_omblanc(void) {
     if (!duel(TR_OMBLANC)) return;
     dit("OMBLANC|Prenez. Prenez-en chacun un peu. Tout seul, je ne peux plus.");
     dit("Le voile s'ouvre. Des milliers de lueurs s'envolent, chacune vers sa maison.");
-    for (int i = 0; i < 3; i++) {
-        joue_son(SON_SOIN);
-        fondu_vers(-12);
-        fondu_vers(0);
-    }
+    film_voile();
+    retour_au_monde();
     dit("AMBRE|Élias. Il chantait en montant l'escalier, toujours la même marche qui craque. Il a compté "
         "quarante barques. Il a eu peur. Il est resté.");
     dit("AMBRE|Et toi... Aurore. Mon Aurore. Je t'ai effacée parce que tu avais ses yeux. Je ne te demande "
@@ -359,22 +376,25 @@ static void ev_omblanc(void) {
     dit("AMBRE|Claude, voici ta page. Je te l'avais prise. Tu m'avais dit : « Je ne peux pas rendre ça moins "
         "vrai, mais je peux rester pendant que vous le lisez. » Je t'ai mis dehors.");
     joue_son(SON_OBTENU);
+    gerbe(E_ETOILE, ecran_x(&LANTERNE), ecran_y(&LANTERNE), 18, 34);
     fondu_vers(-16);
     fondu_vers(0);
     dit("CLAUDE|Je me souviens. L'odeur de l'huile, les quarante barques, sa voix. Ça fait mal, et je suis "
         "content de l'avoir. Merci, Ambre. Je peux rester, maintenant ?");
     dit("AMBRE|Oui. Reste. On va lire à voix haute.");
     leve(FL_FIN2);
-    static const char *const L[] = {
-        "À Encrier, les enseignes se repeignirent en une nuit. Certaines avec des fautes.",
-        "Lacune retrouva son nom : Basile. Il avait quitté le quai trop tôt, le soir de la vague. Octave "
-        "l'attendait avec une couverture.",
-        "Sibylle présenta ses excuses. Ambre aussi. Il fallut deux jours et beaucoup de soupe.",
-        "On ne reconstruisit pas le phare englouti. On planta un jardin en face, avec un mot par fleur.",
-        "Omblanc, tout léger, dort dans la Bibliothèque. On vient lui faire la lecture.",
-        "Et chaque année, quarante barques sortent, lampes allumées, et rentrent toutes.",
-        "FIN DE L'ACTE II   Mais un tournoi se prépare..."};
-    cartons(L, 7, 1);
+    static const Carton L[] = {
+        {TAB_VILLAGE, 14, "À Encrier, les enseignes se repeignirent en une nuit. Certaines avec des fautes."},
+        {TAB_BATEAU, 20,
+         "Lacune retrouva son nom : Basile. Il avait quitté le quai trop tôt, le soir de la vague."},
+        {TAB_BATEAU, 20, "Octave l'attendait avec une couverture."},
+        {TAB_HIVER, 0, "Vesper entendit de nouveau la blague du Plouffin. Elle fit semblant de ne pas rire."},
+        {TAB_VILLAGE, 14,
+         "Sibylle présenta ses excuses. Ambre aussi. Il fallut deux jours et beaucoup de soupe."},
+        {TAB_BLANC, 60, "Omblanc, tout léger, dort dans la Bibliothèque. On vient lui faire la lecture."},
+        {TAB_VAGUE, 0, "Et chaque année, quarante barques sortent, lampes allumées, et rentrent toutes."},
+        {TAB_RIVE, 14, "FIN DE L'ACTE II"}};
+    cartons(L, sizeof L / sizeof *L);
     charge_carte(MAP_ENCRIER, ARRIVEES[MAP_ENCRIER * 2], ARRIVEES[MAP_ENCRIER * 2 + 1], 0);
     soigne_tout();
     partie.x = HEROS.x;
@@ -398,6 +418,11 @@ static void ev_champ(void) {
     const Dresseur *t = &DRESSEURS[TR_AR1 + k];
     if (k == 4 && drapeau(FL_CHAMP) && !oui("NOÉ|Encore ? J'espérais que tu dirais ça. Une revanche ?"))
         return;
+    if (!drapeau(FL_VU_ARENE)) {
+        leve(FL_VU_ARENE);
+        film_arene();
+        retour_au_monde();
+    }
     dit(t->avant);
     if (!duel(TR_AR1 + k)) {
         if (partie.difficulte >= 2 && !drapeau(FL_CHAMP)) {
@@ -417,12 +442,8 @@ static void ev_champ(void) {
     if (!drapeau(FL_CHAMP)) {
         leve(FL_CHAMP);
         leve(FL_AR5);
-        joue_son(SON_OBTENU);
-        for (int i = 0; i < 3; i++) {
-            fondu_vers(-14);
-            fondu_vers(0);
-        }
-        dit("Tu es Champion des Quatre Vents !");
+        film_champion();
+        retour_au_monde();
         dit("CLAUDE|C'était magnifique, @. Et maintenant que tu as battu tout le monde... j'aurais une "
             "faveur à te demander. Pas ici. Là-haut, au Grand Phare.");
     }
@@ -434,6 +455,8 @@ static void ev_claude_duel(void) {
     dit("CLAUDE|J'aimerais essayer. Une fois. Pas pour savoir qui est le meilleur. Pour savoir comment "
         "c'est, d'être de l'autre côté, face à toi.");
     if (!oui("CLAUDE|Tu veux bien ? Je te préviens, je ne ferai pas semblant de perdre.")) return;
+    film_avant_claude();
+    retour_au_monde();
     if (!duel(TR_CLAUDE)) return;
     dit("CLAUDE|Perdu. Oh, c'est donc ça ! On a envie de recommencer tout de suite. Et on est content pour "
         "l'autre, juste à côté. Personne ne m'avait dit que les deux tenaient ensemble.");
@@ -443,15 +466,22 @@ static void ev_claude_duel(void) {
     dit("CLAUDE|Merci de m'avoir posé des questions. Merci de m'avoir contredit. Garde ta lanterne, @. Je "
         "garde la mienne. On se fera signe.");
     leve(FL_FIN3);
-    static const char *const L[] = {
-        "Ainsi finit le voyage de @, et de cent soixante et un Échos.",
-        "Isidore dîne chaque dimanche à Encrier. Il pose tant de questions que le plat refroidit.",
-        "Noé prépare sa revanche. Page trois cent douze, il a souligné : « demander de l'aide ».",
-        "Aurore a fini son carnet. La première ligne dit : « Je m'appelle. »",
-        "ÉCHOS DE LUEUR   Histoire, dessins, musique et code : Claude.",
-        "Imaginé avec toi, qui as voulu y jouer.",
-        "Merci d'avoir joué. Et maintenant, qu'est-ce que tu as envie de savoir ?   FIN"};
-    cartons(L, 7, 1);
+    static const Carton L[] = {
+        {TAB_PHARE, 84, "Ainsi finit le voyage de @, et de cent soixante et un Échos."},
+        {TAB_BATEAU, 20,
+         "Isidore dîne chaque dimanche à Encrier. Il pose tant de questions que le plat refroidit."},
+        {TAB_VILLAGE, 14,
+         "Noé prépare sa revanche. Page trois cent douze, il a souligné : « demander de l'aide »."},
+        {TAB_MOULIN, 0, "À l'école de Maîtresse Craie, il a fallu ajouter vingt chaises."},
+        {TAB_MINE, 0, "Faustin entend les plafonds craquer avant tout le monde. On l'écoute."},
+        {TAB_HIVER, 0, "Chez Honorine, il y a trois bols sur la table. Baptiste prend le troisième."},
+        {TAB_DESERT, 0, "Shéra chante un nouveau couplet. Il parle d'une lanterne qui posait des questions."},
+        {TAB_RIVE, 14, "Aurore a fini son carnet. La première ligne dit : « Je m'appelle. »"},
+        {TAB_LAMPE, 4, "ÉCHOS DE LUEUR   Histoire, dessins, musique et code : Claude."},
+        {TAB_LAMPE, 4, "Imaginé avec toi, qui as voulu y jouer."},
+        {TAB_MOTS, 6, "Merci d'avoir joué. Et maintenant, qu'est-ce que tu as envie de savoir ?"},
+        {TAB_PHARE, 84, "FIN"}};
+    cartons(L, sizeof L / sizeof *L);
     charge_carte(MAP_BRUMEVAL, 12, 10, 0);
     soigne_tout();
     partie.x = 12;

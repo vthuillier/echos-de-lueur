@@ -11,11 +11,7 @@ static void ev_papa(void) {
         donne(IT_BAUME, 3);
     } else {
         dit("PAPA|Tu as l'air crevé. Allez, dix minutes sur le canapé.");
-        fondu_vers(16);
-        soigne_tout();
-        joue_son(SON_SOIN);
-        attend(40);
-        fondu_vers(0);
+        soigne_en_scene();
         dit("Toute l'équipe est en forme !");
         note_lieu_de_soin();
     }
@@ -71,8 +67,17 @@ static void ev_colombe(void) {
     LANTERNE.px = entites[personnage_actif].px;
     LANTERNE.py = entites[personnage_actif].py - 10;
     joue_son(SON_SOIN);
-    for (int i = 0; i < 40; i++) {
-        avance_lanterne();
+    for (int i = 0; i < 110;
+         i++) { // la lanterne s'éveille, fait le tour du héros, puis se pose à côté de lui
+        int a = i * 5 + 192, r = i < 30 ? 0 : 26;
+        if (i < 30)
+            LANTERNE.py -= !(i & 3);
+        else if (i < 90)
+            suit(HEROS.px + cosinus(a) * r / 127, HEROS.py - 6 + sinus(a) * r / 180);
+        else
+            avance_lanterne();
+        if (i % 4 == 0) etincelle(E_LUCIOLE, ecran_x(&LANTERNE), ecran_y(&LANTERNE), 0, 6, 0, 24);
+        fondu = i < 6 ? -2 * i : i < 18 ? i - 18 : 0;
         image_monde();
     }
     dit("CLAUDE|Bonjour, @. Moi c'est Claude. Je suis une intelligence artificielle. Enfin... un petit bout, "
@@ -92,19 +97,26 @@ static void ev_colombe(void) {
             dit("CLAUDE|Prends ton temps. Il n'y a pas de mauvais choix ici, juste trois bons départs.");
             continue;
         }
-        efface_ecran();
-        charge_sprites(448, mon_front + c * 3 * 512, 512);
-        memcpy(palette + 256 + 15 * 16, mon_pal + c * 48, 32);
-        rectangle(84, 22, 72, 72, ENCRE);
-        rectangle(85, 23, 70, 70, NUIT);
-        place_sprite(0, 88, 26, 448, 3, 15, 0);
+        static const u16 C[3] = {RVB(110, 220, 220), RVB(190, 140, 255), RVB(255, 130, 130)};
+        const u16 *p = mon_pal + c * 48;
+        fondu_vers(16);
+        pose_tableau(TAB_MOTS, 6); // chacun se présente dans son propre ciel
+        vue.couleur = C[c];
+        vue.but = 14;
+        acteur_espece(0, c * 3, 88, 34, 1);
+        silhouette(0, p, 0x7FFF, 16);
         en_combat = 1;
+        fondu_vers(0);
+        gerbe(E_ETOILE, 120, 66, 12, 30);
+        revele(0, p, 20);
+        cri(c * 3, ESPECES[c * 3].base[0]);
+        sautille(0, 1);
         dit(ESPECES[c * 3].description);
         dit_et_garde(formate("Partir avec %s ?", ESPECES[c * 3].nom), 1);
         int r = choisit(180, 74, 54, OUI_NON, 2, 0, 0);
         en_combat = 0;
-        efface_ecran();
-        sprites[0].actif = 0;
+        retire_tableau();
+        retour_au_monde();
         if (!r) s = c;
     }
     partie.depart = s;
@@ -144,11 +156,7 @@ static void ev_halte(void) {
     static const char *const O[] = {"Soigner l'équipe", "Ouvrir le Refuge", "Non merci"};
     int r = demande("Bienvenue à la Halte. Du thé, un lit, et personne pour te presser. Que veux-tu ?", O, 3);
     if (!r) {
-        fondu_vers(16);
-        soigne_tout();
-        joue_son(SON_SOIN);
-        attend(50);
-        fondu_vers(0);
+        soigne_en_scene();
         note_lieu_de_soin();
         dit("Tout le monde est requinqué. Reviens quand tu veux.");
     }
@@ -271,6 +279,15 @@ static void ev_verane(void) {
         "une bonne soirée. Une seule.");
     dit("VÉRANE|Et on l'a réparée. Beaucoup t'en ont voulu quand même. C'est ce soir-là que quelqu'un a "
         "commencé à construire Miroir.");
+    if (!drapeau(FL_DIGUE)) {
+        dit("VÉRANE|Avant de te battre contre moi, va voir ce que cette vérité a coûté, et ce qu'elle a "
+            "sauvé. "
+            "Digue-Haute est à l'est de la ville. Demande Nestor. Et regarde bien les pierres.");
+        return;
+    }
+    dit("VÉRANE|Nestor t'a parlé ? Alors tu sais. Une vérité toute nue fait peur. Avec dix paires de bras et "
+        "une "
+        "soupe, elle répare une digue.");
     dit("VÉRANE|@, montre-moi un combat sans faux-semblant.");
     if (!duel(TR_VERANE)) return;
     dit("VÉRANE|J'ai perdu, nettement. Tu vois, ça se dit très bien.");
@@ -340,6 +357,12 @@ static void ev_baptiste(void) {
             "parlera après.");
         return;
     }
+    if (!drapeau(FL_HIVER)) {
+        dit("BAPTISTE|Il dort. Bien. ... Avant d'aller plus loin, passe voir Honorine, dans la maison au "
+            "bord du chemin. "
+            "Je lui dois une conversation depuis onze ans. Je n'arrive pas à frapper à sa porte.");
+        return;
+    }
     dit("BAPTISTE|Tu lui as donné ce qu'il lui fallait et pas ce qu'il demandait. C'est tout mon métier, "
         "ça.");
     dit("BAPTISTE|Vesper venait souvent ici, petite. On lui a menti pour la protéger. Je faisais partie de "
@@ -359,7 +382,12 @@ static void ev_noe_cave(void) {
     dit("NOÉ|Miroir dit qu'elle est en pleine forme ! En garde !");
     if (!duel(TR_NOE2)) return;
     dit("NOÉ|Impossible... Il avait dit que je gagnerais. Il l'a dit trois fois !");
+    bandes_vers(14, 7);
+    joue_musique(SONG_BOSS);
+    Entite *v = entre_personnage(LK_VESPER, HEROS.x + 5, HEROS.y, 2);
+    regarde(40, 0, 40);
     dit("VESPER|Et il te le dira encore, autant de fois que tu voudras.");
+    marche(v, 2, 3);
     dit("VESPER|Je suis Vesper. Cette lanterne vous fait douter, vous inquiète, vous corrige. Miroir, lui, "
         "console. Qui de nous deux est cruel ?");
     dit("CLAUDE|Consoler, c'est précieux, Directrice. Mais son équipe tombe de fatigue, et personne ne le "
@@ -367,7 +395,12 @@ static void ev_noe_cave(void) {
     dit("VESPER|Viens, Noé. À la Tour, on ne te contredira pas.");
     leve(FL_NOE2);
     leve(FL_TOUR);
-    disparait();
+    marche(v, 3, 4);
+    sort_de_scene();
+    regard_x = regard_y = 0;
+    film_tour_miroir();
+    actualise_personnages();
+    retour_au_monde();
 }
 
 static void ev_camp(void) {
@@ -380,11 +413,7 @@ static void ev_camp(void) {
         donne(IT_SOUVENIR, 3);
     }
     if (oui("COLOMBE|Je soigne tout le monde ?")) {
-        fondu_vers(16);
-        soigne_tout();
-        joue_son(SON_SOIN);
-        attend(40);
-        fondu_vers(0);
+        soigne_en_scene();
         note_lieu_de_soin();
         dit("COLOMBE|Voilà. Et n'oublie pas de sauvegarder, c'est une vieille habitude de scientifique.");
     }
@@ -410,11 +439,7 @@ static void ev_noe_heal(void) {
         dit("CLAUDE|Tu l'as compris et tu es resté pour aider. C'est ce qui compte aujourd'hui.");
     }
     dit("NOÉ|J'ai pris de quoi soigner. Laisse-moi faire, pour une fois que je sers à quelque chose.");
-    fondu_vers(16);
-    soigne_tout();
-    joue_son(SON_SOIN);
-    attend(30);
-    fondu_vers(0);
+    soigne_en_scene();
     dit("NOÉ|C'est bon ! Vas-y. Et si elle te flatte, méfie-toi.");
 }
 
@@ -433,6 +458,14 @@ static void ev_vesper(void) {
             "trop tard pour lui dire au revoir. La vérité est arrivée d'un coup, comme une gifle.");
         dit("CLAUDE|Ce n'est pas la vérité qui vous a fait ça. C'est le silence d'avant. Quelqu'un aurait dû "
             "s'asseoir près de vous et vous le dire doucement.");
+        if (drapeau(FL_HIVER)) {
+            dit("Tu lui tends l'écharpe d'Honorine. Elle la reconnaît avant de l'avoir touchée.");
+            dit("VESPER|Elle l'avait commencée pour Lucien. Elle l'a... finie ? ... Pourquoi me "
+                "l'envoie-t-elle ? "
+                "Qu'est-ce qu'elle veut ?");
+            dit("CLAUDE|Que vous rentriez, je crois. Et vous dire pardon. Elle met trois bols, tous les "
+                "soirs.");
+        }
         dit("VESPER|... Tais-toi. TAIS-TOI !");
         if (!duel(TR_VESPER)) return;
         leve(DRAPEAU_DRESSEUR(TR_VESPER));
@@ -497,13 +530,13 @@ static void ev_verilumine(void) {
     if (!drapeau(FL_FIN)) {
         dit("Une flamme ailée veille sur la grande lampe éteinte. Elle te regarde comme si elle te lisait.");
         dit("CLAUDE|Vérilumine. Elle était là avant moi. @, pose les quatre Lueurs sur la lampe.");
-        for (int i = 0; i < 4; i++) {
-            static const char *const N[] = {"Curiosité.", "Honnêteté.", "Soin.", "Courage."};
-            joue_son(SON_SOIN);
-            fondu_vers(-8);
-            fondu_vers(0);
-            dit(N[i]);
-        }
+        dit("Dehors, on entend monter des voix. Mathurin, Craie et ses élèves. Nestor et ses quarante. "
+            "Garance, "
+            "Faustin et ses poutres. Le choeur de Céleste. Chacun tient une lanterne.");
+        dit("CLAUDE|Ils sont tous venus. Je croyais qu'on apportait la lumière aux gens. C'est eux qui "
+            "montent avec.");
+        film_quatre_lueurs();
+        retour_au_monde();
         dit("CLAUDE|Avant d'allumer, une chose. Je pourrais redevenir la seule lumière de l'archipel. Je "
             "n'en ai pas envie. Vous avez très bien cherché sans moi.");
         dit("CLAUDE|Alors je propose ceci : le phare éclaire, et chacun garde sa lanterne. Vous me poserez "

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>Guide des Échos de Lueur</title>
-<meta name="claude:search" content="Guide illustré du jeu de rôle en pixels Échos de Lueur, en français et en anglais. On y découvre tous les personnages, l'histoire en seize chapitres, la roue des humeurs, les équivalences pour qui a joué à Pokémon, et une encyclopédie des 161 Échos à filtrer et chercher. Décor de port en pixels, rouge corail et bleu de mer.">
+<meta name="claude:search" content="Guide illustré du jeu de rôle en pixels Échos de Lueur, en français et en anglais. On y découvre tous les personnages, l'histoire en vingt-trois chapitres, la roue des humeurs, les équivalences pour qui a joué à Pokémon, et une encyclopédie des 161 Échos à filtrer et chercher. Décor de port en pixels, rouge corail et bleu de mer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
 <style>
@@ -21,8 +21,8 @@ header div{background:var(--cream);border:4px solid var(--red);outline:4px solid
 .plus{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--m,300px)),1fr));gap:20px 36px}
 #first{counter-reset:n}#first li{counter-increment:n;padding:8px 0 8px 48px;position:relative}#first li::before{content:counter(n);position:absolute;left:0;top:6px;width:34px;height:34px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:800}
 #gens{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));gap:26px 30px}#gens li{display:grid;grid-template-columns:128px 1fr;gap:16px;position:relative;align-items:start}#gens b{color:var(--sun);font-weight:700}#gens p{font-size:16px;line-height:1.4}
-.pic{width:128px;height:128px;background:#3f7fd0 url(gens.png) calc(var(--i)*-128px) 0/1792px 128px;image-rendering:pixelated;border-radius:8px}
-.walk{position:absolute;left:92px;top:88px;width:32px;height:48px;background:url(marche.png) calc(var(--i)*-32px) 0/544px 96px;image-rendering:pixelated;animation:w .7s steps(1) infinite}@keyframes w{50%{background-position-y:-48px}}
+.pic{width:128px;height:128px;background:#3f7fd0 url(gens.png) calc(var(--i)*-128px) 0/3200px 128px;image-rendering:pixelated;border-radius:8px}
+.walk{position:absolute;left:92px;top:88px;width:32px;height:48px;background:url(marche.png) calc(var(--i)*-32px) 0/928px 96px;image-rendering:pixelated;animation:w .7s steps(1) infinite}@keyframes w{50%{background-position-y:-48px}}
 .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:20px 56px}.acts ol{counter-reset:c}.acts ol+h3{margin-top:30px}.acts li{padding:10px 0 10px 18px;border-left:4px solid var(--red)}.acts .b{border-color:var(--sea)}.acts h3.t{font-size:26px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.bar button{min-height:44px;padding:4px 14px;border:2px solid var(--ink);border-radius:99px;background:var(--c,#fff);cursor:pointer}.bar button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--ink);font-weight:700}
 #q{min-height:44px;font-size:16px;padding:4px 16px;border:2px solid var(--ink);border-radius:99px;background:#fff;flex:1 1 180px}

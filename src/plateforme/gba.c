@@ -10,7 +10,8 @@ MEM_RAPIDE u32 ecran_ui[4800];
 u8 ui_change;
 AL u16 plans[3][1024];
 u8 plans_changes;
-s16 decalage_x, decalage_y;
+s16 decalage_x, decalage_y, ecart_x[3], ecart_y[3];
+u8 lumiere;
 MEM_RAPIDE Sprite sprites[NB_SPRITES];
 u16 touches;
 MEM_RAPIDE static u16 palout[512];
@@ -25,6 +26,8 @@ static void dma(const void *s, u32 d, u32 words) {
 }
 
 void charge_decor(const u32 *s, u32 n) { dma(s, VRAM, n); }
+
+void charge_decor_en(u32 t, const u32 *s, u32 n) { dma(s, VRAM + t * 32, n); }
 
 void charge_sprites(u32 t, const u32 *s, u32 n) { dma(s, VRAM + 0x10000 + t * 32, n); }
 
@@ -108,8 +111,12 @@ void console_image(void) {
     __asm__ volatile("swi 5" ::: "r0", "r1", "r2", "r3", "memory");
     dma(palout, 0x05000000, 256);
     dma(oam, 0x07000000, 256);
-    R16(0x14) = R16(0x18) = R16(0x1C) = decalage_x;
-    R16(0x16) = R16(0x1A) = R16(0x1E) = decalage_y;
+    for (int i = 0; i < 3; i++) { // le plan 0 est derrière : c'est le dernier calque de la console
+        R16(0x1C - i * 4) = decalage_x + ecart_x[i];
+        R16(0x1E - i * 4) = decalage_y + ecart_y[i];
+    }
+    R16(0x50) = lumiere ? 0x3C42 : 0; // le plan 2 s'ajoute aux plans 0 et 1, aux sprites et au fond
+    R16(0x52) = 0x1000 | lumiere;
     R16(0) = 0x1F40;
     if (plans_changes) {
         dma(plans[0], VRAM + 0xE000, 512);

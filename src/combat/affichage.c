@@ -12,7 +12,7 @@ static u16 teinte(u16 c);
 static Camp allie, adverse;
 static const Dresseur *dresseur;
 static void affiche_confiance(void);
-static u8 secoue, ont_combattu[6];
+static u8 secoue, ont_combattu[6]; // secoue : 1 l'adversaire est touché, 2 l'allié
 
 // Charge le dessin et les couleurs d'un camp.
 static void charge_echo(Camp *s, int back, int slot) {
@@ -76,13 +76,24 @@ static void dessine_camps(void) {
     int j = secoue ? ((image & 2) ? 3 : -3) : 0;
     place_sprite(4, adverse.x + (secoue == 1 ? j : 0), adverse.y + ((image >> 5) & 1),
                  320 + adverse.tuile * 64, 3, adverse.tuile, 1);
-    place_sprite(5, allie.x + (secoue == 2 ? j : 0), allie.y, 320 + allie.tuile * 64, 3, allie.tuile, 1);
+    place_sprite(5, allie.x + (secoue == 2 ? j : 0), allie.y + ((image >> 5) & 1 ? 0 : 1),
+                 320 + allie.tuile * 64, 3, allie.tuile, 1);
+    if (secoue && image & 4) sprites[secoue == 1 ? 4 : 5].actif = 0; // celui qui est touché clignote
+}
+
+// L'adversaire cligne des yeux de temps en temps.
+static void cligne_echo(void) {
+    int t = (image + 70) % 190;
+    if ((t == 0 || t == 7) && adverse.echo && !adverse.de_dos && !NE_D_UN_MOT(adverse.echo))
+        paupieres(320 + adverse.tuile * 64, clin_echo_debut, clin_echo_tuiles, mon_front,
+                  adverse.echo->espece, !t);
 }
 
 // Laisse passer n images de combat.
 static void images_combat(int n) {
     while (n--) {
         dessine_camps();
+        cligne_echo();
         image_suivante();
     }
 }
@@ -131,27 +142,6 @@ static void redessine_combat(void) {
     efface_ecran();
     affiche_etats();
     cadre(0, 112, 240, 48);
-}
-
-// Petites images de 8x8 : flocon, goutte, feuille, luciole, étoile, grain de sable
-#define TUILE_PARTICULES 640
-
-static void charge_particules(void) {
-    static const u32 G[6][8] = {
-        {0, 0x00020000, 0x00222000, 0x00020000},
-        {0x00300000, 0x00300000, 0x00030000, 0x00030000, 0x00003000},
-        {0, 0x00440000, 0x00544000, 0x00054400, 0x00005000},
-        {0, 0x00600000, 0x06760000, 0x00600000},
-        {0x00080000, 0x00080000, 0x00888000, 0x88828888, 0x00888000, 0x00080000, 0x00080000},
-        {0, 0, 0x00009900}};
-    static const u16 C[16] = {0, 0, 0x7FFF, 0x7F54, 0x1E9F, 0x0D7A, 0x3BFF, 0x7FFF, 0x7E9F, 0x5FBF};
-    static u32 t[32];
-    for (int i = 0; i < 6; i++) {
-        memset(t, 0, sizeof t);
-        memcpy(t, G[i], 32);
-        charge_sprites(TUILE_PARTICULES + i * 4, t, 32);
-    }
-    memcpy(palette + 256 + 14 * 16, C, 32);
 }
 
 // Prépare l'écran de combat : décor, couleurs, particules.

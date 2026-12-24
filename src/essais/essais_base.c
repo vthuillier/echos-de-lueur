@@ -11,7 +11,7 @@ static void essais_de_base(void) { // sauvegarde, accord, Refuge et évolution ;
     memset(&partie, 0, sizeof partie);
     if (charge_partie() && partie.lumens == 1234 && partie.equipe[0].niveau == 14) ok |= 1;
     partie.lumens = 1;
-    partie.magie = VERSION(4);
+    partie.magie = VERSION(5);
     ecrit_sauvegarde(&partie, sizeof partie);
     if (!charge_partie()) ok |= 2; // sauvegarde abîmée : refusée
     static PartieV1 o;
@@ -30,8 +30,8 @@ static void essais_de_base(void) { // sauvegarde, accord, Refuge et évolution ;
     ecrit_sauvegarde(&o, sizeof o);
     if (charge_partie() && partie.lumens == 77 && partie.equipe[1].niveau == 30 &&
         partie.refuge[0].espece == 9 && drapeau(FL_L4) && !drapeau(FL_L3) &&
-        drapeau(DRAPEAU_DRESSEUR(TR_ISIDORE)) && partie.accordes[1] == 4 && partie.chapitre == 7 &&
-        partie.difficulte == 1)
+        drapeau(DRAPEAU_DRESSEUR(TR_ISIDORE)) && partie.accordes[1] == 4 && drapeau(FL_CHOEUR) &&
+        !drapeau(FL_OASIS) && partie.chapitre == 1 && partie.difficulte == 1)
         ok |= 16; // ancienne partie convertie
     memset(&partie, 0, sizeof partie);
     partie.difficulte = 1;

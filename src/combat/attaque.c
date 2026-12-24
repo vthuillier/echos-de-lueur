@@ -21,6 +21,15 @@ static int meilleure_capacite(Camp *a, Camp *d, int smart) {
     return b < 0 ? a->echo->capacites[0] : b;
 }
 
+// Trop à bout de Souffle pour agir : le tour sert à en reprendre.
+static void reprend_haleine(Camp *a) {
+    a->souffle = a->souffle > 7 ? 10 : a->souffle + 3;
+    redessine_combat();
+    joue_son(SON_BAISSE);
+    if (!(partie.options & OPT_NOANIM)) pluie_d_etincelles(E_GOUTTE, a->x + 14, a->y + 10, 36, 6, 1);
+    message(formate("%s n'a plus assez de Souffle, et reprend haleine.", nom_de(a->echo)));
+}
+
 // Joue une capacité de a contre d : animation, dégâts, effet.
 static void attaque(Camp *a, Camp *d, int k) {
     const Capacite *v = &CAPACITES[k];
@@ -34,7 +43,11 @@ static void attaque(Camp *a, Camp *d, int k) {
             return;
         }
     }
-    a->souffle = a->souffle > v->cout ? a->souffle - v->cout : 0;
+    if (v->cout > a->souffle) { // pas de Souffle, pas d'attaque : la règle vaut pour les deux camps
+        reprend_haleine(a);
+        return;
+    }
+    a->souffle -= v->cout;
     redessine_combat();
     message(formate("%s utilise %s !", n, v->nom));
     int o = a->x;
@@ -71,12 +84,19 @@ static void attaque(Camp *a, Camp *d, int k) {
         d->echo->pv = h0 > dm ? h0 - dm : 0;
         h0 -= d->echo->pv;
         joue_son(SON_COUP);
+        impact(d, humeur, cr || e == 3 || v->puissance >= 95);
         secoue = d->de_dos ? 2 : 1;
-        fondu = -6;
+        fondu = cr ? -12 : -6;
         images_combat(2);
         fondu = 0;
-        images_combat(14);
+        int recul = d->x;
+        for (int i = 0; i < 16; i++) { // il recule sous le choc, puis revient
+            d->x = recul + (d->de_dos ? -1 : 1) * (i < 4 ? i * 2 : (16 - i) / 2);
+            images_combat(1);
+        }
+        d->x = recul;
         secoue = 0;
+        if (cr) secousse(14);
         anime_pv(d);
         if (cr) message("Coup critique !");
         if (e == 3) message("C'est très efficace !");
@@ -94,16 +114,19 @@ static void attaque(Camp *a, Camp *d, int k) {
         case EF_DEFUP:
             if (a->defense < 4) a->defense++;
             joue_son(SON_MONTE);
+            fleches(a, 1);
             message(formate("La Défense de %s monte !", n));
             break;
         case EF_ATKUP:
             if (a->attaque < 4) a->attaque++;
             joue_son(SON_MONTE);
+            fleches(a, 1);
             message(formate("L'Attaque de %s monte !", n));
             break;
         case EF_ATKDN:
             if (d->attaque > -4) d->attaque--;
             joue_son(SON_BAISSE);
+            fleches(d, 0);
             message(formate("L'Attaque de %s baisse !", dn));
             break;
         case EF_DEFDN2:
@@ -111,6 +134,7 @@ static void attaque(Camp *a, Camp *d, int k) {
         case EF_DEFDN:
             if (d->defense > -4) d->defense--;
             joue_son(SON_BAISSE);
+            fleches(d, 0);
             message(formate("La Défense de %s baisse !", dn));
             break;
         case EF_TROUBLE:
@@ -140,6 +164,7 @@ static void attaque(Camp *a, Camp *d, int k) {
             int h = a->echo->pv + pv_max(a->echo) * 2 / 5, x = pv_max(a->echo);
             a->echo->pv = h > x ? x : h;
             joue_son(SON_SOIN);
+            fleches(a, 1);
             anime_pv(a);
             message(formate("%s reprend des forces.", n));
         } break;
@@ -149,10 +174,14 @@ static void attaque(Camp *a, Camp *d, int k) {
 // Un Écho n'a plus de forces.
 static void tombe(Camp *s) {
     joue_son(SON_BAISSE);
-    for (int i = 0; i < 14; i++) {
-        s->y += 6;
+    for (int i = 0; i < 20; i++) { // il vacille, puis s'enfonce derrière la boîte de texte
+        if (i < 6)
+            s->x += i & 1 ? 3 : -3;
+        else
+            s->y += i - 4;
         images_combat(1);
     }
+    if (!(partie.options & OPT_NOANIM)) gerbe(E_POUSSIERE, milieu_x(s), s->de_dos ? 104 : 74, 8, 18);
     s->y = 200;
     message(formate("%s n'a plus de forces !", nom_de(s->echo)));
 }

@@ -4,6 +4,9 @@
 static u16 touches_robot(void);
 static int choix_force(const char *const *o, int n);
 #endif
+static void avance_etincelles(void);
+static void (*scene_vivante)(void); // ce qui bouge à chaque image, même pendant un dialogue (cinéma)
+static u8 film, film_passe;         // une cinématique est en cours ; le joueur a pressé START pour la passer
 static u32 image, graine = 0x1234567;
 static u16 touches_neuves, touches_avant;
 static u8 repetition;
@@ -111,6 +114,8 @@ static void cri(int sp, int pv) {
 // Affiche l'image, attend la suivante, puis lit les touches. Tout le jeu passe par ici.
 static void image_suivante(void) {
     avance_son();
+    if (scene_vivante) scene_vivante();
+    avance_etincelles();
     console_image();
     image++;
 #if defined TEST && !defined VITRINE
@@ -128,6 +133,7 @@ static void image_suivante(void) {
     } else
         repetition = 0;
     touches_avant = touches;
+    if (film && touches_neuves & T_START) film_passe = 1;
 }
 
 // Attend n images.

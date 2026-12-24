@@ -6,27 +6,35 @@ typedef struct {
 } But;
 
 static const But BUTS[] = {
-    {ev_colombe, FL_STARTER, 0},  {ev_noe_lab, FL_NOE1, 0},   {ev_papa, FL_PAPA, 0},
-    {ev_livre1, FL_LIV1, 0},      {ev_livre2, FL_LIV2, 0},    {ev_livre3, FL_LIV3, 0},
-    {ev_isidore, FL_L1, 12},      {ev_statue2, FL_PORTE, 16}, {ev_verane, FL_L2, 18},
-    {ev_noe_cave, FL_NOE2, 21},   {ev_malade, FL_MALADE, 0},  {ev_baptiste, FL_L3, 25},
-    {ev_camp, FL_CAMP, 0},        {ev_vesper, FL_L4, 32},     {ev_noe_final, FL_NOE3, 35},
-    {ev_verilumine, FL_FIN, 0},   {ev_octave, FL_ENCR, 0},    {ev_plume, FL_PLUME, 36},
-    {ev_lettre, FL_LETTRE, 0},    {ev_nom1, FL_NOM1, 0},      {ev_nom2, FL_NOM2, 0},
-    {ev_nom3, FL_NOM3, 0},        {ev_lacune, FL_PG1, 40},    {ev_journal1, FL_JRN1, 0},
-    {ev_ambre1, FL_PG2, 47},      {ev_journal2, FL_JRN2, 0},  {ev_vesper_forge, FL_VESP2, 0},
-    {ev_sibylle, FL_PG3, 52},     {ev_ambre2, FL_PG4, 57},    {ev_noe_blanc, FL_NOEB, 0},
-    {ev_omblanc, FL_FIN2, 60},    {ev_octave, FL_JARD, 0},    {ev_octave, FL_VENTS, 0},
-    {ev_champ, FL_AR1, 65},       {ev_champ, FL_AR2, 65},     {ev_champ, FL_AR3, 66},
-    {ev_champ, FL_AR4, 67},       {ev_champ, FL_CHAMP, 70},   {ev_isidore, FL_LETTRE2, 0},
-    {ev_claude_duel, FL_FIN3, 74}};
+    {ev_colombe, FL_STARTER, 0},   {ev_noe_lab, FL_NOE1, 0},       {ev_papa, FL_PAPA, 0},
+    {ev_eleve1, FL_ELEVE1, 0},     {ev_eleve2, FL_ELEVE2, 0},      {ev_eleve3, FL_ELEVE3, 0},
+    {ev_nid, FL_NID, 0},           {ev_mathurin, FL_MOULIN, 0},    {ev_livre1, FL_LIV1, 0},
+    {ev_livre2, FL_LIV2, 0},       {ev_livre3, FL_LIV3, 0},        {ev_isidore, FL_L1, 12},
+    {ev_statue2, FL_PORTE, 16},    {ev_fuite1, FL_FUITE1, 0},      {ev_fuite2, FL_FUITE2, 0},
+    {ev_fuite3, FL_FUITE3, 0},     {ev_nestor, FL_DIGUE, 16},      {ev_verane, FL_L2, 18},
+    {ev_noe_cave, FL_NOE2, 21},    {ev_mineur1, FL_MINEUR1, 0},    {ev_mineur2, FL_MINEUR2, 0},
+    {ev_mineur3, FL_MINEUR3, 0},   {ev_faustin2, FL_FILON, 22},    {ev_honorine, FL_HIVER, 0},
+    {ev_malade, FL_MALADE, 0},     {ev_baptiste, FL_L3, 25},       {ev_celeste, FL_CHOEUR, 27},
+    {ev_camp, FL_CAMP, 0},         {ev_vesper, FL_L4, 32},         {ev_noe_final, FL_NOE3, 35},
+    {ev_verilumine, FL_FIN, 0},    {ev_octave, FL_ENCR, 0},        {ev_plume, FL_PLUME, 36},
+    {ev_lettre, FL_LETTRE, 0},     {ev_couplet1, FL_COUPLET1, 0},  {ev_couplet2, FL_COUPLET2, 0},
+    {ev_couplet3, FL_COUPLET3, 0}, {ev_shera, FL_OASIS, 39},       {ev_nom1, FL_NOM1, 0},
+    {ev_nom2, FL_NOM2, 0},         {ev_nom3, FL_NOM3, 0},          {ev_lacune, FL_PG1, 40},
+    {ev_journal1, FL_JRN1, 0},     {ev_ambre1, FL_PG2, 47},        {ev_journal2, FL_JRN2, 0},
+    {ev_lampe1, FL_LAMPE1, 0},     {ev_lampe2, FL_LAMPE2, 0},      {ev_lampe3, FL_LAMPE3, 0},
+    {ev_corentin, FL_BARQUES, 49}, {ev_vesper_forge, FL_VESP2, 0}, {ev_sibylle, FL_PG3, 52},
+    {ev_ambre2, FL_PG4, 57},       {ev_lucien, FL_MEM_LUCIEN, 0},  {ev_elias, FL_MEM_ELIAS, 0},
+    {ev_page, FL_MEM_PAGE, 0},     {ev_noe_blanc, FL_NOEB, 0},     {ev_omblanc, FL_FIN2, 60},
+    {ev_octave, FL_JARD, 0},       {ev_octave, FL_VENTS, 0},       {ev_champ, FL_AR1, 65},
+    {ev_champ, FL_AR2, 65},        {ev_champ, FL_AR3, 66},         {ev_champ, FL_AR4, 67},
+    {ev_champ, FL_CHAMP, 70},      {ev_isidore, FL_LETTRE2, 0},    {ev_claude_duel, FL_FIN3, 74}};
 #define NB_BUTS (int)(sizeof BUTS / sizeof *BUTS)
 #ifndef BOTDIFF
 #define BOTDIFF 1
 #endif
-__attribute__((used)) volatile u32 bilan[128] = {
+__attribute__((used)) volatile u32 bilan[256] = {
     0xB07B07B0,
-    0x51A7E5}; // 2 but, 3 images, 4 carte, 5 x, 6 y, 7 défaites, 8 combats, 16+ niveau atteint par but, 72+ niveau avant ajustement, 14 défaites sur le but en cours
+    0x51A7E5}; // 2 but, 3 images, 4 carte, 5 x, 6 y, 7 défaites, 8 combats, 16+ niveau atteint par but, 136+ niveau avant ajustement, 14 défaites sur le but en cours
 static u8 td[64 * 32], tf[64 * 32];
 static u8 tm[NB_CARTES];
 static u8 t_arene, t_stop, t_box;
@@ -46,8 +54,11 @@ static int choix_force(const char *const *o, int n) {
     if (commence_par(o[0], "Au combat !", 11)) return 0;
     if (commence_par(o[0], "Balade", 6)) return BOTDIFF;
     if (commence_par(o[0], "Anselme", 7)) return !drapeau(FL_NOM1) ? 0 : !drapeau(FL_NOM2) ? 1 : 2;
+    if (commence_par(o[0], "Le puits", 8)) return couplet_attendu;
     for (int i = 0; i < n; i++)
-        if (commence_par(o[i], "La Lune", 7) || commence_par(o[i], "Je ne sais pas", 14)) return i;
+        if (commence_par(o[i], "La Lune", 7) || commence_par(o[i], "56", 2) ||
+            commence_par(o[i], "Quarante", 8) || commence_par(o[i], "Je ne sais pas", 14))
+            return i;
     return n == 5 ? 3 : -1;
 }
 
@@ -211,7 +222,7 @@ static u16 touches_robot(void) {
     }
 #ifdef NATUREL
     {
-        static const u8 at[] = {6, 8, 12, 16, 24},
+        static const u8 at[] = {11, 13, 17, 26, 40},
                         ty[] = {SP_BAVARDEAU, SP_GRIBOU, SP_TOHUBOHU, SP_LOUBROUILLARD, SP_CHAUDRONDE};
         int L = partie.equipe[0].niveau; // les captures qu'un joueur ferait en route
         if (partie.nb_equipe && partie.nb_equipe < 6 && g >= at[partie.nb_equipe - 1])
@@ -232,7 +243,7 @@ static u16 touches_robot(void) {
 #ifndef NATUREL
     if (BUTS[g].niveau && partie.nb_equipe && partie.equipe[0].niveau < BUTS[g].niveau) {
         Echo *m = &partie.equipe[0];
-        bilan[72 + g] = m->niveau;
+        bilan[136 + g] = m->niveau;
         *m = nouvel_echo(partie.depart * 3 + (BUTS[g].niveau >= 28 ? 2 : BUTS[g].niveau >= 14),
                          BUTS[g].niveau);
         int L = BUTS[g].niveau - 2;

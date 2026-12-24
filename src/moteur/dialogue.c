@@ -1,9 +1,11 @@
 // Dialogues et choix. Une réplique s'écrit "NOM|texte" : si NOM a un portrait, il s'affiche.
 
 static u8 en_combat;
-static const char *const NOMS_PORTRAITS[] = {"CLAUDE",   "COLOMBE", "NOÉ",    "ISIDORE", "VÉRANE",
-                                             "BAPTISTE", "VESPER",  "REFLET", "AMBRE",   "PLUME",
-                                             "OCTAVE",   "SIBYLLE", "PAPA",   "LACUNE"};
+static const char *const NOMS_PORTRAITS[] = {
+    "CLAUDE",  "COLOMBE", "NOÉ",      "ISIDORE", "VÉRANE",   "BAPTISTE", "VESPER", "REFLET",  "AMBRE",
+    "PLUME",   "OCTAVE",  "SIBYLLE",  "PAPA",    "LACUNE",   "MATHURIN", "CRAIE",  "CÉLESTE", "NESTOR",
+    "GARANCE", "FAUSTIN", "HONORINE", "SHÉRA",   "CORENTIN", "ÉLIAS",    "LUCIEN"};
+#define NB_PORTRAITS (int)(sizeof NOMS_PORTRAITS / sizeof *NOMS_PORTRAITS)
 
 static int commence_par(const char *a, const char *b, int n) {
     while (n--)
@@ -11,7 +13,44 @@ static int commence_par(const char *a, const char *b, int n) {
     return !*b;
 }
 
+static void dessine_monde(void);
+
+// Ferme (ou rouvre) les yeux d'un dessin de 64x64 déjà chargé à la tuile donnée. Seules les tuiles des yeux
+// changent : tools/gen.py en fait la liste.
+static void paupieres(int tuile, const u16 *debut, const u32 *closes, const u32 *ouvert, int i, int fermees) {
+    for (int k = debut[i]; k < debut[i + 1]; k++) {
+        const u32 *c = closes + k * 9;
+        charge_sprites(tuile + c[0], fermees ? c + 1 : ouvert + i * 512 + c[0] * 8, 8);
+    }
+}
+
+static s8 visage = -1; // numéro du portrait à l'écran
+
+// Tout le monde cligne des yeux, deux images sur cent cinquante environ.
+static void cligne(void) {
+    int t = image % 150;
+    if (visage >= 0 && (t == 0 || t == 7))
+        paupieres(448, clin_face_debut, clin_face_tuiles, face_gfx, visage, !t);
+}
+
+// Une image de dialogue : derrière la boîte, le monde continue de vivre.
+static void image_dialogue(void) {
+    if (monde_visible) dessine_monde();
+    cligne();
+    image_suivante();
+}
+
+// Une boîte qui s'ouvre depuis son milieu.
+static void ouvre_cadre(int x, int y, int w, int h) {
+    for (int i = 1; i < 4; i++) {
+        cadre(x + w / 2 - w * i / 8, y + h / 2 - h * i / 8, w * i / 4, h * i / 4);
+        image_dialogue();
+    }
+    cadre(x, y, w, h);
+}
+
 static void portrait(int i, int x, int y) {
+    visage = i;
     charge_sprites(448, face_gfx + i * 512, 512);
     memcpy(palette + 256 + 15 * 16, face_pal + i * 16, 32);
     rectangle(x - 3, y - 3, 70, 70, ENCRE);
@@ -24,17 +63,28 @@ static void portrait(int i, int x, int y) {
 static void dit_et_garde(const char *s, int hold) {
     int f = -1, barre = 0;
     static u8 x_;
+    if (film_passe) return;
     s = formate(s);
     const char *nm = s;
     while (nm[barre] && nm[barre] != '|') barre++;
     if (!nm[barre]) barre = 0;
     if (barre) {
-        for (int i = 0; i < 14; i++)
+        for (int i = 0; i < NB_PORTRAITS; i++)
             if (commence_par(nm, traduit(NOMS_PORTRAITS[i]), barre)) f = i;
         s = nm + barre + 1;
     }
     if (!en_combat) rectangle(0, 30, 240, 82, 0);
     if (f >= 0 && !en_combat) portrait(f, 10, 42);
+    static u32 derniere; // image de la réplique précédente : si elle vient de finir, la boîte est déjà là
+    static s8 qui = -1;
+    if (image - derniere > 3 && !en_combat) ouvre_cadre(0, 112, 240, 48);
+    if (f >= 0 && !en_combat && (f != qui || image - derniere > 8)) // le portrait glisse en place
+        for (int i = 4; i > 0; i--) {
+            sprites[0].x = 10 - i * i;
+            image_dialogue();
+        }
+    if (f >= 0 && !en_combat) sprites[0].x = 10;
+    qui = f;
     int more = 1;
     while (more) {
         cadre(0, 112, 240, 48);
@@ -50,9 +100,9 @@ static void dit_et_garde(const char *s, int hold) {
         more = 0;
         touches_neuves = 0;
         while (*s) {
-            const char *e = s;
+            const char *e = fin_du_mot(s);
             int W = 0;
-            while (*e && *e != ' ') W += largeur_lettre(*e++);
+            for (const char *p = s; p < e; p++) W += largeur_lettre(*p);
             if (x + W > 231) {
                 if (++ln == 3) {
                     more = 1;
@@ -65,18 +115,21 @@ static void dit_et_garde(const char *s, int hold) {
                 x += lettre(x, y, *s++, ENCRE);
                 if (!(touches_neuves & (T_A | T_B)) && !(touches & T_B) &&
                     (!(partie.options & OPT_FAST) || !(++x_ & 3))) {
-                    image_suivante();
+                    if (f >= 0 && !en_combat) sprites[0].y = 42 - (image >> 2 & 1); // il parle
+                    image_dialogue();
                 }
             }
             if (*s == ' ') x += lettre(x, y, *s++, ENCRE);
         }
+        if (f >= 0 && !en_combat) sprites[0].y = 42;
         if (hold && !more) {
-            image_suivante();
+            image_dialogue();
+            derniere = image;
             return;
         }
         touches_neuves = 0;
         do {
-            image_suivante();
+            image_dialogue();
             rectangle(224, 147, 9, 6, CREME);
             if (image & 16) {
                 rectangle(225, 148, 7, 1, ROUGE);
@@ -90,7 +143,9 @@ static void dit_et_garde(const char *s, int hold) {
     if (!en_combat) {
         efface_ecran();
         sprites[0].actif = 0;
+        visage = -1;
     }
+    derniere = image;
 }
 
 // Affiche une réplique et attend une touche.
@@ -105,7 +160,7 @@ static int choisit(int x, int y, int w, const char *const *o, int n, int d, int 
     }
 #endif
     int c = d;
-    cadre(x, y, w, n * 13 + 10);
+    ouvre_cadre(x, y, w, n * 13 + 10);
     for (;;) {
         for (int i = 0; i < n; i++) {
             rectangle(x + 5, y + 5 + i * 13, 7, 12, CREME);
@@ -113,7 +168,7 @@ static int choisit(int x, int y, int w, const char *const *o, int n, int d, int 
             if (i == c)
                 for (int k = 0; k < 4; k++) rectangle(x + 6 + k, y + 7 + i * 13 + k, 1, 7 - 2 * k, ROUGE);
         }
-        do image_suivante();
+        do image_dialogue();
         while (!touches_neuves);
         if (touches_neuves & T_HAUT) {
             c = (c + n - 1) % n;
@@ -145,6 +200,7 @@ static int demande(const char *q, const char *const *o, int n) {
     if (!en_combat) {
         efface_ecran();
         sprites[0].actif = 0;
+        visage = -1;
     }
     return r;
 }

@@ -23,10 +23,11 @@ Les dessins, cartes, dialogues de passants, Échos et musiques sont décrits en 
 |---|---|
 | `src/main.c` | Point d'entrée. Liste tous les fichiers, dans l'ordre où les lire. |
 | `src/jeu.h` | Les structures : Écho, Espèce, Capacité, Carte, Partie... À lire en premier. |
-| `src/moteur/` | Temps, son, langue, dessin, dialogues, clavier. |
+| `src/moteur/` | Temps, son, langue, dessin, étincelles, dialogues, clavier. |
 | `src/combat/` | Règles, affichage, attaques, parole, Échos nés d'un mot, progression, déroulement. |
 | `src/monde/` | Cartes, ciel, déplacements, rencontres, boucle principale. |
-| `src/histoire/` | Les scènes. Une fonction `ev_*` par personnage. |
+| `src/cinema/` | Les cinématiques : le projecteur (gestes de base), les films, les évolutions. |
+| `src/histoire/` | Les scènes. Une fonction `ev_*` par personnage. `villes1.c` et `villes2.c` : les villes de chaque acte. |
 | `src/claude/` | Le menu de Claude : aide, conseils, triche. |
 | `src/annexe/` | Médailles, annonces, club, promesses, souvenirs. |
 | `src/menus/` | Un fichier par écran. |
@@ -39,12 +40,15 @@ Les dessins, cartes, dialogues de passants, Échos et musiques sont décrits en 
 |---|---|
 | `tools/content.py` | Acte I : capacités, objets, espèces de base, dresseurs, cartes, musiques. |
 | `tools/contenu2.py` | Acte II : la suite des mêmes listes. |
+| `tools/villes.py` | Les sept villes ajoutées, leurs habitants, et l'ordre des 23 chapitres. |
+| `tools/gens.py` | Les personnages qui marchent : `marcheur(peau, cheveux, habit, ...)`. |
+| `tools/tableaux.py` | Les grandes images des cinématiques. À lancer seul pour les voir. |
 | `tools/creatures.py` | Dessin des 27 premiers Échos et des portraits. |
 | `tools/bestiaire.py` | Les 134 autres Échos. |
 | `tools/mots.py` | Échos nés d'un mot : silhouettes, couleurs, lexique des humeurs. |
 | `tools/langue.py` | Contrôle des traductions. À lancer seul pour lister les oublis. |
 | `tools/guide.py` | Construit le guide dans `dist/guide/`. |
-| `tools/tiles.py` | Décors et personnages qui marchent. |
+| `tools/tiles.py` | Décors et maisons. |
 | `tools/pix.py` | Le moteur de dessin utilisé par les autres. |
 
 ## Trois choses à savoir en lisant le C
@@ -58,6 +62,10 @@ Les dessins, cartes, dialogues de passants, Échos et musiques sont décrits en 
 ## Recettes
 
 - **Changer une réplique d'un passant** : la chercher dans `tools/content.py` ou `tools/contenu2.py`.
+- **Faire parler un passant selon l'avancement** : `voix(look, direction, ('', 'au début'), ('L4', 'après la quatrième
+  Lueur'))`. Le dernier drapeau levé l'emporte.
+- **Ajouter une cinématique** : une fonction dans `src/cinema/scenes.c`, écrite comme une suite de gestes
+  (`montre_tableau`, `travelling`, `recit`, `joue`). Le mode d'emploi est en tête de `src/cinema/projecteur.c`.
 - **Changer une scène** : la chercher dans `src/histoire/`.
 - **Ajouter une carte** : appeler `M(...)` à la fin de `tools/contenu2.py`. Le plan se dessine avec des lettres :
   `T` arbre, `"` herbes, `~` eau, `:` chemin, `H` maison, `1` à `9` les personnages.
@@ -77,6 +85,7 @@ version et écrire la conversion dans `src/sauvegarde.c`.
     python3 build.py --test -DNATUREL -DBOTDIFF=2  idem, en s'entraînant comme un joueur (difficulté 0 à 3)
     python3 build.py --test -DANNEXES              tout ce qui est hors de l'histoire
     python3 build.py --test -DVITRINE              fait défiler les écrans
+    python3 build.py --test -DVITRINE=5            toutes les cinématiques (6 : celles des villes, et les portraits)
     node tools/run_web.mjs build/game-test.async.wasm 300000 /tmp    lance un essai sans navigateur
 
 Ajouter `-DANGLAIS` à un essai le joue en anglais.

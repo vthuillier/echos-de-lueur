@@ -3,7 +3,7 @@
 import sys, os, numpy as np
 from collections import deque
 from pix import png, rgb, rgb15, Art, iris
-import tiles as T, creatures as K, content as C, contenu2, bestiaire, mots, langue
+import tiles as T, creatures as K, content as C, contenu2, villes, bestiaire, mots, langue, tableaux
 
 OUT = []
 w = OUT.append
@@ -49,9 +49,28 @@ arr('u16', 'mot_pal', mots.palettes())
 w('static const char*const LEXIQUE[6]={' + ','.join('" %s "' % m for m in mots.LEXIQUE) + '};')
 PP = [f() for f in K.PEOPLE]
 arr('u32', 'face_gfx', [x for a in PP for x in t8(a.render())])
+
+
+def clin_d_oeil(nom, fabriques, ouverts):
+    """Les tuiles qui changent quand les yeux se ferment : numéro de tuile, puis ses huit mots."""
+    Art.paupieres = True
+    debut, tuiles = [0], []
+    for f, a in zip(fabriques, ouverts):
+        o, c = t8(a.render()), t8(f().render())
+        for i in range(0, len(o), 8):
+            if o[i : i + 8] != c[i : i + 8]:
+                tuiles += [i // 8] + c[i : i + 8]
+        debut.append(len(tuiles) // 9)
+    Art.paupieres = False
+    arr('u16', nom + '_debut', debut)
+    arr('u32', nom + '_tuiles', tuiles)
+
+
+clin_d_oeil('clin_face', K.PEOPLE, PP)
+clin_d_oeil('clin_echo', K.SPECIES + bestiaire.ARTS, SP)
 arr('u16', 'face_pal', [rgb15(c) for a in PP for c in a.pal])
 # --- personnages : 9 images de 16x32 (mêmes tuiles pour tous les objets)
-looks = list(T.LOOKS) + ['item', 'livre', 'statue', 'claude']
+looks = list(T.LOOKS) + ['item', 'livre', 'statue', 'claude', 'fuite', 'lampion', 'souche']
 LI = {k: i for i, k in enumerate(looks)}
 g = []
 pl = []
@@ -140,6 +159,11 @@ STAMP = {
     'A': ('A', 5, 4, 3, 'house'),
     'L': ('L', 4, 7, 6, 'light'),
     'Z': ('Z', 6, 8, 7, 'tower'),
+    'V': ('V', 4, 5, 6, 'moulin'),
+    'Y': ('Y', 5, 4, 5, 'tente'),
+    'N': ('N', 5, 4, 2, 'house'),
+    'B': ('B', 5, 4, 3, 'house'),
+    'G': ('G', 5, 4, 1, 'mine'),
 }
 GR = '.,:_~'
 WARP = '<>^v'
@@ -152,10 +176,14 @@ mlist = []
 
 
 def tile(a):
+    """Numéro de la tuile, avec les bits 10 et 11 si une tuile retournée fait l'affaire."""
+    for bits, b in ((0, a), (1024, a[:, ::-1]), (2048, a[::-1]), (3072, a[::-1, ::-1])):
+        k = b.tobytes()
+        if k in tix:
+            return tix[k] | bits
     k = a.tobytes()
-    if k not in tix:
-        tix[k] = len(tarr)
-        tarr.append(t8(a))
+    tix[k] = len(tarr)
+    tarr.append(t8(a))
     return tix[k]
 
 
@@ -209,7 +237,14 @@ warps_out = {}
 
 
 def stamp(kind):
-    return {'house': lambda k: T.house(k), 'light': lambda k: T.light(), 'tower': lambda k: T.tower()}[kind]
+    return {
+        'house': T.house,
+        'light': lambda k: T.light(),
+        'tower': lambda k: T.tower(),
+        'moulin': lambda k: T.moulin(),
+        'tente': lambda k: T.tente(),
+        'mine': lambda k: T.mine(),
+    }[kind]
 
 
 prev = []
@@ -242,7 +277,7 @@ for mi, (key, m) in enumerate(C.MAPS.items()):
                 foot[(x + i, y + j)] = 1
                 kind[y + j][x + i] = '.'
                 solid[y + j, x + i] = 1
-        dx = {'house': 2, 'light': 1, 'tower': 2}[k]
+        dx = {'light': 1, 'moulin': 1}.get(k, 2)
         dx = next((i for i in range(sw) if rows[y + sh - 1][x + i] == ':'), dx)
         d = (x + dx, y + sh - 1)
         solid[d[1], d[0]] = 0
@@ -459,7 +494,7 @@ w('enum{' + ','.join('MAP_' + k.upper() for k in MK) + f'}};\n#define NB_CARTES 
 SG = list(C.SONGS)
 w('enum{' + ','.join('SONG_' + s.upper() for s in SG) + '};')
 evs = []
-texts = []
+voix = []  # paroles qui changent avec l'histoire : (drapeau, texte), la dernière atteinte gagne
 
 
 def fl(n):
@@ -489,6 +524,10 @@ for k, m in C.MAPS.items():
         it = -1
         if act[0] == 'talk':
             txt = cstr(act[1])
+        vx = -1
+        if act[0] == 'voix':
+            vx = len(voix)
+            voix += [(fl(f), t) for f, t in act[1]] + [(255, None)]
         if act[0] == 'trainer':
             tid = TK.index(act[1])
         if act[0] == 'event':
@@ -499,8 +538,8 @@ for k, m in C.MAPS.items():
             hide = fl(f'O_{k}_{c}'.upper())
         lk = LI[look] if look in LI else 100 + (int(look[1:]) if look[1:].isdigit() else C.SI[look[1:]])
         npc_c.append(
-            '{%d,%d,%d,%d,%d,%d,%d,%d,%d,%s,%s}'
-            % (x, y, lk, d, o.get('sight', 0), tid, hide, fl(o.get('show')), it, txt, fn)
+            '{%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%s,%s}'
+            % (x, y, lk, d, o.get('sight', 0), tid, hide, fl(o.get('show')), it, vx, txt, fn)
         )
         seen[c] = (x, y)
     assert set(seen) == set(m['npc']), (k, seen.keys(), m['npc'].keys())
@@ -610,6 +649,9 @@ w(
         for k, m in C.MAPS.items()
     )
     + '};'
+)
+w(
+    'static const Voix VOIX[]={' + ','.join('{%d,%s}' % (f, cstr(t) if t else '0') for f, t in voix) + '};'
 )
 w('enum{' + ','.join('FL_' + f for f in flags) + f'}};')
 assert len(flags) <= 128 and len(C.TRAINERS) <= 64 and len(C.SPECIES) < 255 and len(C.MAPS) <= 128
@@ -763,6 +805,31 @@ BB = dict(
     phare='#5b86b8 #7ba2cc #a0c0de #cfe0ee #e0c890 #b08a5a #e8dcc0 #efe5cc #b49a6a #f5edd8 #fffaf0',
 )
 arr('u16', 'bbg_pal', [x for m in mk for x in (h(BB[m]) + [0] * 4)])
+# --- tableaux des cinématiques
+TB = [f() for f in tableaux.TABLEAUX]
+for t in TB:
+    tuiles = {bytes(64): 0}
+    liste = [[0] * 8]
+    carte = []
+    for k, p in enumerate(t['plans']):
+        for y in range(0, p.h, 8):
+            for x in range(0, 256, 8):
+                a = p.i[y : y + 8, x : x + 8]
+                if a.tobytes() not in tuiles:
+                    tuiles[a.tobytes()] = len(liste)
+                    liste.append(t8(a))
+                n = tuiles[a.tobytes()]
+                carte.append(n | k << 12 if n else 0)
+    assert len(liste) <= 1024, (t['nom'], len(liste), 'tuiles')
+    arr('u32', 'tab_tuiles_' + t['nom'], [x for a in liste for x in a])
+    arr('u16', 'tab_carte_' + t['nom'], carte)
+arr('u16', 'tab_pal', [rgb15(c) for t in TB for p in t['pals'] for c in (p or [(0, 0, 0)] * 16)])
+w('enum{' + ','.join('TAB_' + t['nom'] for t in TB) + '};')
+w(
+    'typedef struct{const u32*tuiles;const u16*carte;u16 mots,rangees;}Tableau;static const Tableau TABLEAUX[]={'
+    + ','.join('{tab_tuiles_%s,tab_carte_%s,sizeof tab_tuiles_%s/4,%d}' % (t['nom'], t['nom'], t['nom'], t['plans'][0].h // 8) for t in TB)
+    + '};'
+)
 # --- textes anglais, triés par empreinte pour une recherche rapide (src/moteur/langue.c)
 open('build/data.h', 'w').write('\n'.join(OUT) + '\n')
 TRAD, soucis = langue.controle()

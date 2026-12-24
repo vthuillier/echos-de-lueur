@@ -1,8 +1,12 @@
 // Affichage de la carte et arrivée dans un lieu.
 
+// Où la caméra regarde, en pixels depuis le héros (cinéma)
+static s16 regard_x, regard_y;
+
 // Place la caméra, le décor et les personnages.
 RAPIDE static void dessine_monde(void) {
-    int cx = HEROS.px + 8 - 120, cy = HEROS.py + 8 - 80, mx = carte->w * 16 - 240, my = carte->h * 16 - 160;
+    int cx = HEROS.px + 8 - 120 + regard_x, cy = HEROS.py + 8 - 80 + regard_y, mx = carte->w * 16 - 240,
+        my = carte->h * 16 - 160;
     if (mx < 0)
         cx = mx / 2;
     else
@@ -11,6 +15,9 @@ RAPIDE static void dessine_monde(void) {
         cy = my / 2;
     else
         cy = cy < 0 ? 0 : cy > my ? my : cy;
+    vue_x = cx;
+    vue_y = cy;
+    monde_visible = 1;
     int tx = cx >> 4, ty = cy >> 4;
     if (tx != camera_x || ty != camera_y) {
         camera_x = tx;
@@ -121,7 +128,11 @@ static void place_entite(Entite *e, int x, int y, int d, int look) {
 }
 
 // Installe une carte et place le héros.
+static u8 nouveau_lieu; // 1 si l'on arrive ici pour la première fois
+
 static void charge_carte(int m, int x, int y, int d) {
+    nouveau_lieu = !(partie.visitees[m >> 3] >> (m & 7) & 1);
+    regard_x = regard_y = 0;
     partie.carte = m;
     carte = &CARTES[m];
     place_entite(&HEROS, x, y, d, LK_HERO);
@@ -144,7 +155,22 @@ static void affiche_lieu(void) {
     ecrit(14, 9, carte->nom, ENCRE);
 }
 
+// Le panneau remonte et disparaît.
+static void range_lieu(void) {
+    int w = largeur_texte(carte->nom) + 20;
+    for (int y = 0; y >= -24; y -= 4) {
+        rectangle(0, 0, 240, 30, 0);
+        cadre(4, y, w, 22);
+        ecrit(14, y + 5, carte->nom, ENCRE);
+        dessine_monde();
+        image_suivante();
+    }
+    rectangle(0, 0, 240, 30, 0);
+}
+
 // Carton de titre : le chapitre commence quand on atteint sa carte, sa condition remplie. Appelée écran noir.
+static void carton_chapitre(int i);
+
 static void annonce_chapitre(void) {
     int i = NB_CHAPITRES - 1;
     while (i >= partie.chapitre &&
@@ -152,19 +178,8 @@ static void annonce_chapitre(void) {
         i--;
     if (i < partie.chapitre) return;
     partie.chapitre = i + 1;
-    cache_sprites(0, NB_SPRITES);
-    efface_ecran();
-    rectangle(0, 0, 240, 160, NUIT);
-    ecrit_au_centre(120, 52, formate("Chapitre %d", i + 1), ORANGE);
-    ecrit_au_centre(120, 70, CHAPITRES[i].nom, BLANC);
-    rectangle(90, 90, 60, 1, ORANGE);
-    ecrit_lignes(24, 100, 192, CHAPITRES[i].resume, CLAIR, 13);
-    joue_son(SON_OBTENU);
-    fondu_vers(0);
-    touches_neuves = 0;
-    for (int k = 0; k < 360 && !(k > 30 && touches_neuves & (T_A | T_B)); k++) image_suivante();
-    fondu_vers(16);
-    efface_ecran();
-    camera_x = -99;
-    monde_a_recharger = 1;
+    carton_chapitre(i);
+    recharge_monde();
+    musique_en_cours = 255;
+    joue_musique(carte->musique);
 }

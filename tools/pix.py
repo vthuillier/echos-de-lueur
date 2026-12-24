@@ -36,6 +36,8 @@ def png(path, img, scale=1):
 
 
 class Art:
+    paupieres = False  # vrai le temps de dessiner tout le monde les yeux fermés (tools/gen.py)
+
     """Indices : 0 vide, 1 contour, 2 blanc, 3-6 / 7-10 / 11-14 rampes A B C, 15 accent."""
 
     def __init__(s, a, b, c, accent='#ffd84a', w=64, h=64, outline='#1d1430'):
@@ -87,6 +89,10 @@ class Art:
 
     def eye(s, x, y, r=3, m=1, mad=0, glow=0, lid=0):
         for k, X in enumerate([x, s.w - x] if m else [x]):
+            if Art.paupieres and not glow:
+                arc = [(X - r - 0.6, y), (X, y + r * 0.7), (X + r + 0.6, y)]
+                s.add('l', (arc, 0.9, 0.9), 1, face=1, flat=1, noline=1)
+                continue
             s.add('e', (X, y, r + 1, r + 1.6, 0), 2 if not glow else 15, face=1, flat=1, noline=1)
             s.add('e', (X, y + 0.3, r * 0.72, r * 1.05, 0), 1, face=1, flat=1, noline=1)
             s.add(
@@ -126,7 +132,7 @@ class Art:
             return (hh(X // 3, Y // 3) - 3) * 0.11
         if s.tex == 'feuille':
             return np.where((X + Y) % 7 == 0, -0.26, 0.03)
-        return np.where((X + Y) % 2 == 0, 0.06, -0.06)
+        return 0.0  # aplats nets, sans trame
 
     def render(s, back=False, zoom=1.0, ox=0, oy=0):
         w, h = s.w, s.h
@@ -187,7 +193,7 @@ class Art:
                 v = (gx * 0.62 + gy * 0.95) * r * 2.1 + (f - 0.62) * 0.35
                 if zoom >= 1 and w >= 64 and m.sum() > 90:
                     v = v + s.grain(xx.astype(int), yy.astype(int)) * (0.5 if zoom > 1 else 1)
-                t = np.where(v > 0.40, 3, np.where(v > -0.16, 2, np.where(v > -0.62, 1, 0)))
+                t = np.where(v > 0.44, 3, np.where(v > -0.16, 2, np.where(v > -0.62, 1, 0)))
                 col = 3 + 4 * 'ABC'.index(c) + np.maximum(t, 1)
             img = np.where(m, col, img)
             if not o.get('noline') and c in 'ABC' if isinstance(c, str) else False:

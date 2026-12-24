@@ -2,7 +2,8 @@
 
 (English: [README.md](README.md))
 
-Jeu de rôle original : 161 Échos, 42 cartes, 16 chapitres en deux actes, un tournoi, des Échos rares, 4 difficultés.
+Jeu de rôle original : 161 Échos, 63 cartes, 14 villes et villages, 23 chapitres en deux actes, un tournoi, des Échos rares, 4 difficultés.
+L'histoire se raconte en scènes jouées et en cinématiques animées (START les passe).
 En français et en anglais : le choix se fait au premier lancement, puis dans START, Options, Langue.
 
 - `dist/index.html` : version web, un seul fichier. S'ouvre dans un navigateur sur téléphone, Windows, Mac ou Linux.

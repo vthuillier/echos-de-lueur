@@ -53,9 +53,13 @@ RAPIDE static void rectangle(int x, int y, int w, int h, u32 c) {
 }
 
 // Efface l'interface, pas le décor.
+static u8 bande_haut, bande_bas; // hauteur des bandes noires de cinéma ; elles survivent à efface_ecran()
+
 static void efface_ecran(void) {
     memset(ecran_ui, 0, sizeof ecran_ui);
     ui_change = 1;
+    rectangle(0, 0, 240, bande_haut, NUIT);
+    rectangle(0, 160 - bande_bas, 240, bande_bas, NUIT);
 }
 
 // Boîte à bord rouge et fond crème.
@@ -152,14 +156,25 @@ static const char *formate(const char *f, ...) { // %s, %d, et @ pour le nom du 
     return b;
 }
 
+// Avance jusqu'à la fin du mot. En français, « reste collé à ce qui suit, et » ? ! : ; à ce qui précède.
+static const char *fin_du_mot(const char *s) {
+    for (;; s++) {
+        while (*s && *s != ' ') s++;
+        u8 suivant = *s ? s[1] : 0;
+        if (!*s || ((u8)s[-1] != 0xAB && suivant != 0xBB && suivant != '?' && suivant != '!' && suivant != ':' &&
+                    suivant != ';'))
+            return s;
+    }
+}
+
 // Écrit un texte en passant à la ligne tout seul. lh : hauteur d'une ligne.
 static void ecrit_lignes(int x, int y, int w, const char *s, u32 c, int lh) {
     s = traduit(s);
     int X = x;
     while (*s) {
-        const char *e = s;
+        const char *e = fin_du_mot(s);
         int W = 0;
-        while (*e && *e != ' ') W += largeur_lettre(*e++);
+        for (const char *p = s; p < e; p++) W += largeur_lettre(*p);
         if (X + W > x + w) {
             X = x;
             y += lh;
@@ -169,7 +184,10 @@ static void ecrit_lignes(int x, int y, int w, const char *s, u32 c, int lh) {
     }
 }
 
+static void oublie_etincelles(void);
+
 static void cache_sprites(int a, int b) {
+    if (!a && b == NB_SPRITES) oublie_etincelles();
     for (; a < b; a++) sprites[a].actif = 0;
 }
 

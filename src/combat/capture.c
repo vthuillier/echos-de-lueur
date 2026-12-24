@@ -45,13 +45,23 @@ static int capture(int it) {
             images_combat(1);
         }
         cache_sprites(8, 12);
+        secoue = 1; // il hésite
         images_combat(8);
+        secoue = 0;
     }
     if (!ok) {
         message(formate("%s n'est pas d'accord... pas encore.", nom_de(adverse.echo)));
         return 0;
     }
     joue_son(SON_OBTENU);
+    gerbe(E_ETOILE, milieu_x(&adverse), milieu_y(&adverse), 10, 34);
+    gerbe(E_COEUR, milieu_x(&adverse), milieu_y(&adverse), 6, 18);
+    int y = adverse.y;
+    for (int i = 0; i < 32; i++) { // il saute de joie
+        adverse.y = y - (i % 16 < 8 ? i % 16 : 15 - i % 16);
+        images_combat(1);
+    }
+    adverse.y = y;
     message(formate("%s s'accorde à toi !", nom_de(adverse.echo)));
     return 1;
 }

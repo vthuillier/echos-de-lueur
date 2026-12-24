@@ -11,6 +11,7 @@
 #include "moteur/temps_et_son.c"
 #include "moteur/langue.c"
 #include "moteur/dessin.c"
+#include "moteur/etincelles.c"
 #include "moteur/dialogue.c"
 #include "moteur/clavier.c"
 
@@ -41,14 +42,23 @@
 #include "monde/deplacements.c"
 #include "monde/rencontres.c"
 
+// Cinéma : les tableaux animés, la caméra, et toutes les cinématiques
+#include "cinema/projecteur.c"
+#include "cinema/monde_filme.c"
+#include "cinema/evolution.c"
+#include "cinema/scenes.c"
+#include "monde/lieux.c"
+
 // Histoire, Claude, et ce qu'on fait à côté
 #include "histoire/outils.c"
+#include "histoire/villes1.c"
 #include "histoire/acte1.c"
 #include "histoire/generique.c"
 #include "claude/aide.c"
 #include "claude/triche.c"
 #include "annexe/souvenirs.c"
 #include "annexe/promesses.c"
+#include "histoire/villes2.c"
 #include "histoire/acte2.c"
 #include "annexe/medailles.c"
 #include "histoire/naissance.c"

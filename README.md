@@ -2,7 +2,8 @@
 
 (Français : [LISEZMOI.md](LISEZMOI.md))
 
-An original creature-collecting RPG: 161 Echoes, 42 maps, 16 chapters in two acts, a tournament, rare Echoes and 4 difficulty levels.
+An original creature-collecting RPG: 161 Echoes, 63 maps, 14 towns and villages, 23 chapters in two acts, a tournament, rare Echoes and 4 difficulty levels.
+The story is told with playable scenes and animated cinematics (START skips them).
 Playable in English and French: choose at first launch, or later in START, Options, Language.
 
 - `dist/index.html`: web version, a single file. Opens in a browser on phones, Windows, Mac and Linux.

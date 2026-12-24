@@ -143,7 +143,8 @@ static void voyage_vers(int m) { // arrivée par bateau ou par la lumière
     dessine_monde();
     fondu_vers(0);
     for (int k = 0; k < 40; k++) image_monde();
-    rectangle(0, 0, 240, 30, 0);
+    range_lieu();
+    decouvre_lieu();
 }
 
 // Choix de la ville où aller par la lumière.
@@ -157,12 +158,16 @@ static int menu_voyage(void) {
         dit("CLAUDE|Il me faut le ciel au-dessus de nous. Sortons d'abord.");
         return 0;
     }
-    static const u8 T[] = {MAP_PORT, MAP_FRANCHE, MAP_SOINDRE, MAP_ENCRIER, MAP_PALIM, MAP_FORGE};
-    const char *o[7];
-    u8 id[7];
+    static const u8 T[2][7] = {
+        {MAP_MOULIN, MAP_PORT, MAP_FRANCHE, MAP_DIGUE, MAP_FILON, MAP_SOINDRE, MAP_CHOEUR},
+        {MAP_ENCRIER, MAP_OASIS, MAP_PALIM, MAP_BARQUES, MAP_FORGE, MAP_ENCRIER, MAP_ENCRIER}};
+    static const char *const RIVES[] = {"Notre rive", "L'autre rive"};
+    int rive = drapeau(FL_ENCR) ? demande("CLAUDE|De quel côté de l'eau ?", RIVES, 2) : 0;
+    const char *o[8];
+    u8 id[8];
     int n = 0;
-    for (int i = 0; i < 6; i++) {
-        int m = T[i];
+    for (int i = 0; i < (rive ? 5 : 7); i++) {
+        int m = T[rive][i];
         if (m != partie.carte && partie.visitees[m >> 3] >> (m & 7) & 1 && ARRIVEES[m * 2]) {
             o[n] = CARTES[m].nom;
             id[n++] = m;
@@ -181,18 +186,27 @@ static const char *conseil_acte2(void) {
                ? "Un marin vient d'accoster au quai de Port-Question. Il connaît peut-être cette côte."
            : !drapeau(FL_PLUME)
                ? "Il y a une jeune fille près du quai d'Encrier. Elle a l'air d'avoir des ennuis."
+           : !drapeau(FL_OASIS) ? "La caravane de Shéra tourne en rond à Mille-Tentes, après les dunes. Il "
+                                  "manque trois couplets à sa "
+                                  "chanson. Niveau 38 conseillé."
            : !drapeau(FL_NOM3) || !drapeau(FL_NOM1) || !drapeau(FL_NOM2)
                ? "À Palimpseste, trois habitants ont perdu leur nom. La mairie, au nord-ouest, garde un "
                  "registre."
-           : !drapeau(FL_PG1) ? "Lacune attend sur la place de Palimpseste. Niveau 38 conseillé."
-           : !drapeau(FL_PG2) ? "Le phare du Marais des Virgules s'est enfoncé dans l'eau. Il faut "
-                                "descendre. Niveau 46 conseillé."
+           : !drapeau(FL_PG1)     ? "Lacune attend sur la place de Palimpseste. Niveau 38 conseillé."
+           : !drapeau(FL_PG2)     ? "Le phare du Marais des Virgules s'est enfoncé dans l'eau. Il faut "
+                                    "descendre. Niveau 46 conseillé."
+           : !drapeau(FL_BARQUES) ? "À Quarante-Barques, au nord du marais, trois lampes sont éteintes sur "
+                                    "le quai. Le capitaine habite la "
+                                    "maison à la bouée. Niveau 47 conseillé."
            : !drapeau(FL_PG3)
                ? "Sibylle, la forgeronne de Forgecoeur, garde la clé de la Bibliothèque. Niveau 51 conseillé."
            : !drapeau(FL_PG4)
                ? "Ambre est au sommet de la Bibliothèque Blanche, à Forgecoeur. Niveau 56 conseillé."
+           : !drapeau(FL_MEMOIRE) ? "Derrière Ambre, il y a la Ville d'Avant. Trois souvenirs nous attendent "
+                                    ": un enfant, un gardien, et une "
+                                    "page de moi."
            : !drapeau(FL_FIN2)
-               ? "Derrière la dernière porte de la Bibliothèque, il y a le Blanc. Je suis avec toi."
+               ? "Au bout de la Ville d'Avant, il y a le Blanc. Je suis avec toi. Niveau 60 conseillé."
            : !drapeau(FL_CHAMP) ? "Octave peut te mener aux Quatre Vents. Cinq amis t'y attendent, et aucun "
                                   "ne te fera de cadeau. Niveau 65 conseillé."
            : !drapeau(FL_FIN3) ? "Viens me voir en haut du Grand Phare. J'ai une faveur à te demander."

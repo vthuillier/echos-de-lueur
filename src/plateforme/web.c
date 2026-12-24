@@ -11,7 +11,8 @@ u32 ecran_ui[4800];
 u8 ui_change;
 u16 plans[3][1024];
 u8 plans_changes;
-s16 decalage_x, decalage_y;
+s16 decalage_x, decalage_y, ecart_x[3], ecart_y[3];
+u8 lumiere;
 Sprite sprites[NB_SPRITES];
 u16 touches;
 static u32 bgt[8192], obt[8192], fb[240 * 160];
@@ -29,6 +30,8 @@ void console_init(void) {}
 
 void charge_decor(const u32 *s, u32 n) { memcpy(bgt, s, n * 4); }
 
+void charge_decor_en(u32 t, const u32 *s, u32 n) { memcpy(bgt + t * 8, s, n * 4); }
+
 void charge_sprites(u32 t, const u32 *s, u32 n) { memcpy(obt + t * 8, s, n * 4); }
 
 void joue_note(u32 c, u32 h, u32 v, u32 d) { js_note(c, h, v, d); }
@@ -38,16 +41,21 @@ void ecrit_sauvegarde(const void *p, u32 n) { js_save(p, n); }
 void lit_sauvegarde(void *p, u32 n) { js_load(p, n); }
 
 static u32 rgba[512];
-static u16 line[240];
+static u16 line[240], eclaire[240]; // eclaire : couleur à ajouter, 0 si aucune
 
-static void bgline(const u16 *m, s32 y, s32 sx, s32 sy) {
+static void bgline(int plan, s32 y, u16 *line) {
+    const u16 *m = plans[plan];
+    s32 sx = decalage_x + ecart_x[plan], sy = decalage_y + ecart_y[plan];
     s32 Y = (y + sy) & 255;
     const u16 *row = m + (Y >> 3) * 32;
     for (s32 x = -(sx & 7), c = (sx >> 3); x < 240; x += 8, c++) {
-        u32 e = row[c & 31], t = bgt[(e & 1023) * 8 + (Y & 7)];
+        // bits 10 et 11 d'une entrée : tuile retournée en largeur, en hauteur (comme sur la console)
+        u32 e = row[c & 31], t = bgt[(e & 1023) * 8 + (e & 2048 ? 7 - (Y & 7) : Y & 7)];
         if (!t) continue;
-        for (s32 i = 0; i < 8; i++, t >>= 4)
-            if ((t & 15) && x + i >= 0 && x + i < 240) line[x + i] = (e >> 12) * 16 + (t & 15);
+        for (s32 i = 0; i < 8; i++, t >>= 4) {
+            s32 X = e & 1024 ? x + 7 - i : x + i;
+            if ((t & 15) && X >= 0 && X < 240) line[X] = (e >> 12) * 16 + (t & 15);
+        }
     }
 }
 
@@ -65,7 +73,7 @@ static void ligne_sprites(s32 y, int prio) {
             u32 p =
                 (obt[((s->tuile + (v >> 3) * (w >> 3) + (u >> 3)) & 1023) * 8 + (v & 7)] >> ((u & 7) * 4)) &
                 15;
-            if (p) line[X] = 256 + s->pal * 16 + p;
+            if (p) line[X] = 256 + s->pal * 16 + p, eclaire[X] = 0;
         }
     }
 }
@@ -89,20 +97,32 @@ void console_image(void) {
     }
     for (s32 y = 0; y < 160; y++) {
         memset(line, 0, 480);
+        memset(eclaire, 0, 480);
         ligne_sprites(y, 3);
-        bgline(plans[0], y, decalage_x, decalage_y);
-        bgline(plans[1], y, decalage_x, decalage_y);
+        bgline(0, y, line);
+        bgline(1, y, line);
         ligne_sprites(y, 2);
-        bgline(plans[2], y, decalage_x, decalage_y);
+        bgline(2, y, lumiere ? eclaire : line);
         ligne_sprites(y, 1);
         for (s32 c = 0; c < 30; c++) {
             u32 t = ecran_ui[((y >> 3) * 30 + c) * 8 + (y & 7)];
             if (t)
                 for (int i = 0; i < 8; i++, t >>= 4)
-                    if (t & 15) line[c * 8 + i] = 240 + (t & 15);
+                    if (t & 15) line[c * 8 + i] = 240 + (t & 15), eclaire[c * 8 + i] = 0;
         }
         ligne_sprites(y, 0);
-        for (s32 x = 0; x < 240; x++) fb[y * 240 + x] = rgba[line[x]];
+        for (s32 x = 0; x < 240; x++) {
+            u32 c = rgba[line[x]];
+            if (eclaire[x]) {
+                u32 l = rgba[eclaire[x]], s = 0;
+                for (int k = 0; k < 24; k += 8) {
+                    u32 v = (c >> k & 255) + ((l >> k & 255) * lumiere >> 4);
+                    s |= (v > 255 ? 255 : v) << k;
+                }
+                c = s | 0xFF000000u;
+            }
+            fb[y * 240 + x] = c;
+        }
     }
     js_frame();
     touches = inkeys;
