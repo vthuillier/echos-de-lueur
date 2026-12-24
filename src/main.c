@@ -45,6 +45,9 @@
 // Monde : lumières, cartes, déplacements, rencontres
 #include "monde/lumieres.c"
 #include "monde/affichage.c"
+#ifdef __3DS__
+#include "monde/vue3d.c"
+#endif
 #include "monde/deplacements.c"
 #include "monde/rencontres.c"
 

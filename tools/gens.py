@@ -412,8 +412,12 @@ def _contour_doux(im, pal):
     return out
 
 
+TENUES = []  # une par personnage, dans l'ordre de LOOKS
+
+
 def marcheur(peau, cheveux, habit, bas='#3b4468', accent='#ffd84a', *styles):
     """Rend (neuf images, palette). styles : les fonctions ci-dessus, dans l'ordre où on s'habille."""
+    TENUES.append((peau, cheveux, habit, bas, accent, {f.__name__ for f in styles}))  # pour tools/gens3d.py
     ombre = lambda h, t=0.36: mix(hexc(h), (38, 16, 70), t)
     clair = lambda h, t: mix(hexc(h), (255, 250, 214), t)
     pal = [(0, 0, 0), hexc('#1d1430'), (255, 255, 255), hexc(peau), ombre(peau, 0.26), hexc(cheveux), ombre(cheveux),

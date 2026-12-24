@@ -1,0 +1,667 @@
+"""Les cartes du dehors en volume, bâties d'après les mêmes lettres que le dessin en tuiles.
+
+Pour chaque carte : un sol peint (une image), un terrain qui descend sous l'eau, des morceaux de décor de 8 cases de
+côté, et la liste des lumières de la nuit. Une case de la carte est un carré de côté 1 ; x va vers l'est, z vers le
+sud. Le décor déborde de la carte : la caméra voit plus loin que ses bords.
+
+Os du décor : 0 immobile, 1 herbes et fleurs, 2 feuillages (le vent les penche), 3 ailes du moulin.
+"""
+
+import os
+import struct
+
+import numpy as np
+from scipy import ndimage
+
+import maillage
+import tiles as T
+from ecrit3d import octets
+from pix import hexc, mix, png
+
+EST, NORD, SUD = 4, 6, 2  # cases ajoutées de chaque côté, au nord et au sud
+MORCEAU = 6
+SOL, DECOR, VITRES, EAU = range(4)
+COTE = 1024  # de l'image du sol
+
+BOIS, PIERRE, BLANC = hexc('#8a5a3c'), hexc('#98a0b4'), (255, 255, 255)
+
+
+
+class Volume(maillage.Volume):
+    """Le décor se voit de loin et en grand nombre : des tubes à bouts plats, des boules à peu de faces."""
+
+    def tube(s, pts, r0, r1, c, seg=8, **o):
+        return super().tube(pts, r0, r1, c, min(seg, 12), (0.0,), **o)
+
+
+def alea(x, y, k=0):
+    return T.h2(x + 50, y + 50, 31 + k) / 65535
+
+
+# ---------------------------------------------------------------- arbres
+
+
+def arbre(ambiance, k, feuille):
+    """Un arbre de deux cases, centré sur zéro. k : trois formes. feuille : quatre verts, du sombre au clair."""
+    v = Volume()
+    tronc = hexc('#7a4a34')
+    f0, f1, f2, f3 = feuille
+    o = dict(os=2)
+    if ambiance == 'snow':
+        v.tube([(0, 0, 0), (0, 0.6, 0)], 0.15, 0.13, tronc, seg=6)
+        for i, (y, r) in enumerate(((0.45, 0.95), (1.1, 0.76), (1.75, 0.54))):
+            v.tube([(0, y, 0), (0, y + 0.85, 0)], r, 0.05, mix(hexc('#3f8f86'), (255, 255, 255), i * 0.08), seg=9, ombre=0.25, **o)
+            v.tube([(0, y + 0.32, 0), (0, y + 0.88, 0)], r * 0.62, 0.04, hexc('#f4f9ff'), seg=9, **o)
+    elif ambiance == 'sand':  # un palmier
+        pts = [(0, 0, 0), (0.08, 0.7, 0), (0.22, 1.4, 0), (0.3, 2.0, 0)]
+        v.tube(pts, 0.16, 0.1, hexc('#a8794a'), seg=7)
+        for i in range(7):
+            a = i * 0.9 + k
+            x, z = np.cos(a), np.sin(a)
+            v.tube([(0.3, 2.05, 0), (0.3 + x * 0.5, 2.25, z * 0.5), (0.3 + x * 0.95, 1.95, z * 0.95), (0.3 + x * 1.15, 1.6, z * 1.15)],
+                   0.13, 0.03, f2 if i & 1 else f1, seg=5, **o)  # fmt: skip
+        for i in range(3):
+            v.sphere(0.3 + 0.14 * np.cos(i * 2.1), 1.93, 0.14 * np.sin(i * 2.1), 0.1, c=hexc('#7a4a34'), seg=6, tour=5)
+    elif ambiance == 'lava':  # un arbre brûlé
+        n = hexc('#4a2f3a')
+        v.tube([(0, 0, 0), (0.05, 0.8, 0), (-0.05, 1.5, 0), (0.1, 2.2, 0)], 0.2, 0.04, n, seg=7)
+        for a, y, l in ((0.4, 1.0, 0.8), (2.6, 1.3, 0.7), (4.4, 0.9, 0.6), (5.6, 1.6, 0.5)):
+            x, z = np.cos(a + k) * l, np.sin(a + k) * l
+            v.tube([(0, y, 0), (x * 0.6, y + 0.3, z * 0.6), (x, y + 0.75, z)], 0.09, 0.025, n, seg=5)
+            v.sphere(x, y + 0.78, z, 0.05, c=hexc('#ff9a3c'), lueur=1, seg=5, tour=4)
+    elif ambiance == 'marsh':  # un saule
+        v.tube([(0, 0, 0), (0.1, 0.8, 0), (0, 1.5, 0)], 0.2, 0.14, tronc, seg=7)
+        v.sphere(0, 1.85, 0, 0.85, 0.55, 0.8, f1, seg=9, tour=5, **o)
+        for i in range(9):
+            a = i * 0.7 + k * 0.3
+            x, z = np.cos(a) * 0.75, np.sin(a) * 0.72
+            v.tube([(x * 0.8, 1.9, z * 0.8), (x * 1.15, 1.4, z * 1.15), (x * 1.18, 0.75 + alea(i, k) * 0.3, z * 1.18)], 0.17, 0.05,
+                   f2 if i & 1 else f0, seg=5, **o)  # fmt: skip
+    else:
+        v.tube([(0, 0, 0), (0, 0.9, 0)], 0.19, 0.15, tronc, seg=7)
+        boules = (
+            ((0, 1.65, 0, 0.92, 0.82), (-0.45, 1.25, 0.25, 0.52, 0.45), (0.5, 1.3, 0.2, 0.5, 0.45), (0.1, 2.15, -0.05, 0.6, 0.5)),
+            ((0, 1.45, 0, 0.9, 0.7), (0.05, 2.05, 0, 0.7, 0.6), (0, 2.55, 0, 0.42, 0.42)),
+            ((-0.3, 1.5, 0.05, 0.72, 0.66), (0.38, 1.7, 0, 0.7, 0.68), (0, 1.25, 0.35, 0.55, 0.42), (-0.05, 2.15, -0.1, 0.52, 0.48)),
+        )[k]
+        for i, (x, y, z, r, h) in enumerate(boules):
+            v.sphere(x, y, z, r, h, r * 0.95, (f1, f0, f0, f2)[i] if k != 1 else (f0, f1, f2)[i], seg=8, tour=5, ombre=0.22, **o)
+        for i in range(3):  # des touffes claires
+            a = i * 2.4 + k
+            x, y, z, r, h = boules[i % len(boules)]
+            q = (x + np.cos(a) * r * 0.55, y + h * 0.55, z + abs(np.sin(a)) * r * 0.6)
+            v.sphere(*q, 0.2, 0.13, 0.17, f3, seg=5, tour=3, fin=1, **o)
+    return v
+
+
+def arbuste(feuille, fruits=None):
+    v = Volume()
+    for x, y, z, r, c in ((0, 0.42, 0, 0.42, 1), (-0.24, 0.3, 0.12, 0.28, 0), (0.25, 0.3, 0.1, 0.27, 2)):
+        v.sphere(x, y, z, r, r * 0.9, r, feuille[c], seg=7, tour=4, ombre=0.2, os=2)
+    for i in range(4 if fruits else 0):
+        v.sphere(np.cos(i * 1.7) * 0.28, 0.45 + 0.1 * (i & 1), 0.28 + 0.06 * np.sin(i), 0.055, c=fruits, seg=5, tour=4, os=2)
+    return v
+
+
+# ---------------------------------------------------------------- bâtiments
+
+
+def fenetre(v, vit, x, y, z, w, h, cadre, bac=None):
+    v.boite(x - w / 2 - 0.05, y - 0.05, z, x + w / 2 + 0.05, y + h + 0.05, z + 0.05, cadre)
+    vit.face([(x - w / 2, y, z + 0.06), (x + w / 2, y, z + 0.06), (x + w / 2, y + h, z + 0.06), (x - w / 2, y + h, z + 0.06)], BLANC)
+    v.boite(x - 0.02, y, z + 0.05, x + 0.02, y + h, z + 0.075, cadre, fin=1)
+    v.boite(x - w / 2, y + h * 0.5 - 0.02, z + 0.05, x + w / 2, y + h * 0.5 + 0.02, z + 0.075, cadre, fin=1)
+    if bac:
+        v.boite(x - w / 2 - 0.08, y - 0.17, z, x + w / 2 + 0.08, y - 0.04, z + 0.2, hexc('#7a4a34'))
+        for i in range(5):
+            v.sphere(x - w / 2 + i * w / 4, y + 0.02, z + 0.12, 0.075, c=(bac, BLANC, hexc('#66b954'))[i % 3], seg=4, tour=3, fin=1)
+
+
+def porte(v, x, z, h=0.95, c=BOIS):
+    v.boite(x - 0.42, 0, z, x + 0.42, h + 0.1, z + 0.05, mix(c, (30, 15, 50), 0.45))
+    v.boite(x - 0.34, 0, z + 0.03, x + 0.34, h, z + 0.09, c)
+    v.sphere(x + 0.22, 0.45, z + 0.11, 0.045, c=hexc('#ffe27a'), seg=6, tour=4, fin=1)
+
+
+def maison(v, vit, lum, X, Z, genre, forme, pal, neige):
+    """Cinq cases sur quatre. La porte est au milieu de la troisième."""
+    toit, toit_f, mur, socle = pal[5], pal[3], pal[9], pal[8]
+    a = Volume()
+    w = Volume()
+    x0, x1, z0, z1, H = 0.3, 4.7, 0.55, 3.15, 1.5
+    a.boite(x0, 0, z0, x1, H + 0.1, z1, mur).boite(x0 - 0.05, 0, z0 - 0.05, x1 + 0.05, 0.22, z1 + 0.05, socle)
+    zm, haut = (z0 + z1) / 2, 2.85
+    for x, s in ((x0, -1), (x1, 1)):  # pignons
+        q = [(x, H, z1), (x, H, z0), (x, haut - 0.12, zm)]
+        a.face(q[::s], mur)
+    n = 4  # rangées de tuiles, en marches
+    for s in (-1, 1):
+        for i in range(n):
+            t0, t1 = i / n, (i + 1) / n
+            zb, zh = zm + s * (z1 + 0.32 - zm) * (1 - t0), zm + s * (z1 + 0.32 - zm) * (1 - t1)
+            yb, yh = H - 0.12 + (haut - H + 0.12) * t0, H - 0.12 + (haut - H + 0.12) * t1
+            c = mix(toit, (255, 255, 255), 0.12) if i & 1 else toit
+            if neige and i > 1:
+                c = hexc('#f4f9ff')
+            e, l = 0.1, 0.3
+            q = [(x0 - l, yb + e, zb), (x1 + l, yb + e, zb), (x1 + l, yh + 0.02, zh), (x0 - l, yh + 0.02, zh)]
+            a.face(q[::s], c)
+            q = [(x0 - l, yb - 0.04, zb), (x1 + l, yb - 0.04, zb), (x1 + l, yb + e, zb), (x0 - l, yb + e, zb)]
+            a.face(q[::s], toit_f)
+            for x, d in ((x0 - l, -1), (x1 + l, 1)):
+                q = [(x, yb - 0.04, zb), (x, yb + e, zb), (x, yh + 0.02, zh), (x, yh - 0.12, zh)]
+                a.face(q[:: d * s * -1], toit_f)
+        q = [(x0 - 0.3, H - 0.16, zm + s * (z1 + 0.32 - zm)), (x1 + 0.3, H - 0.16, zm + s * (z1 + 0.32 - zm)), (x1 + 0.3, haut - 0.16, zm), (x0 - 0.3, haut - 0.16, zm)]
+        a.face(q[::-s], toit_f, fin=1)
+    a.tube([(x0 - 0.3, haut + 0.02, zm), (x1 + 0.3, haut + 0.02, zm)], 0.1, 0.1, hexc('#f4f9ff') if neige else toit_f, seg=6)
+    porte(a, 2.5, z1)
+    a.boite(2.0, 0, z1, 3.0, 0.05, z1 + 0.45, toit, fin=1)
+    for x in (1.15, 3.85):
+        fenetre(a, w, x, 0.62, z1, 0.72, 0.58, hexc('#5a3440'), toit)
+        lum.append((X + x, 0.9, Z + z1 + 0.3, 0))
+    if genre == 'h' and forme == 2 or genre == 'H' and forme == 2:  # lucarne
+        a.boite(1.9, 1.7, 2.0, 3.1, 2.4, z1 - 0.12, mur)
+        for s in (-1, 1):
+            q = [(2.5, 2.95, z1 + 0.05), (2.5 + s * 0.8, 2.3, z1 + 0.05), (2.5 + s * 0.8, 2.3, 1.7), (2.5, 2.95, 1.7)]
+            a.face(q[::-s], toit)
+        a.face([(1.9, 2.38, z1 - 0.1), (3.1, 2.38, z1 - 0.1), (2.5, 2.88, z1 - 0.1)], mur)
+        fenetre(a, w, 2.5, 1.85, z1 - 0.12, 0.5, 0.45, hexc('#5a3440'))
+    if genre == 'A' or forme == 1 and genre in 'Hh':  # cheminée
+        a.boite(3.7, 1.9, 1.0, 4.15, 3.25, 1.45, hexc('#a86a5a')).boite(3.65, 3.2, 0.95, 4.2, 3.35, 1.5, hexc('#7a4a48'))
+        lum.append((X + 3.92, 3.5, Z + 1.22, 2))
+    if genre in 'CMANB':  # l'enseigne : une planche dressée sur le toit
+        a.boite(1.85, 1.75, z1 - 0.05, 3.15, 2.75, z1 + 0.05, BLANC)
+        z, y = z1 + 0.09, 2.25
+        if genre == 'C':
+            for s in (-1, 1):
+                a.sphere(2.5 + s * 0.15, y + 0.12, z, 0.2, 0.2, 0.06, hexc('#f25a96'), seg=9, tour=6)
+            a.face([(2.19, y + 0.05, z + 0.04), (2.5, y - 0.35, z + 0.04), (2.81, y + 0.05, z + 0.04)], hexc('#f25a96'))
+        elif genre == 'M':
+            a.boite(2.2, y - 0.3, z - 0.05, 2.8, y + 0.12, z + 0.08, toit)
+            a.tube([(2.36, y + 0.12, z), (2.4, y + 0.3, z), (2.6, y + 0.3, z), (2.64, y + 0.12, z)], 0.035, 0.035, toit_f, seg=5)
+        elif genre == 'A':
+            for s in (-1, 1):
+                q = [(2.5, y - 0.3, z), (2.5 + s * 0.45, y - 0.22, z + 0.05), (2.5 + s * 0.45, y + 0.3, z + 0.05), (2.5, y + 0.22, z)]
+                a.face(q[::s], hexc('#9adfff'))
+        elif genre == 'N':
+            for s in (-1, 1):
+                a.sphere(2.5 + s * 0.27, y, z, 0.2, 0.25, 0.08, hexc('#e0604c') if s < 0 else hexc('#4a80cc'), seg=9, tour=6)
+        else:
+            t = np.linspace(0, 2 * np.pi, 13)
+            a.tube([(2.5 + 0.27 * np.cos(q), y + 0.27 * np.sin(q), z) for q in t], 0.09, 0.09, hexc('#e0604c'), seg=6)
+    if genre == 'M':  # un store rayé
+        for i in range(8):
+            x = 0.5 + i * 0.5
+            a.face([(x, 1.2, z1 + 0.55), (x + 0.5, 1.2, z1 + 0.55), (x + 0.5, 1.48, z1), (x, 1.48, z1)], BLANC if i & 1 else toit)
+    v.ajoute(a, X, 0, Z)
+    vit.ajoute(w, X, 0, Z)
+
+
+def phare(v, vit, lum, X, Z, pal):
+    a, w = Volume(), Volume()
+    x, z = 2, 5.4
+    a.tube([(x, 0, z), (x, 0.3, z)], 1.6, 1.55, pal[8], seg=16)
+    r = lambda y: 1.35 - 0.1 * y
+    for i in range(5):
+        a.tube([(x, 0.3 + i, z), (x, 1.3 + i, z)], r(i), r(i + 1), pal[9] if i & 1 else pal[5], seg=16)
+    a.tube([(x, 5.35, z), (x, 5.5, z)], 1.2, 1.2, BOIS, seg=16)
+    w.tube([(x, 5.6, z), (x, 6.4, z)], 0.62, 0.62, BLANC, seg=12)
+    for i in range(8):
+        t = i * np.pi / 4
+        a.tube([(x + 0.68 * np.cos(t), 5.5, z + 0.68 * np.sin(t)), (x + 0.68 * np.cos(t), 6.5, z + 0.68 * np.sin(t))], 0.05, 0.05, BOIS, seg=4)
+    a.tube([(x, 6.6, z), (x, 7.3, z)], 0.95, 0.08, pal[5], seg=14)
+    porte(a, 1.5, 6.68)
+    fenetre(a, w, 2.0, 2.6, 6.5, 0.5, 0.6, hexc('#5a3440'))
+    lum += [(X + x, 6.0, Z + z, 1), (X + x, 2.9, Z + 6.8, 0)]
+    v.ajoute(a, X, 0, Z), vit.ajoute(w, X, 0, Z)
+
+
+def moulin(v, vit, lum, X, Z, pal):
+    a, w = Volume(), Volume()
+    x, z = 2, 3.0
+    a.tube([(x, 0, z), (x, 0.3, z)], 1.45, 1.4, pal[8], seg=14)
+    a.tube([(x, 0.3, z), (x, 3.3, z)], 1.25, 0.85, pal[9], seg=14)
+    a.tube([(x, 3.35, z), (x, 4.2, z)], 1.0, 0.08, pal[5], seg=14)
+    porte(a, 1.5, 4.18)
+    fenetre(a, w, 2.0, 1.7, 4.0, 0.5, 0.5, hexc('#5a3440'))
+    lum.append((X + x, 2.0, Z + 4.3, 0))
+    v.ajoute(a, X, 0, Z), vit.ajoute(w, X, 0, Z)
+    b = Volume()  # les ailes, autour de leur axe : le jeu les fait tourner
+    b.tube([(0, 0, -0.5), (0, 0, 0.15)], 0.12, 0.14, BOIS, seg=7, os=3)
+    for i in range(4):
+        t = i * np.pi / 2
+        c, s = np.cos(t), np.sin(t)
+        m = lambda u, h, e=0.0: (u * c - h * s, u * s + h * c, e)
+        b.tube([m(0, 0), m(2.1, 0)], 0.05, 0.04, BOIS, seg=5, os=3)
+        for e, o in ((0.02, 1), (-0.02, -1)):
+            b.face([m(0.45, 0.05, e), m(2.05, 0.05, e), m(2.05, 0.55, e), m(0.45, 0.55, e)][::o], hexc('#f4efe0'), os=3)
+    return b, (X + x, 3.45, Z + z + 1.35)
+
+
+def tente(v, vit, lum, X, Z, pal):
+    x, z, seg = X + 2.5, Z + 2.2, 16
+    for i in range(seg):
+        a0, a1 = (2 * np.pi * (i + d) / seg for d in (0, 1))
+        c = hexc('#fff4d6') if i & 1 else hexc('#e0604c')
+        p = [(x + r * np.cos(a), y, z + r * 0.72 * np.sin(a)) for y, r in ((0, 2.3), (1.2, 1.75), (3.0, 0.1)) for a in (a0, a1)]
+        for k in (0, 2):
+            v.face([p[k + 1], p[k], p[k + 2], p[k + 3]], c)
+    v.tube([(x, 2.9, z), (x, 3.7, z)], 0.05, 0.05, BOIS, seg=5)
+    for o in (1, -1):
+        v.face([(x, 3.7, z), (x, 3.35, z), (x + 0.6, 3.5, z)][::o], hexc('#e0604c'))
+    v.face([(x - 0.5, 0.02, z + 1.72), (x + 0.5, 0.02, z + 1.72), (x, 1.35, z + 1.27)], hexc('#5a3440'), fin=1)
+    lum.append((x, 0.9, z + 1.7, 1))
+
+
+def mine(v, vit, lum, X, Z, pal):
+    r0, r1 = hexc('#a07c5e'), hexc('#8a644c')
+    for x, y, z, r, h, c in ((2.5, 0.6, 1.7, 2.2, 2.2, r0), (1.0, 0.3, 2.3, 1.1, 1.2, r1), (4.0, 0.3, 2.3, 1.1, 1.3, r1), (2.2, 1.6, 1.3, 1.2, 1.5, r1)):
+        v.sphere(X + x, y, Z + z, r, h, r * 0.62, c, seg=10, tour=7, ombre=0.25)
+    v.boite(X + 1.75, 0, Z + 2.6, X + 3.25, 1.35, Z + 3.3, hexc('#241733'))
+    for x in (1.65, 3.15):
+        v.boite(X + x, 0, Z + 2.7, X + x + 0.2, 1.4, Z + 3.45, BOIS)
+    v.boite(X + 1.55, 1.35, Z + 2.7, X + 3.45, 1.6, Z + 3.5, BOIS)
+    v.sphere(X + 2.5, 1.2, Z + 3.5, 0.1, c=hexc('#ffe27a'), lueur=1, seg=7, tour=5)
+    lum.append((X + 2.5, 1.2, Z + 3.6, 1))
+
+
+def tour(v, vit, lum, X, Z, pal):
+    x, z = X + 3, Z + 5.6
+    a = hexc('#7a68a8')
+    v.tube([(x, 0, z), (x, 0.35, z)], 2.6, 2.5, hexc('#3b2a5a'), seg=8)
+    for i in range(4):
+        v.tube([(x, 0.4 + i * 1.6, z), (x, 2.0 + i * 1.6, z)], 2.1 - 0.25 * i, 1.85 - 0.25 * i, mix(a, BLANC, 0.1 * (i & 1)), seg=8)
+    v.tube([(x, 6.8, z), (x, 8.2, z)], 1.4, 0.06, hexc('#5a4a8a'), seg=8)
+    v.boite(x - 0.4, 3.2, z + 1.4, x + 0.4, 4.4, z + 1.7, hexc('#241733')).boite(x - 0.28, 3.3, z + 1.5, x + 0.28, 4.3, z + 1.74, hexc('#ff7ad0'), lueur=1)
+    zp = Z + 7.55
+    v.boite(X + 1.95, 0, zp - 0.3, X + 3.05, 1.35, zp, hexc('#241733')).boite(X + 2.45, 0, zp - 0.2, X + 2.55, 1.2, zp + 0.02, hexc('#ff7ad0'), lueur=1)
+    lum += [(x, 3.8, z + 1.9, 1), (X + 2.5, 0.8, zp + 0.2, 1)]
+
+
+# ---------------------------------------------------------------- petites choses
+
+
+def panneau(v, x, z):
+    v.tube([(x, 0, z), (x, 0.5, z)], 0.06, 0.06, BOIS, seg=6)
+    v.boite(x - 0.4, 0.4, z - 0.02, x + 0.4, 0.92, z + 0.08, hexc('#c08a54'))
+    for y in (0.58, 0.72):
+        v.boite(x - 0.27, y, z + 0.08, x + 0.27 - (y < 0.6) * 0.15, y + 0.05, z + 0.1, hexc('#7a4a34'), fin=1)
+
+
+def lampadaire(v, x, z):
+    f = hexc('#4a5272')
+    v.tube([(x, 0, z), (x, 0.12, z)], 0.17, 0.13, f, seg=8).tube([(x, 0.1, z), (x, 1.5, z)], 0.055, 0.045, f, seg=6)
+    v.sphere(x, 1.68, z, 0.17, 0.2, 0.17, hexc('#ffe9a0'), lueur=1, seg=9, tour=6)
+    v.tube([(x, 1.88, z), (x, 1.98, z)], 0.2, 0.03, f, seg=8)
+
+
+def cloture(v, x, z, g, d):
+    c = hexc('#f0dfc0')
+    for i in range(2):
+        v.tube([(x + 0.25 + i * 0.5, 0, z), (x + 0.25 + i * 0.5, 0.58, z)], 0.075, 0.07, c, seg=5)
+    for y in (0.22, 0.43):
+        v.boite(x if g else x + 0.1, y, z - 0.03, x + 1 if d else x + 0.9, y + 0.09, z + 0.03, c)
+
+
+def rocher(v, x, z, k, c):
+    r = 0.36 + 0.08 * alea(k, 1)
+    v.sphere(x, 0.24, z, r, 0.36, r * 0.85, c, seg=7, tour=5, ombre=0.25, rot=k * 20 % 40)
+    v.sphere(x + 0.26, 0.12, z + 0.2, 0.17, 0.17, 0.15, mix(c, (30, 20, 60), 0.15), seg=6, tour=4)
+
+
+def fleurs(v, x, z, k, cs):
+    for i in range(5):
+        a, b = x + 0.12 + 0.76 * alea(k, i, 1), z + 0.12 + 0.76 * alea(k, i, 2)
+        h = 0.2 + 0.12 * alea(k, i, 3)
+        c = cs[(k + i) % 3]
+        brin(v, a, b, h, 0.03, hexc('#4a9a4c'))
+        t = np.arange(5) * 1.2566
+        P = [(a, h + 0.03, b)] + [(a + 0.095 * np.cos(q), h + 0.045, b + 0.095 * np.sin(q)) for q in t]
+        v.pose(P, [(0, (j + 1) % 5 + 1, j + 1) for j in range(5)], c, np.tile((0, 1, 0), (6, 1)), os=1, fin=1)
+        P = [(a, h + 0.075, b)] + [(a + 0.035 * np.cos(q), h + 0.05, b + 0.035 * np.sin(q)) for q in t[:4] * 1.25]
+        v.pose(P, [(0, (j + 1) % 4 + 1, j + 1) for j in range(4)], hexc('#fff0a0'), np.tile((0, 1, 0), (5, 1)), os=1, fin=1)
+
+
+def brin(v, x, z, h, l, c, a=0.0, **o):
+    """Un brin d'herbe : une seule feuille, vue des deux côtés."""
+    dx, dz = l * np.cos(a), l * np.sin(a)
+    p = [(x - dx, 0, z - dz), (x + dx, 0, z + dz), (x + dx * 0.4 + h * 0.18 * np.sin(a * 3), h, z)]
+    v.pose(p, [(0, 1, 2), (0, 2, 1)], c, np.tile((0, 0.9, 0.44), (3, 1)), os=1, fin=1, ombre=0.35)
+
+
+def hautes_herbes(v, x, z, k, feuille):
+    for i in range(14):
+        a, b = x + 0.06 + 0.88 * ((i % 4 + alea(k, i)) / 4), z + 0.06 + 0.88 * ((i // 4 + alea(k, i, 5)) / 4)
+        brin(v, a, b, 0.45 + 0.28 * alea(k, i, 6), 0.1, feuille[1 + (i * 7 + k) % 3], (alea(k, i, 7) - 0.5) * 1.4)
+
+
+def nenuphar(v, x, z, ambiance, k):
+    if ambiance == 'snow':
+        v.tube([(x, -0.12, z), (x, -0.02, z)], 0.36, 0.33, hexc('#eefaff'), seg=6)
+    elif ambiance not in ('lava', 'sand'):
+        t = np.linspace(0.3, 2 * np.pi - 0.1, 10)
+        v.pose([(x, -0.06, z)] + [(x + 0.34 * np.cos(a), -0.06, z + 0.34 * np.sin(a)) for a in t], [(0, i + 2, i + 1) for i in range(9)],
+               hexc('#5fae5a'), np.tile((0, 1, 0), (11, 1)))  # fmt: skip
+        if k & 1:
+            v.sphere(x + 0.05, 0.02, z, 0.12, 0.09, 0.12, hexc('#ffb0d0'), seg=7, tour=5)
+
+
+# ---------------------------------------------------------------- le sol
+
+
+def flou(m, r):
+    return ndimage.gaussian_filter(m.astype(np.float32), r, mode='nearest')
+
+
+def peint_le_sol(rows, W, H, pal, ambiance, ombres):
+    """L'image du sol, et la part d'eau de chaque point."""
+    LW, LH = W + 2 * EST, H + NORD + SUD
+    g = np.array([list(r) for r in rows])
+    px = (np.arange(COTE) + 0.5) / COTE
+    cx, cy = px * LW, px * LH
+    ix, iy = np.clip(cx.astype(int), 0, LW - 1), np.clip(cy.astype(int), 0, LH - 1)
+    lettre = g[iy][:, ix]
+    e = COTE / LW, COTE / LH  # pixels par case
+    adoucit = lambda m, r: flou(m, (r * e[1], r * e[0]))
+    bruit = np.random.default_rng(3).random((COTE, COTE)).astype(np.float32)
+    grain = lambda r: (lambda b: (b - b.mean()) / b.std())(adoucit(bruit, r))
+    b1, b2 = grain(0.55), grain(0.12)
+    im = np.empty((COTE, COTE, 3), np.float32)
+    im[:] = pal[3]
+    im[b1 > 0.75] = mix(pal[3], pal[4], 0.45)
+    im[b1 < -0.9] = mix(pal[3], pal[2], 0.6)
+    im[(b2 > 1.9) & (b1 > -0.5)] = mix(pal[3], pal[4], 0.8)
+    im[b2 < -2.1] = mix(pal[3], pal[2], 0.9)
+    chemin = adoucit((lettre == ':') | (lettre == '_'), 0.2) + b2 * 0.012
+    im[chemin > 0.36] = mix(pal[2], pal[1], 0.4)
+    im[chemin > 0.42] = pal[5]
+    dedans = chemin > 0.5
+    im[dedans] = pal[6]
+    im[dedans & (b1 > 0.5)] = mix(pal[6], pal[7], 0.6)
+    im[dedans & (b2 > 1.7)] = pal[7]
+    im[dedans & (b2 < -1.9)] = mix(pal[6], pal[5], 0.7)
+    place = (adoucit(lettre == '_', 0.05) > 0.5) & dedans
+    X, Y = np.meshgrid(cx, cy)
+    rang = np.floor(Y * 2)
+    u, w = (X * 1.0 + (rang % 2) * 0.5) % 1, (Y * 2) % 1
+    teinte = ((np.floor(X + (rang % 2) * 0.5) * 7 + rang * 13) % 5) / 5
+    im[place] = (np.array(pal[6]) * (1 - teinte[..., None] * 0.5) + np.array(pal[7]) * teinte[..., None] * 0.5)[place]
+    im[place & ((u < 0.05) | (w < 0.1))] = pal[5]
+    im[place & ((u > 0.05) & (u < 0.09) | (w > 0.1) & (w < 0.18))] = pal[7]
+    eau = adoucit(lettre == '~', 0.22) + b2 * 0.006
+    im[eau > 0.26] = mix(pal[5], pal[6], 0.4)
+    im[eau > 0.33] = pal[7]
+    im[eau > 0.52] = mix(pal[7], pal[9], 0.35)
+    im[eau > 0.7] = mix(pal[8], pal[9], 0.3)
+    # l'ombre des arbres et des murs, vers le bas à droite
+    o = np.zeros((COTE, COTE), np.float32)
+    for x0, z0, x1, z1, rond in ombres:
+        x0, x1, z0, z1 = x0 + EST, x1 + EST, z0 + NORD, z1 + NORD
+        s = np.s_[max(0, int(z0 * e[1])) : int(z1 * e[1]) + 1, max(0, int(x0 * e[0])) : int(x1 * e[0]) + 1]
+        if rond:
+            a = ((X[s] - (x0 + x1) / 2) / ((x1 - x0) / 2)) ** 2 + ((Y[s] - (z0 + z1) / 2) / ((z1 - z0) / 2)) ** 2 < 1
+            o[s] = np.maximum(o[s], a)
+        else:
+            o[s] = 1
+    o = adoucit(o, 0.05)[..., None] * (eau < 0.6)[..., None]
+    im = im * (1 - o * (1 - np.array((0.62, 0.66, 0.8))))
+    return np.clip(im, 0, 255).astype(np.uint8), eau
+
+
+def terrain(eau, LW, LH):
+    """Le sol est plat, et descend sous l'eau."""
+    n = 2
+    x, z = np.arange(LW * n + 1) / n, np.arange(LH * n + 1) / n
+    j = np.clip((z / LH * COTE).astype(int), 0, COTE - 1)
+    i = np.clip((x / LW * COTE).astype(int), 0, COTE - 1)
+    y = -0.6 * np.clip((flou(eau, 6)[j][:, i] - 0.38) / 0.3, 0, 1)
+    X, Z = np.meshgrid(x - EST, z - NORD)
+    return X, y, Z, n
+
+
+def dalle(X, y, Z, n, x0, z0, x1, z1):
+    """Un morceau du sol. Les carrés plats qui se touchent ne font qu'un rectangle par rangée."""
+    v = Volume()
+    P, F, num = [], [], {}
+    if not y[int((z0 + NORD) * n) : int((z1 + NORD) * n) + 1, int((x0 + EST) * n) : int((x1 + EST) * n) + 1].any():
+        return v.face([(x0, 0, z1), (x1, 0, z1), (x1, 0, z0), (x0, 0, z0)], BLANC, fin=1)
+
+    def s(j, i):
+        if (j, i) not in num:
+            num[j, i] = len(P)
+            P.append((X[j, i], y[j, i], Z[j, i]))
+        return num[j, i]
+
+    for j in range(int((z0 + NORD) * n), int((z1 + NORD) * n)):
+        for i in range(int((x0 + EST) * n), int((x1 + EST) * n)):
+            a, b, c, d = s(j, i), s(j, i + 1), s(j + 1, i + 1), s(j + 1, i)
+            F += [(a, d, c), (a, c, b)]
+    return v.pose(P, F, BLANC, np.tile((0, 1, 0), (len(P), 1)), fin=1)
+
+
+# ---------------------------------------------------------------- une carte entière
+
+
+def batit(m, dossier, no):
+    r = m['volume']
+    W, H, foot, trees, mi = r['W'], r['H'], r['foot'], r['trees'], r['rang']
+    pals = T.moods()[m['mood']]
+    amb = m['mood']
+    pal = pals[0]
+    feuille = pals[1][3], pals[1][4], pals[1][5], pals[1][6]
+    if amb == 'dawn':
+        feuille = hexc('#5f9a50'), hexc('#8fae58'), hexc('#f2a0b4'), hexc('#ffd0d8')
+    LW, LH = W + 2 * EST, H + NORD + SUD
+    # la carte et ses abords : le bord se prolonge, sans portes ni personnages
+    sol = [[c if c in ':_~,' else '.' for c in ligne] for ligne in r['kind']]
+    clip = lambda x, y: (min(max(x, 0), W - 1), min(max(y, 0), H - 1))
+    grand = [[sol[clip(x - EST, y - NORD)[1]][clip(x - EST, y - NORD)[0]] for x in range(LW)] for y in range(LH)]
+    morceaux, vitres, lum, ombres, ailes = {}, Volume(), [], [], None
+
+    def ou(x, z):
+        return morceaux.setdefault((int((x + EST) // MORCEAU), int((z + NORD) // MORCEAU)), Volume())
+
+    modeles = [arbre(amb, k, feuille) for k in range(3)]
+
+    def plante(x, z, k, t=1.0):
+        ou(x, z).ajoute(modeles[k % 3], x, 0, z, t)
+        ombres.append((x - 0.75 * t, z - 0.45 * t, x + 1.15 * t, z + 0.75 * t, 1))
+
+    faits = set()
+    for y in range(H):
+        for x in range(W):
+            if (x, y) in trees and (x, y) not in faits:
+                q = [(x + i, y + j) for i in (0, 1) for j in (0, 1)]
+                k = T.h2(x, y, mi)
+                if all(z in trees and z not in faits for z in q):
+                    faits |= set(q)
+                    plante(x + 1 + (alea(x, y) - 0.5) * 0.25, y + 1.05, k, 0.95 + 0.15 * alea(x, y, 1))
+                else:
+                    faits.add((x, y))
+                    ou(x, y).ajoute(arbuste(feuille), x + 0.5, 0, y + 0.55)
+                    ombres.append((x, y + 0.2, x + 1.15, y + 1.1, 1))
+    for y in range(-NORD, H + SUD, 2):  # la forêt autour, là où le bord de la carte est boisé
+        for x in range(-EST, W + EST, 2):
+            if -1 < x < W and -1 < y < H:
+                continue
+            a, b = clip(x, y), clip(x + 1, y + 1)
+            if a in trees or b in trees:
+                plante(x + 1 + (alea(x, y) - 0.5) * 0.6, y + 1.05 + (alea(x, y, 2) - 0.5) * 0.5, T.h2(x, y, mi), 0.95 + 0.25 * alea(x, y, 1))
+    for x, y, c, forme in r['stamps']:
+        v = ou(x + 2, y + 2)
+        p = pals[{'H': 2, 'h': 3, 'C': 4, 'M': 5, 'A': 3, 'N': 2, 'B': 3}.get(c, 2)]
+        if c in 'HhCMANB':
+            maison(v, vitres, lum, x, y, c, forme, p, amb == 'snow')
+            ombres.append((x + 0.3, y + 0.8, x + 5.25, y + 3.6, 0))
+        elif c == 'V':
+            ailes = moulin(v, vitres, lum, x, y, p)
+        else:
+            {'L': phare, 'Z': tour, 'Y': tente, 'G': mine}[c](v, vitres, lum, x, y, p)
+        if c in 'LVZYG':
+            l = {'L': 4, 'V': 4, 'Z': 6, 'Y': 5, 'G': 5}[c]
+            h = {'L': 7, 'V': 5, 'Z': 8, 'Y': 4, 'G': 4}[c]
+            ombres.append((x + 0.2, y + h - 3, x + l + 0.8, y + h + 0.1, 1))
+    pierre = mix(pal[5], PIERRE, 0.6)
+    rows = r['rows']
+    eau = lambda x, y: 0 <= x < W and 0 <= y < H and sol[y][x] == '~'
+    for y in range(H):
+        for x in range(W):
+            if (x, y) in foot:
+                continue
+            c, v, k = rows[y][x], ou(x, y), T.h2(x, y, mi)
+            X, Z = x + 0.5, y + 0.5
+            if c == 'S':
+                panneau(v, X, Z)
+            elif c == '!':
+                lampadaire(v, X, Z)
+                lum.append((X, 1.68, Z, 1))
+            elif c == '=':
+                cloture(v, x, Z, x > 0 and rows[y][x - 1] == '=', x < W - 1 and rows[y][x + 1] == '=')
+            elif c == '#':
+                rocher(v, X, Z, k, pierre)
+            elif c == 't':
+                v.ajoute(arbuste(feuille, hexc('#f0675a')), X, 0, Z)
+            elif c == '"':
+                hautes_herbes(v, x, y, k, [pal[1], pal[1], pal[2], pal[4]] if amb != 'snow' else feuille)
+            elif c == ',':
+                fleurs(v, x, y, k, (pal[13], pal[14], pal[15]))
+            elif eau(x, y) and all(eau(x + i, y + j) for i in (-1, 0, 1) for j in (-1, 0, 1)) and k % 13 == 0:
+                nenuphar(v, X, Z, amb, k // 13)
+            elif c == '.' and k % 9 == 0:
+                for i in range(3):
+                    brin(v, X + 0.13 * (i - 1), Z + 0.05 * (i & 1), 0.3 + 0.08 * (i & 1), 0.085, pal[2] if i & 1 else pal[4], i * 0.5 - 0.5)
+            if c in 'S=#t!':
+                ombres.append((x + 0.1, y + 0.35, x + 1.1, y + 0.85, 1))
+    im, e = peint_le_sol(grand, W, H, pal, amb, ombres)
+    png(f'{dossier}/sol{no}.png', im)
+    parts = []
+    X, Y, Z, n = terrain(e, LW, LH)
+    for z in range(-NORD, H + SUD, MORCEAU):
+        for x in range(-EST, W + EST, MORCEAU):
+            parts.append((SOL, dalle(X, Y, Z, n, x, z, min(x + MORCEAU, W + EST), min(z + MORCEAU, H + SUD))))
+    parts += [(DECOR, v) for v in morceaux.values() if v.nb]
+    if vitres.nb:
+        parts.append((VITRES, vitres))
+    if any('~' in ''.join(l) for l in sol):
+        zs = [y for y in range(LH) if '~' in grand[y]]
+        xs = [x for x in range(LW) if any(l[x] == '~' for l in grand)]
+        x0, x1, z0, z1 = xs[0] - EST - 1, xs[-1] - EST + 2, zs[0] - NORD - 1, zs[-1] - NORD + 2
+        t = 0.12
+        v = Volume().face([(x0, -t, z1), (x1, -t, z1), (x1, -t, z0), (x0, -t, z0)], BLANC, fin=1)
+        parts.append((EAU, v))
+    axe = (0, 0, 0)
+    if ailes:
+        parts.append((DECOR, ailes[0]))
+        axe = ailes[1]
+    ecrit_carte(f'{dossier}/carte{no}.bin', parts, lum, axe, (EST, NORD, LW, LH), pal, len(parts) - 1 if ailes else 65535, amb == 'lava')
+    return sum(v.nb for _, v in parts), sum(sum(map(len, v.f)) for _, v in parts)
+
+
+def ecrit_carte(chemin, parts, lum, axe, cadre, pal, ailes, brille=0):
+    """En-tête de 48 octets, morceaux de 40 octets, lumières de 8 octets, puis sommets et triangles."""
+    q = lambda v: int(round(v * 256))
+    eau = [int(c) for c in pal[9]] + [255] + [int(c) for c in pal[11]] + [255]
+    tete = struct.pack('<4H3h', len(parts), len(lum), ailes, 0, *map(q, axe)) + struct.pack('<4H', *cadre) + bytes(eau) + bytes([brille])
+    tete = tete.ljust(48, b'\0')
+    lumieres = b''.join(struct.pack('<4h', q(x), q(y), q(z), k) for x, y, z, k in lum)
+    debut = len(tete) + 40 * len(parts) + len(lumieres)
+    fiches, corps = b'', b''
+    for genre, v in parts:
+        s, f, n, epais = octets(v)
+        p = np.concatenate(v.p)
+        a, b = p.min(0), p.max(0)
+        fiches += struct.pack('<5I6hII', debut + len(corps), n, debut + len(corps) + len(s), sum(map(len, v.f)) * 3, epais * 3, *(q(k) for k in (*a, *b)), genre, 0)
+        corps += s + f
+    open(chemin, 'wb').write(tete + fiches + lumieres + corps)
+
+
+
+# ---------------------------------------------------------------- les terrains de combat
+
+# ambiance : sol, sol clair, bord, ciel, ce qui se dresse autour
+TERRAINS = {
+    'int': ('#c08a5c', '#d8a878', '#a8744a', '#6a4a5a', 'murs'),
+    'cave': ('#5a5674', '#726e90', '#46425e', '#241f3a', 'pierres'),
+    'tower': ('#5b4d86', '#7a68a8', '#46386c', '#251a44', 'colonnes'),
+    'phare': ('#a87a50', '#c89a68', '#8a6040', '#2f4a78', 'murs'),
+    'englouti': ('#3f7a8c', '#5aa0a8', '#2f5f78', '#16385a', 'algues'),
+    'bibli': ('#8a5a48', '#b07a58', '#6a4238', '#3a2438', 'livres'),
+    'blanc': ('#e6e6f0', '#ffffff', '#cfcfe0', '#f4f4fc', ''),
+}
+CIELS = dict(day='#a8dcf4', forest='#4a7a80', snow='#d4e6f6', dusk='#e8a0a0', dawn='#ffd8c4', sand='#f8dca0', marsh='#7a9a90', lava='#5a2a34')
+
+
+def terrain_de_combat(amb, dossier, no):
+    """La caméra est à l'origine, à 2,2 de haut, et regarde vers le nord. Les Échos sont vers z = -5 et z = -9."""
+    dehors = amb in T.OUT
+    v, loin, lum = Volume(), Volume(), []
+    pals = T.moods()[amb]
+    pal = pals[0]
+    if dehors:
+        sol, clair, bord, ciel, autour = pal[3], pal[4], pal[2], hexc(CIELS[amb]), 'arbres'
+    else:
+        *cs, autour = TERRAINS[amb]
+        sol, clair, bord, ciel = map(hexc, cs)
+    # le sol : des anneaux de plus en plus sombres
+    seg = 28
+    cz = -7.5
+
+    def disque(x, z, r, c, y, ry=1.0, centre=None):
+        t = np.arange(seg) * 2 * np.pi / seg
+        p = [(x, y, z)] + [(x + r * np.cos(a) * (1 + 0.03 * np.sin(a * 5)), y, z + r * ry * np.sin(a) * (1 + 0.03 * np.sin(a * 5))) for a in t]
+        v.pose(p, [(0, (i + 1) % seg + 1, i + 1) for i in range(seg)], c, np.tile((0, 1, 0), (seg + 1, 1)), fin=1)
+
+    disque(0, cz, 60, bord, -0.02)
+    disque(0, cz, 11, sol, 0.0)
+    chemin = pal[6] if dehors else clair
+    for x, z, r in ((2.3, -8.75, 1.9), (-1.35, -5.25, 1.25)):  # la place de chaque Écho
+        disque(x, z, r * 1.08, mix(chemin, (60, 30, 60), 0.18) if dehors else bord, 0.012, 0.8)
+        disque(x, z, r, chemin, 0.02, 0.8)
+    if dehors:
+        feuille = pals[1][3], pals[1][4], pals[1][5], pals[1][6]
+        if amb == 'dawn':
+            feuille = hexc('#5f9a50'), hexc('#8fae58'), hexc('#f2a0b4'), hexc('#ffd0d8')
+        m = [arbre(amb, k, feuille) for k in range(3)]
+        for i in range(17):  # deux rangs d'arbres
+            a = -1.25 + 2.5 * i / 16
+            d = 15.5 + 3 * (i & 1) + alea(i, no)
+            loin.ajoute(m[i % 3], np.sin(a) * d * 1.05, 0, -np.cos(a) * d - 0.5, 1.15 + 0.4 * alea(i, no, 1))
+        for i in range(26):
+            a, d = -1.2 + 2.4 * alea(i, no, 2), 3.5 + 10 * alea(i, no, 3)
+            x, z = np.sin(a) * d, -np.cos(a) * d - 1
+            if min((x - 2.3) ** 2 + (z + 8.75) ** 2 - 4.2, (x + 1.35) ** 2 + (z + 5.25) ** 2 - 2) < 0:
+                continue
+            if i % 4 == 0:
+                fleurs(v, x, z, i, (pal[13], pal[14], pal[15]))
+            else:
+                for k in range(4):
+                    brin(v, x + 0.13 * k, z, 0.28 + 0.1 * (k & 1), 0.06, pal[2] if k & 1 else pal[4], k * 0.6 - 0.9)
+        for x, z, k in ((5.4, -11.5, 3), (-5.5, -10.5, 5)):
+            (rocher if amb in ('snow', 'sand', 'lava', 'marsh') else lambda v, x, z, k, c: v.ajoute(arbuste(feuille), x, 0, z, 1.4))(v, x, z, k, PIERRE)
+    else:
+        for i in range(13):
+            a = -1.2 + 2.4 * i / 12
+            d = 14.5
+            x, z = np.sin(a) * d, -np.cos(a) * d
+            h = 1.6 + 2.2 * alea(i, no, 4)
+            if autour == 'pierres':
+                loin.tube([(x, 0, z), (x + 0.2, h, z)], 1.3, 0.12, mix(sol, bord, alea(i, no)), seg=7)
+                if i % 4 == 1:
+                    loin.tube([(x * 0.7, 0, z * 0.75), (x * 0.7 + 0.1, 0.9, z * 0.75)], 0.2, 0.03, hexc('#8ae8e0'), seg=5, lueur=1)
+            elif autour == 'colonnes':
+                loin.tube([(x, 0, z), (x, 0.4, z)], 0.8, 0.8, clair, seg=8).tube([(x, 0.4, z), (x, 6, z)], 0.55, 0.55, sol, seg=8)
+                loin.sphere(x, 2.0, z + 0.55, 0.16, c=hexc('#ff7ad0'), lueur=1, seg=6, tour=4)
+            elif autour == 'algues':
+                for k in range(3):
+                    q = [(x + k * 0.5, 0, z), (x + k * 0.5 + 0.2, h * 0.5, z), (x + k * 0.5 - 0.15, h, z)]
+                    loin.tube(q, 0.16, 0.03, hexc(('#3fae8c', '#e07a9a', '#58c0a0')[k]), seg=5, os=2)
+            elif autour == 'livres':
+                loin.boite(x - 1.3, 0, z - 0.4, x + 1.3, 4.5, z, hexc('#5a3428'))
+                for y in (0.3, 1.3, 2.3, 3.3):
+                    for k in range(8):
+                        c = hexc(('#c8553d', '#4a80cc', '#e8b04a', '#5a9a6a', '#8a68b8')[(k * 3 + i + int(y)) % 5])
+                        loin.boite(x - 1.15 + k * 0.29, y, z, x - 0.92 + k * 0.29, y + 0.62 + 0.15 * alea(k, i), z + 0.12, c, fin=1)
+            elif autour == 'murs':
+                loin.boite(x - 2, 0, z - 0.3, x + 2, 7, z, mix(ciel, BLANC, 0.35 if i & 1 else 0.28), fin=1)
+                loin.boite(x - 2, 0, z, x + 2, 0.5, z + 0.12, bord, fin=1)
+    ecrit_carte(f'{dossier}/carte{no}.bin', [(DECOR, v), (DECOR, loin)] if loin.nb else [(DECOR, v)], lum, (0, 0, 0), (0, 0, 0, 0), [ciel] * 16, 65535, not dehors)

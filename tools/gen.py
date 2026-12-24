@@ -335,6 +335,7 @@ for mi, (key, m) in enumerate(C.MAPS.items()):
             kind[y][x] = g
             if c == 'd':
                 solid[min(y + 1, H - 1), x] = 1
+    m['volume'] = dict(rows=rows, kind=[list(r) for r in kind], stamps=[(x, y, c, T.h2(x, y, mi) % 3) for x, y, c in stamps], foot=set(foot), trees=set(trees), rang=mi, W=W, H=H)
     P = 16
     ln = np.zeros((3, H * P, W * P), np.uint8)
     vif = {}  # ce qui bouge : image de 1 à 3, le même dessin que ln
@@ -941,3 +942,10 @@ if '--planches' in sys.argv:
 # image d'ouverture du guide : Port-Question
 os.makedirs('dist/guide', exist_ok=True)
 png('dist/guide/port.png', C.MAPS['port']['img'][:240])
+
+if '--3ds' in sys.argv:  # ce que tools/modeles3d.py doit savoir des cartes du dehors
+    import pickle
+
+    os.makedirs('build/3d', exist_ok=True)
+    dehors = [(no, k, {'volume': m['volume'], 'mood': m['mood']}) for no, (k, m) in enumerate(C.MAPS.items()) if m['mood'] in T.OUT]
+    pickle.dump(dehors, open('build/3d/cartes.pickle', 'wb'))

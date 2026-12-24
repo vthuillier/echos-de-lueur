@@ -1,5 +1,7 @@
 # Échos de Lueur
 
+> Ce projet est la version 3DS en vraie 3D : voir [docs/3D.md](docs/3D.md).
+
 (English: [README.md](README.md))
 
 Jeu de rôle original : 161 Échos, 64 cartes, 14 villes et villages, 24 chapitres en deux actes, un tournoi, des Échos rares, 4 difficultés.

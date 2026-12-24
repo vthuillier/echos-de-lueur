@@ -106,23 +106,29 @@ def construit_gba():
 
 def construit_3ds():
     nom = f"build/n3ds{'-test' if ESSAI else ''}"
-    sortie = nom + ".3dsx" if ESSAI else "dist/echos-de-lueur.3dsx"
+    sortie = nom + ".3dsx" if ESSAI else "dist/echos-de-lueur-3d.3dsx"
     lance(PYTHON, "tools/icone.py", "build/icone.png")
     gcc = " ".join(["$DEVKITPRO/devkitARM/bin/arm-none-eabi-gcc -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft",
                     "-I$DEVKITPRO/libctru/include -D__3DS__ -std=gnu11 -O2 -g -ffunction-sections -Wno-multichar -Wno-attributes",
                     *DEFINITIONS])  # fmt: skip
     etapes = f"""set -e
         export PATH=$DEVKITPRO/tools/bin:$DEVKITPRO/devkitARM/bin:$PATH
-        picasso -o build/n3ds.shbin src/plateforme/n3ds.v.pica
-        bin2s -a 4 -H build/n3ds_shbin.h build/n3ds.shbin > build/n3ds_shbin.s
+        for s in n3ds scene3d; do
+            picasso -o build/$s.shbin src/plateforme/$s.v.pica
+            bin2s -a 4 -H build/${{s}}_shbin.h build/$s.shbin > build/${{s}}_shbin.s
+        done
+        for f in build/3d/sol*.png; do
+            t=build/romfs/$(basename $f .png).t3x
+            [ $t -nt $f ] || echo $f $t
+        done | xargs -r -P 4 -n 2 sh -c 'tex3ds -f etc1 -m box -q medium -o $1 $0'
         {gcc} -c -o {nom}-jeu.o {SRC}/main.c & jeu=$!
         {gcc} -Wall -Wextra -Ibuild -c -o {nom}-console.o src/plateforme/n3ds.c
-        {gcc} -c -o build/n3ds_shbin.o build/n3ds_shbin.s
+        {gcc} -Wall -Wextra -Ibuild -c -o {nom}-scene.o src/plateforme/scene3d.c
         wait $jeu
-        {gcc} -specs=3dsx.specs -Wl,--gc-sections -o {nom}.elf {nom}-jeu.o {nom}-console.o build/n3ds_shbin.o \\
+        {gcc} -specs=3dsx.specs -Wl,--gc-sections -o {nom}.elf {nom}-jeu.o {nom}-console.o {nom}-scene.o build/n3ds_shbin.s build/scene3d_shbin.s \\
             -L$DEVKITPRO/libctru/lib -lcitro3d -lctru -lm
-        smdhtool --create "Echos de Lueur" "Echoes of Glimmer" "Claumon" build/icone.png build/n3ds.smdh
-        3dsxtool {nom}.elf {sortie} --smdh=build/n3ds.smdh"""
+        smdhtool --create "Echos de Lueur 3D" "Echoes of Glimmer 3D" "Claumon" build/icone.png build/n3ds.smdh
+        3dsxtool {nom}.elf {sortie} --smdh=build/n3ds.smdh --romfs=build/romfs"""
     if os.environ.get("DEVKITPRO"):
         lance("sh", "-c", etapes)
     else:
@@ -137,7 +143,9 @@ if __name__ == "__main__":
     installe_outils()
     for dossier in ("build", "dist"):
         os.makedirs(dossier, exist_ok=True)
-    lance(PYTHON, "tools/gen.py", *(a for a in sys.argv if a == "--sans-controle"))
+    lance(PYTHON, "tools/gen.py", *(a for a in sys.argv if a in ("--sans-controle", "--3ds")))
+    if TROIS_DS:
+        lance(PYTHON, "tools/modeles3d.py")
     prepare_sources()
     if TROIS_DS:
         construit_3ds()

@@ -82,6 +82,9 @@ static void impact(const Camp *d, int humeur, int fort) {
 
 // L'attaquant rassemble sa lumière avant de frapper.
 static void elan(const Camp *a, int humeur) {
+#ifdef __3DS__
+    scene.camps[a->tuile].elan = 24;
+#endif
     lance_motif(ANNEAUX, milieu_x(a), milieu_y(a), attenue(ECLATS[humeur].couleur, 10), 18);
 }
 

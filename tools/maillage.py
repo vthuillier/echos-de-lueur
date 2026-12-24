@@ -64,8 +64,8 @@ class Volume:
         # deux anneaux de pôle confondus : sans conséquence
         return s.pose(P * (rx, ry, rz) @ R.T + (x, y, z), F, c, N @ R.T, **o)
 
-    def tube(s, pts, r0, r1, c, seg=8, **o):
-        """Un tube arrondi aux deux bouts, qui suit des points et change d'épaisseur."""
+    def tube(s, pts, r0, r1, c, seg=8, bouts=(0.0, 0.5, 0.87), **o):
+        """Un tube arrondi aux deux bouts, qui suit des points et change d'épaisseur. bouts : (0,) pour des bouts plats."""
         pts = np.asarray(pts, float)
         n = len(pts) - 1
         axes, rayons = [], []
@@ -73,18 +73,19 @@ class Volume:
         d0 /= np.linalg.norm(d0) + 1e-9
         d1 = pts[-1] - pts[-2]
         d1 /= np.linalg.norm(d1) + 1e-9
-        for a in (0.0, 0.5, 0.87):
-            axes.append(pts[0] - d0 * r0 * np.sqrt(1 - a * a)), rayons.append(max(1e-3, r0 * a))
+        rond = len(bouts) > 1
+        for a in bouts:
+            axes.append(pts[0] - d0 * r0 * np.sqrt(1 - a * a) * rond), rayons.append(max(1e-3, r0 * a))
         for i in range(n + 1):
             axes.append(pts[i]), rayons.append(r0 + (r1 - r0) * i / n)
-        for a in (0.87, 0.5, 0.0):
-            axes.append(pts[-1] + d1 * r1 * np.sqrt(1 - a * a)), rayons.append(max(1e-3, r1 * a))
+        for a in bouts[::-1]:
+            axes.append(pts[-1] + d1 * r1 * np.sqrt(1 - a * a) * rond), rayons.append(max(1e-3, r1 * a))
         axes = np.array(axes)
         P = []
         u = None
         for i, (q, r) in enumerate(zip(axes, rayons)):
             d = axes[min(i + 1, len(axes) - 1)] - axes[max(i - 1, 0)]
-            d = d / (np.linalg.norm(d) + 1e-9)
+            d = d0 if i < len(bouts) else d1 if i >= len(axes) - len(bouts) else d / (np.linalg.norm(d) + 1e-9)
             if u is None:
                 u = np.cross(d, (0, 0, 1.0) if abs(d[2]) < 0.9 else (1.0, 0, 0))
             u = u - d * np.dot(u, d)

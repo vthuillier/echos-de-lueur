@@ -7,6 +7,7 @@
 // l'écran ; zéro, dessus ; négatif, devant. Le haut d'une couche peut être plus loin que son bas : le sol s'éloigne
 // comme un plancher.
 #include "hal.h"
+#include "scene3d.h"
 #include <3ds.h>
 #include <citro3d.h>
 #include <stdio.h>
@@ -61,7 +62,10 @@ static void range_tuiles(u32 *ou, u32 *change, u32 t, const u32 *s, u32 mots) {
     }
 }
 
-void charge_decor(const u32 *s, u32 n) { range_tuiles(tuiles_decor, decor_change, 0, s, n); }
+void charge_decor(const u32 *s, u32 n) {
+    range_tuiles(tuiles_decor, decor_change, 0, s, n);
+    scene.combat_pret = 0; // le décor de combat, s'il y en avait un, vient de partir
+}
 
 void charge_decor_en(u32 t, const u32 *s, u32 n) { range_tuiles(tuiles_decor, decor_change, t, s, n); }
 
@@ -251,12 +255,26 @@ static void ajoute_plan(int p, const Relief *r) {
               u / 256, v / 256, 1, 160 / 256.f);
 }
 
+static bool en_volume; // le monde ou le combat est montré en volume : on ne garde du dessin que ce qui flotte devant
+
+// Ce qui reste plat devant une scène en volume : l'interface, le temps qu'il fait, les étincelles, les ondes.
+static bool reste_plat(int n) {
+    if (scene.genre == SCENE_COMBAT) return !scene3d_combattant(n);
+    return n < 8 || (n >= 28 && n < 64);
+}
+
 static void ajoute_sprites(int priorite, const Relief *r) {
     for (int n = NB_SPRITES - 1; n >= 0; n--) {
         const Sprite *s = &sprites[n];
-        if (!s->actif || s->priorite != priorite) continue;
+        if (!s->actif || s->priorite != priorite || (en_volume && !reste_plat(n))) continue;
         float w = LARGEUR[s->taille], h = HAUTEUR[s->taille];
-        if (s->x <= -w - 8 || s->x >= 248 || s->y <= -h || s->y >= 160) continue;
+        float sx = s->x, sy = s->y;
+        if (en_volume && scene.genre == SCENE_MONDE && n >= 44) { // une étincelle du monde : elle reste où elle est née
+            sx += 4, sy += 4;
+            scene3d_accroche(&sx, &sy);
+            sx -= 4, sy -= 4;
+        }
+        if (sx <= -w - 24 || sx >= 264 || sy <= -h || sy >= 160) continue;
         int genre = OPAQUE;
         u32 couleur = ~0u;
         if (s->actif == 2) { // une lueur ou une ombre
@@ -280,14 +298,32 @@ static void ajoute_sprites(int priorite, const Relief *r) {
         // un demi-pixel de plus tout autour, transparent : les bords sont lissés aussi
         U -= 1, V -= 1;
         if (s->miroir) U += uw, uw = -uw;
-        rectangle(&tex_atlas[n / (CASES * CASES)], genre, couleur, s->x - .5f, s->y - .5f, w + 1, h + 1, haut,
+        rectangle(&tex_atlas[n / (CASES * CASES)], genre, couleur, sx - .5f, sy - .5f, w + 1, h + 1, haut,
                   bas, U / COTE_ATLAS, V / COTE_ATLAS, uw / COTE_ATLAS, vh / COTE_ATLAS);
+    }
+}
+
+static void ajoute_interface(const Relief *r) {
+    rectangle(&tex_ui, OPAQUE, ~0u, 0, 0, 240, 160, 0, 0, 0, 0, 480 / 512.f, 320 / 512.f);
+    ajoute_sprites(0, r);
+    if (fondu) { // plus large que l'image d'origine : en volume, la scène va jusqu'aux bords
+        u32 a = abs(fondu) * 255 / 16;
+        rectangle(0, UNI, fondu > 0 ? a << 24 : a << 24 | a << 16 | a << 8 | a, -80, -40, 400, 240, 0, 0, 0, 0, 0,
+                  0);
     }
 }
 
 static void compose(float curseur) {
     const Relief *r = &RELIEFS[relief];
     nb_sommets = nb_lots = 0;
+    if (en_volume) {
+        ajoute_sprites(3, r);
+        ajoute_sprites(2, r);
+        if (scene.genre == SCENE_COMBAT && scene.motif) ajoute_plan(2, r);
+        ajoute_sprites(1, r);
+        ajoute_interface(r);
+        return;
+    }
     ajoute_sprites(3, r);
     ajoute_plan(0, r);
     ajoute_plan(1, r);
@@ -299,13 +335,7 @@ static void compose(float curseur) {
         rectangle(0, UNI, 0xFF000000, 0, 0, b, 160, 0, 0, 0, 0, 0, 0);
         rectangle(0, UNI, 0xFF000000, 240 - b, 0, b, 160, 0, 0, 0, 0, 0, 0);
     }
-    rectangle(&tex_ui, OPAQUE, ~0u, 0, 0, 240, 160, 0, 0, 0, 0, 480 / 512.f, 320 / 512.f);
-    ajoute_sprites(0, r);
-    if (fondu) {
-        u32 a = abs(fondu) * 255 / 16;
-        rectangle(0, UNI, fondu > 0 ? a << 24 : a << 24 | a << 16 | a << 8 | a, 0, 0, 240, 160, 0, 0, 0, 0, 0,
-                  0);
-    }
+    ajoute_interface(r);
 }
 
 // ---- la puce graphique
@@ -317,13 +347,25 @@ static C3D_RenderTarget *oeil[2];
 static shaderProgram_s programme;
 static int u_projection, u_cadre;
 static C3D_Mtx projection;
+static C3D_AttrInfo attributs;
+static C3D_BufInfo tampon;
 static bool taille_reelle;
 
 static void dessine_oeil(C3D_RenderTarget *cible, float ecart) {
     float grand = taille_reelle ? 1 : 1.5f, ox = 200 - 120 * grand, oy = 120 - 80 * grand;
-    C3D_RenderTargetClear(cible, C3D_CLEAR_COLOR, 0x000000FF, 0);
+    C3D_RenderTargetClear(cible, C3D_CLEAR_ALL, en_volume ? scene3d_fond() : 0x000000FF, 0);
     C3D_FrameDrawOn(cible);
-    C3D_SetScissor(GPU_SCISSOR_NORMAL, oy, ox, 240 - oy, 400 - ox); // l'écran est monté couché
+    if (en_volume) {
+        C3D_SetScissor(GPU_SCISSOR_DISABLE, 0, 0, 0, 0);
+        scene3d_dessine(ecart);
+        grand = 1.5f, ox = 20, oy = 0;
+    } else
+        C3D_SetScissor(GPU_SCISSOR_NORMAL, oy, ox, 240 - oy, 400 - ox); // l'écran est monté couché
+    C3D_BindProgram(&programme);
+    C3D_SetAttrInfo(&attributs);
+    C3D_SetBufInfo(&tampon);
+    C3D_DepthTest(false, GPU_ALWAYS, GPU_WRITE_COLOR);
+    C3D_CullFace(GPU_CULL_NONE);
     C3D_FVUnifMtx4x4(GPU_VERTEX_SHADER, u_projection, &projection);
     C3D_FVUnifSet(GPU_VERTEX_SHADER, u_cadre, ox, oy, grand, ecart);
     for (int i = 0; i < nb_lots; i++) {
@@ -410,7 +452,8 @@ static bool lance_le_son(void) {
 }
 
 // ---- la sauvegarde : un fichier .sav, le même que celui d'un émulateur Game Boy Advance
-#define DOSSIER "sdmc:/3ds/echos-de-lueur"
+#define DOSSIER "sdmc:/3ds/echos-de-lueur-3d"
+#define AVANT "sdmc:/3ds/echos-de-lueur/echos-de-lueur.sav" // la partie de la version en couches : lue, jamais écrite
 #define FICHIER DOSSIER "/echos-de-lueur.sav"
 #define TAILLE_SAV 32768
 
@@ -438,6 +481,7 @@ void lit_sauvegarde(void *p, u32 n) {
     memset(p, 0, n);
     FILE *f = fopen(FICHIER, "rb");
     if (!f) f = fopen(FICHIER ".neuf", "rb");
+    if (!f) f = fopen(AVANT, "rb");
     if (!f) return;
     if (fread(p, 1, n, f) < n && ferror(f)) memset(p, 0, n);
     fclose(f);
@@ -451,7 +495,7 @@ void console_init(void) {
     consoleInit(GFX_BOTTOM, 0);
     C3D_Init(C3D_DEFAULT_CMDBUF_SIZE);
     for (int i = 0; i < 2; i++) {
-        oeil[i] = C3D_RenderTargetCreate(240, 400, GPU_RB_RGBA8, -1);
+        oeil[i] = C3D_RenderTargetCreate(240, 400, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
         C3D_RenderTargetSetOutput(oeil[i], GFX_TOP, i ? GFX_RIGHT : GFX_LEFT, VERS_ECRAN);
     }
     DVLB_s *code = DVLB_ParseFile((u32 *)n3ds_shbin, n3ds_shbin_size);
@@ -462,24 +506,21 @@ void console_init(void) {
     u_cadre = shaderInstanceGetUniformLocation(programme.vertexShader, "cadre");
     Mtx_OrthoTilt(&projection, 0, 400, 240, 0, 1, -1, true);
     sommets = linearAlloc(MAX_SOMMETS * sizeof(Sommet));
-    C3D_AttrInfo *a = C3D_GetAttrInfo();
-    AttrInfo_Init(a);
-    AttrInfo_AddLoader(a, 0, GPU_FLOAT, 3);
-    AttrInfo_AddLoader(a, 1, GPU_FLOAT, 2);
-    C3D_BufInfo *b = C3D_GetBufInfo();
-    BufInfo_Init(b);
-    BufInfo_Add(b, sommets, sizeof(Sommet), 2, 0x10);
-    C3D_DepthTest(false, GPU_ALWAYS, GPU_WRITE_COLOR);
-    C3D_CullFace(GPU_CULL_NONE);
+    AttrInfo_Init(&attributs);
+    AttrInfo_AddLoader(&attributs, 0, GPU_FLOAT, 3);
+    AttrInfo_AddLoader(&attributs, 1, GPU_FLOAT, 2);
+    BufInfo_Init(&tampon);
+    BufInfo_Add(&tampon, sommets, sizeof(Sommet), 2, 0x10);
     for (int i = 0; i < 3; i++) prepare_texture(&tex_plan[i], COTE_PLAN, GPU_REPEAT);
     prepare_texture(&tex_ui, COTE_PLAN, GPU_CLAMP_TO_EDGE);
     for (int i = 0; i < 2; i++) prepare_texture(&tex_atlas[i], COTE_ATLAS, GPU_CLAMP_TO_EDGE);
-    printf("\x1b[4;1H             \x1b[33;1mECHOS DE LUEUR\x1b[0m"
+    printf("\x1b[4;1H             \x1b[33;1mECHOS DE LUEUR 3D\x1b[0m"
            "\x1b[5;1H            Echoes of Glimmer"
            "\x1b[8;1H  A B START   comme sur GBA / as on GBA"
            "\x1b[10;1H  X           grande ou petite image"
            "\x1b[11;1H              large or small picture"
            "\x1b[13;1H  HOME        quitter / quit");
+    if (!scene3d_init()) printf("\x1b[17;1H\x1b[31m  Modeles 3D absents / no 3D models\x1b[0m");
     if (!lance_le_son())
         printf("\x1b[19;1H\x1b[31m  Pas de son : il manque dspfirm.cdc.\x1b[0m\n"
                "  Luma3DS : L + Bas + SELECT, puis\n"
@@ -490,6 +531,11 @@ void console_init(void) {
 #ifdef TEST // sur l'écran du bas : où en est le robot, et le temps de calcul d'une image (16,7 ms au plus)
 extern volatile u32 bilan[256];
 
+#ifdef POSE
+#define PAUSE POSE
+#else
+#define PAUSE 300
+#endif
 static void mesure(u64 debut, u64 fin) {
     static u64 avant;
     static u32 pire_jeu, pire_dessin, somme_jeu, somme_dessin, lentes, n;
@@ -498,12 +544,13 @@ static void mesure(u64 debut, u64 fin) {
     if (jeu > pire_jeu) pire_jeu = jeu;
     if (dessin > pire_dessin) pire_dessin = dessin;
     somme_jeu += jeu, somme_dessin += dessin, lentes += jeu + dessin > 1670;
-    if (++n == 300) {
+    if (++n == PAUSE) {
         printf("\x1b[22;1H jeu %lu pire %lu, dessin %lu pire %lu  "
-               "\x1b[23;1H lentes %lu/300  images %lu  puce %.2f ms  "
+               "\x1b[23;1H lentes %lu  images %lu  puce %.2f ms  "
+               "\x1b[21;1H triangles %lu   "
                "\x1b[24;1H but %lu carte %lu combats %lu essais %lu  ",
                somme_jeu / n, pire_jeu, somme_dessin / n, pire_dessin, lentes, numero_image,
-               C3D_GetDrawingTime(), bilan[2], bilan[4], bilan[8], bilan[13]);
+               C3D_GetDrawingTime(), scene3d_triangles, bilan[2], bilan[4], bilan[8], bilan[13]);
         pire_jeu = pire_dessin = somme_jeu = somme_dessin = lentes = n = 0;
     }
     avant = svcGetSystemTick();
@@ -539,6 +586,7 @@ void console_image(void) {
     prepare_couleurs();
     for (int i = 0; i < 3; i++) prepare_plan(i);
     prepare_ui();
+    en_volume = scene3d_prepare();
     compose(curseur);
     GSPGPU_FlushDataCache(sommets, nb_sommets * sizeof(Sommet));
     dessine_oeil(oeil[0], gauche);

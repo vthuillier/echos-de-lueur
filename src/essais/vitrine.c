@@ -1,6 +1,9 @@
 // Fait défiler les écrans pour en prendre des images. Compilé avec -DVITRINE.
 
 #ifdef VITRINE
+#ifndef POSE
+#define POSE 120 // images passées sur chaque vue
+#endif
 static volatile int bilan_film;
 
 static void vitrine(void) { // montre chaque menu ; les touches viennent du script
@@ -36,7 +39,31 @@ static void vitrine(void) { // montre chaque menu ; les touches viennent du scri
             partie.temps = LV[i][3];
             charge_carte(LV[i][0], LV[i][1], LV[i][2], 0);
             LANTERNE.px += 20;
-            for (int k = 0; k < 120; k++) image_monde();
+            for (int k = 0; k < POSE; k++) image_monde();
+        }
+#endif
+#if VITRINE == 11 // des combats, brefs : -DLIEUX_VUS='{carte,heure,adverse,allié},...'
+    static const u16 LC[][4] = {LIEUX_VUS};
+    fondu = 0;
+    en_combat = 1;
+    for (;;)
+        for (int i = 0; i < (int)(sizeof LC / 8); i++) {
+            partie.temps = LC[i][1];
+            charge_carte(LC[i][0], 5, 5, 0);
+            efface_ecran();
+            charge_combat();
+            Echo a = nouvel_echo(LC[i][2], 50), b = nouvel_echo(LC[i][3], 50);
+            a.iris = i & 1;
+            entre_en_scene(&adverse, &a, 0);
+            entre_en_scene(&allie, &b, 1);
+            adverse.x = 152;
+            allie.x = 28;
+            affiche_etats();
+            cadre(0, 112, 240, 48);
+            images_combat(POSE / 2);
+            elan(&allie, i % 7);
+            impact(&adverse, i % 7, i & 1);
+            images_combat(POSE - POSE / 2);
         }
 #endif
 #if VITRINE == 10 // les veillées, puis ce qu'on trouve en route

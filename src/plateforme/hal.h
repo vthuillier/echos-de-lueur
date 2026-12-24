@@ -57,6 +57,32 @@ extern s8
 extern Sprite sprites[NB_SPRITES];
 extern u16 touches;
 #ifdef __3DS__
+// Ce que la 3DS montre en volume. Le jeu remplit cette fiche avant chaque image (monde/vue3d.c).
+enum { SCENE_PLATE, SCENE_MONDE, SCENE_COMBAT };
+
+typedef struct {
+    s16 px, py, echo; // en pixels de la carte ; echo : -1 pour une personne ou un objet
+    u8 numero, dir, anim, apparence, genre; // genre 0 personne, 1 objet, 2 lanterne
+} Acteur;
+
+typedef struct {
+    s16 echo; // -1 : né d'un mot, il garde son dessin
+    u8 elan;  // images qui restent à son bond
+    const u16 *couleurs, *teintes; // d'origine, et les siennes s'il est irisé
+} Combattant;
+
+typedef struct {
+    u8 genre, carte, ambiance, nb_acteurs, bulle; // bulle : numéro d'acteur + 1
+    u8 combat_pret, motif;                        // décor de combat en place ; une onde de lumière passe
+    u8 teinte[3];                                 // 32 : pleine lumière
+    s16 vue_x, vue_y;
+    u32 image;
+    Acteur acteurs[18];
+    Combattant camps[2];
+} Scene;
+
+extern Scene scene;
+
 enum { RELIEF_TABLEAU, RELIEF_MONDE, RELIEF_COMBAT, RELIEF_MENU };
 
 extern u8 relief; // ce qu'on regarde : la 3DS en déduit la profondeur de chaque plan

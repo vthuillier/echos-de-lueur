@@ -109,4 +109,7 @@ static void charge_decor_de_combat(void) {
     memset(ecart_y, 0, sizeof ecart_y);
     lumiere = 16;
     menu_ouvert = 0;
+#ifdef __3DS__
+    scene.combat_pret = 1;
+#endif
 }

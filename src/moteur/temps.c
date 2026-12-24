@@ -5,6 +5,9 @@ static u16 touches_robot(void);
 static int choix_force(const char *const *o, int n);
 #endif
 static void avance_etincelles(void);
+#ifdef __3DS__
+static void decrit_la_scene(void);
+#endif
 static void (*scene_vivante)(void); // ce qui bouge à chaque image, même pendant un dialogue (cinéma)
 static u8 film, film_passe;         // une cinématique est en cours ; le joueur a pressé START pour la passer
 static u8 menu_ouvert; // le fond des menus occupe les plans : à remplacer avant de montrer autre chose
@@ -35,6 +38,7 @@ static void image_suivante(void) {
              : en_combat     ? RELIEF_COMBAT
              : monde_visible ? RELIEF_MONDE
                              : RELIEF_TABLEAU;
+    decrit_la_scene();
 #endif
     console_image();
     image++;
