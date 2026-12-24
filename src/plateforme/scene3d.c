@@ -701,7 +701,9 @@ static void tourne_les_acteurs(void) { // on se retourne en quelques images
     vu = scene.image;
     carte = scene.carte;
     for (int i = 0; i < scene.nb_acteurs; i++) {
-        float *a = &angles[scene.acteurs[i].numero % 18], d = CAP[scene.acteurs[i].dir & 3] - *a;
+        float *a = &angles[scene.acteurs[i].numero % 18], d = CAP[scene.acteurs[i].dir & 3];
+        if (!scene.acteurs[i].numero && (scene.cap_x || scene.cap_y)) d = atan2f(scene.cap_x, scene.cap_y);
+        d -= *a;
         while (d > M_PI) d -= 2 * M_PI;
         while (d < -M_PI) d += 2 * M_PI;
         *a += neuf ? d : d * .35f;

@@ -49,6 +49,7 @@
 #include "monde/vue3d.c"
 #endif
 #include "monde/deplacements.c"
+#include "monde/marche_libre.c"
 #include "monde/rencontres.c"
 
 // Cinéma : les tableaux animés, la caméra, et toutes les cinématiques

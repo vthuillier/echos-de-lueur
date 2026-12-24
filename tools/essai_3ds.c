@@ -107,13 +107,15 @@ static void audio1(int16_t g, int16_t d) {
 
 static void rien(void) {}
 
-static int doigt_x = -1, doigt_y;
+static int doigt_x = -1, doigt_y, stick_x, stick_y;
 
 static int16_t touche(unsigned j, unsigned type, unsigned i, unsigned id) {
     if (type == RETRO_DEVICE_POINTER && !j && !i && doigt_x >= 0) // l'écran du bas : 320x240 sous celui du haut, 400x240
         return id == RETRO_DEVICE_ID_POINTER_X   ? (40 + doigt_x - 200) * 0x7FFF / 200
                : id == RETRO_DEVICE_ID_POINTER_Y ? (240 + doigt_y - 240) * 0x7FFF / 240
                : id == RETRO_DEVICE_ID_POINTER_PRESSED;
+    if (type == RETRO_DEVICE_ANALOG && !j && i == RETRO_DEVICE_INDEX_ANALOG_LEFT)
+        return (id == RETRO_DEVICE_ID_ANALOG_X ? stick_x : stick_y) * 0x7FFF / 100;
     if (j || type != RETRO_DEVICE_JOYPAD || i) return 0;
     return id == RETRO_DEVICE_ID_JOYPAD_MASK ? masque : id < 16 ? masque >> id & 1 : 0;
 }
@@ -161,6 +163,9 @@ int main(int c, char **v) {
             const char *d = strchr(t, '@'), *suite = strchr(t, ',');
             doigt_x = -1;
             if (d && (!suite || d < suite)) sscanf(d, "@%d/%d", &doigt_x, &doigt_y);
+            d = strchr(t, '^'); // ^x/y : le stick, de -100 à 100, y vers le bas
+            stick_x = stick_y = 0;
+            if (d && (!suite || d < suite)) sscanf(d, "^%d/%d", &stick_x, &stick_y);
             t = strchr(t, ',') ? strchr(t, ',') + 1 : "";
         }
         capture = *k && (unsigned)atoi(k) <= image;

@@ -99,6 +99,7 @@ static void franchit(void) {
 static void active_personnage(int i) {
     const Personnage *n = &carte->personnages[i - 2];
     personnage_actif = i;
+    recentre();
     Entite *e = &entites[i];
     perdu = 0;
     HEROS.anim = 0;
@@ -157,6 +158,7 @@ static int reperage(void) {
         for (int k = 1, x = e->x + DX[n->dir], y = e->y + DY[n->dir]; k <= n->vue;
              k++, x += DX[n->dir], y += DY[n->dir]) {
             if (x == HEROS.x && y == HEROS.y) {
+                recentre();
                 HEROS.anim = 0;
                 e->dir = n->dir;
                 bulle(e);

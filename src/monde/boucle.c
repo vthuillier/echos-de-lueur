@@ -2,6 +2,7 @@
 
 // Bouton A : parler ou lire ce qu'il y a devant.
 static void interagit(void) {
+    vise();
     int x = HEROS.x + DX[HEROS.dir], y = HEROS.y + DY[HEROS.dir], i = entite_en(x, y);
     if (!i && type_de_case(x, y) & 1) i = entite_en(x + DX[HEROS.dir], y + DY[HEROS.dir]);
     if (i) {
@@ -32,6 +33,19 @@ static void vie_du_monde(void) {
         e->dir = hasard(3) ? n->dir : hasard(4);
 }
 
+// Tout ce qu'une nouvelle case peut déclencher.
+static void arrive_sur_case(int c) {
+    if (++partie.pas % 10 == 0) avance_annonce(2, 0);
+    suit_promesses();
+    if (c & 4) {
+        recentre();
+        franchit();
+        return;
+    }
+    if (reperage() || propose_veillee()) return;
+    rencontre();
+}
+
 // Boucle sans fin de l'exploration.
 static void boucle_monde(void) {
     for (;;) {
@@ -54,6 +68,12 @@ static void boucle_monde(void) {
             image_monde();
             continue;
         }
+#ifdef __3DS__
+        if (stick_pousse()) {
+            if (marche_au_stick()) arrive_sur_case(type_de_case(HEROS.x, HEROS.y));
+            continue;
+        }
+#endif
         int d = touches & T_BAS      ? 0
                 : touches & T_HAUT   ? 1
                 : touches & T_GAUCHE ? 2
@@ -65,6 +85,7 @@ static void boucle_monde(void) {
             image_monde();
             continue;
         }
+        recentre();
         if (HEROS.dir != d && !HEROS.anim) {
             HEROS.dir = d;
             for (int i = 0; i < 4; i++) image_monde();
@@ -79,13 +100,6 @@ static void boucle_monde(void) {
             continue;
         }
         fait_un_pas(&HEROS, d, !(touches & T_B) == !(partie.options & OPT_RUN) ? 1 : 2);
-        if (++partie.pas % 10 == 0) avance_annonce(2, 0);
-        suit_promesses();
-        if (c & 4) {
-            franchit();
-            continue;
-        }
-        if (reperage() || propose_veillee()) continue;
-        rencontre();
+        arrive_sur_case(c);
     }
 }

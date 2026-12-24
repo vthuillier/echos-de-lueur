@@ -28,4 +28,12 @@ static void decrit_la_scene(void) {
                 (Acteur){e->px,   e->py,        e->echo, i, e->dir, e->anim, e->apparence,
                          i == 1 ? 2 : e->apparence >= LK_ITEM};
     }
+    // les fractions de pixel de la marche au stick, pour une image sans à-coups
+    if (HEROS.actif && libre_x >> 8 == HEROS.px && libre_y >> 8 == HEROS.py) {
+        float fx = (libre_x & 255) / 256.f, fy = (libre_y & 255) / 256.f;
+        scene.acteurs[0].px += fx;
+        scene.acteurs[0].py += fy;
+        if (vue_x == HEROS.px + 8 - 120) scene.vue_x += fx;
+        if (vue_y == HEROS.py + 8 - 80) scene.vue_y += fy;
+    }
 }

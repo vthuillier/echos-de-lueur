@@ -13,6 +13,9 @@ static const s8 DX[4] = {0, 0, -1, 1}, DY[4] = {1, -1, 0, 0};
 static s16 camera_x, camera_y;
 static u8 personnage_actif;
 static u8 en_marche, monde_a_recharger;
+#ifdef __3DS__
+static s32 libre_x, libre_y; // position du héros en 256es de pixel, quand il marche au stick
+#endif
 #define HEROS entites[0]
 #define LANTERNE entites[1]
 

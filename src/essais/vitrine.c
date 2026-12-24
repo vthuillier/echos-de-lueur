@@ -42,8 +42,11 @@ static void vitrine(void) { // montre chaque menu ; les touches viennent du scri
             for (int k = 0; k < POSE; k++) image_monde();
         }
 #endif
-#if VITRINE == 13 // la promenade, avec de vraies touches ; -DCOMBAT=espèce commence par un combat
-    charge_carte(MAP_BRUMEVAL, 14, 11, 0);
+#if VITRINE == 13 // la promenade, avec de vraies touches ; -DCOMBAT=espèce commence par un combat, -DDEPART=carte,x,y,direction
+#ifndef DEPART
+#define DEPART MAP_BRUMEVAL, 14, 11, 0
+#endif
+    charge_carte(DEPART);
 #ifdef COMBAT
     Echo sauvage = nouvel_echo(COMBAT, 20);
     combat(0, &sauvage);

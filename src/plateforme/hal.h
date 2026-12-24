@@ -55,13 +55,15 @@ extern u8 lumiere; // 0 : plan 2 normal. 1 à 16 : ses couleurs s'ajoutent à ce
 extern s8
     voile; // sprites transparents. 1 à 16 : leurs couleurs s'ajoutent au décor. -1 à -16 : ils l'assombrissent
 extern Sprite sprites[NB_SPRITES];
+extern s16 stick_x, stick_y; // le stick, de -100 à 100, y vers le bas ; ailleurs que sur 3DS, il n'existe pas
 extern u16 touches;
 #ifdef __3DS__
 // Ce que la 3DS montre en volume. Le jeu remplit cette fiche avant chaque image (monde/vue3d.c).
 enum { SCENE_PLATE, SCENE_MONDE, SCENE_COMBAT };
 
 typedef struct {
-    s16 px, py, echo; // en pixels de la carte ; echo : -1 pour une personne ou un objet
+    float px, py;
+    s16 echo; // position en pixels de la carte ; echo : -1 pour une personne ou un objet
     u8 numero, dir, anim, apparence, genre; // genre 0 personne, 1 objet, 2 lanterne
 } Acteur;
 
@@ -81,7 +83,8 @@ typedef struct {
     u8 genre, carte, ambiance, nb_acteurs, bulle; // bulle : numéro d'acteur + 1
     u8 combat_pret, motif;                        // décor de combat en place ; une onde de lumière passe
     u8 teinte[3];                                 // 32 : pleine lumière
-    s16 vue_x, vue_y;
+    float vue_x, vue_y;
+    s16 cap_x, cap_y; // où le héros se tourne quand il marche au stick ; 0, 0 : selon sa direction
     u32 image;
     Acteur acteurs[18];
     Combattant camps[2];

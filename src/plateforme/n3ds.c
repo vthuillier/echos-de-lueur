@@ -29,6 +29,7 @@ u8 lumiere;
 s8 voile;
 Sprite sprites[NB_SPRITES];
 u16 touches;
+s16 stick_x, stick_y;
 u8 relief;
 
 // ---- le relief
@@ -637,6 +638,24 @@ static void quitte(void) {
     exit(0);
 }
 
+// Le stick sert tel quel à marcher ; dans les menus, il devient une seule direction franche, la plus poussée.
+static void lit_le_stick(void) {
+    static bool tenu, debout;
+    circlePosition s;
+    hidCircleRead(&s);
+    stick_x = s.dx * 100 / 145; // la butée est vers 150
+    stick_y = -s.dy * 100 / 145;
+    int ax = abs(stick_x), ay = abs(stick_y), fort = ax > ay ? ax : ay;
+    bool avant = tenu;
+    tenu = fort > (tenu ? 35 : 50); // pour lâcher, il faut revenir plus près du centre : pas de sursaut
+    if (!tenu) return;
+    if (!avant)
+        debout = ay > ax;
+    else if (debout ? ax * 2 > ay * 3 : ay * 2 > ax * 3)
+        debout = !debout;
+    touches |= debout ? stick_y < 0 ? T_HAUT : T_BAS : stick_x < 0 ? T_GAUCHE : T_DROITE;
+}
+
 void console_image(void) {
     if (!aptMainLoop()) quitte();
 #ifdef SAUTE // pour les essais longs : le jeu avance, mais on ne montre qu'une image sur SAUTE
@@ -680,10 +699,7 @@ void console_image(void) {
     doigt_x = k & KEY_TOUCH ? doigt.px : -1;
     doigt_y = k & KEY_TOUCH ? doigt.py : -1;
     touches = k & 0x3FF; // les dix boutons de la Game Boy Advance portent les mêmes numéros
-    if (k & KEY_CPAD_RIGHT) touches |= T_DROITE;
-    if (k & KEY_CPAD_LEFT) touches |= T_GAUCHE;
-    if (k & KEY_CPAD_UP) touches |= T_HAUT;
-    if (k & KEY_CPAD_DOWN) touches |= T_BAS;
+    lit_le_stick();
 }
 
 void jeu(void);
