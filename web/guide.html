@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Guide des Échos de Lueur</title>
+<meta name="claude:search" content="Guide illustré du jeu de rôle en pixels Échos de Lueur, en français. On y découvre tous les personnages, l'histoire en seize chapitres, la roue des humeurs, les équivalences pour qui a joué à Pokémon, et une encyclopédie des 161 Échos à filtrer et chercher. Décor de port en pixels, rouge corail et bleu de mer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light;--sea:#2f63b0;--deep:#1d2a5c;--red:#d8483a;--cream:#fff3dc;--ink:#221838;--sun:#ffd35a;--g:#1f8a4c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--cream);color:var(--ink);font:17px/1.5 "Baloo 2",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0;font-weight:800}h2{font-size:clamp(30px,5vw,44px);margin-bottom:10px}h3{font-size:20px}p{margin:4px 0;max-width:68ch}
+section{padding:clamp(36px,6vw,68px) max(16px,calc(50vw - 600px))}ul,ol{list-style:none;margin:20px 0 0;padding:0}
+a{color:inherit}button,input{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+header{min-height:min(74vh,600px);background:var(--sea) url(port.png) center 32%/max(1160px,100%) auto;image-rendering:pixelated;display:flex;align-items:end;padding:20px max(16px,calc(50vw - 600px))}
+header div{background:var(--cream);border:4px solid var(--red);outline:4px solid var(--ink);border-radius:6px;padding:18px 24px;max-width:600px}
+h1{font-size:clamp(34px,6vw,52px)}.go{display:inline-block;margin-top:10px;padding:10px 20px;background:var(--red);color:#fff;border-radius:99px;font-weight:700;text-decoration:none}
+.red{background:var(--red);color:#fff}.sea{background:var(--deep);color:#fff}
+#eq{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,500px),1fr));gap:0 40px}
+#eq li{display:grid;grid-template-columns:8.5em 8.5em 1fr;gap:12px;padding:10px 0;border-top:2px solid #ffffff55;align-items:baseline}#eq s{text-decoration:none;opacity:.9}#eq strong{font-size:20px;color:var(--sun)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:36px;align-items:center}
+#wheel{width:100%;max-width:460px;display:block;margin:auto}#wheel g{cursor:pointer}#wheel text{font:700 17px "Baloo 2",sans-serif;text-anchor:middle;fill:var(--ink);pointer-events:none}
+.plus{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 36px}
+#first{counter-reset:n}#first li{counter-increment:n;padding:8px 0 8px 48px;position:relative}#first li::before{content:counter(n);position:absolute;left:0;top:6px;width:34px;height:34px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:800}
+#gens{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));gap:26px 30px}#gens li{display:grid;grid-template-columns:128px 1fr;gap:16px;position:relative;align-items:start}#gens b{color:var(--sun);font-weight:700}#gens p{font-size:16px;line-height:1.4}
+.pic{width:128px;height:128px;background:#3f7fd0 url(gens.png) calc(var(--i)*-128px) 0/1792px 128px;image-rendering:pixelated;border-radius:8px}
+.walk{position:absolute;left:92px;top:88px;width:32px;height:48px;background:url(marche.png) calc(var(--i)*-32px) 0/544px 96px;image-rendering:pixelated;animation:w .7s steps(1) infinite}@keyframes w{50%{background-position-y:-48px}}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:20px 56px}.acts ol{counter-reset:c}.acts ol+h3{margin-top:30px}.acts li{padding:10px 0 10px 18px;border-left:4px solid var(--red)}.acts .b{border-color:var(--sea)}.acts h3.t{font-size:26px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.bar button{min-height:44px;padding:4px 14px;border:2px solid var(--ink);border-radius:99px;background:var(--c,#fff);cursor:pointer}.bar button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--ink);font-weight:700}
+#q{min-height:44px;font-size:16px;padding:4px 16px;border:2px solid var(--ink);border-radius:99px;background:#fff;flex:1 1 180px}
+#dex{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}#dex button{width:100%;border:0;border-radius:10px;background:color-mix(in srgb,var(--c) 34%,#fff);padding:6px 2px 8px;cursor:pointer;font-size:14px;line-height:1.15;overflow-wrap:anywhere}#dex button[aria-pressed=true]{outline:4px solid var(--red)}
+.sp{display:block;width:64px;height:64px;margin:0 auto 4px;background:var(--at,url(echos.png)) calc(var(--x)*-64px) calc(var(--y)*-64px)/1152px auto;image-rendering:pixelated}
+#card{position:sticky;top:0;z-index:2;background:var(--ink);color:#fff;border-radius:0 0 14px 14px;padding:14px 18px;margin-top:16px;display:grid;grid-template-columns:128px 1fr;gap:18px;align-items:center}
+#card .sp{width:128px;height:128px;margin:0;border-radius:8px;background-color:var(--c);background-position:calc(var(--x)*-128px) calc(var(--y)*-128px);background-size:2304px auto}#card p{font-size:16px;line-height:1.35}
+.st{display:flex;flex-wrap:wrap;gap:2px 18px;font-weight:700;color:var(--sun)}
+#dif li{display:grid;grid-template-columns:7em 1fr;gap:12px;padding:8px 0;border-top:2px solid #0002}kbd{font:inherit;font-weight:700}
+footer{padding:20px max(16px,calc(50vw - 600px)) 40px;font-size:15px}
+@media(max-width:600px){#eq li{grid-template-columns:1fr 1fr}#eq span{grid-column:1/-1;margin-top:-10px}#gens li{gap:14px}#card{grid-template-columns:80px 1fr;gap:12px;padding:10px 12px}#card .sp{width:64px;height:64px;background-position:calc(var(--x)*-64px) calc(var(--y)*-64px);background-size:1152px auto}}
+@media(prefers-reduced-motion:reduce){.walk{animation:none}}
+</style></head><body>
+<header><div><h1>Guide des Échos de Lueur</h1><p>Un phare s’éteint. Tu pars le rallumer avec Claude dans une lanterne, et une équipe de créatures nées des mots.</p><a class="go" href="https://claude.ai/artifact/YLfHW2tBohGywAmzzEdnUc">Jouer</a></div></header>
+<section class="red"><h2>Tu connais Pokémon ? Tu sais déjà jouer</h2><p>Hautes herbes, combats au tour par tour, équipe de six, évolutions : pareil. Seuls les noms et deux règles changent.</p><ul id="eq"><!--EQ--></ul></section>
+<section><div class="two"><div><h2>Une roue au lieu d’un tableau</h2><p>Chaque humeur bat les deux suivantes et craint les deux précédentes. Touche une humeur pour voir.</p><p id="say" aria-live="polite"></p><p>Fort : dégâts multipliés par 1,5. En combat, « Fort » ou « Faible » s’affiche à côté de chaque capacité.</p></div><svg id="wheel" viewBox="0 0 400 400" role="group" aria-label="Roue des humeurs"></svg></div></section>
+<section style="background:#fff"><div class="two"><div><h2>Ta première demi-heure</h2><ol id="first"><li>Descends voir Colombe dans l’atelier et choisis ton Écho. Aucun n’est mauvais.</li><li>Bats Noé, puis repasse parler à Papa : il donne trois Baumes.</li><li>Prends le sentier au nord. Dans l’herbe, affaiblis un Écho, puis Sac, Diapason.</li><li>À Port-Question, soigne-toi à la Halte, la maison rose.</li><li>Lis les trois livres du phare, réponds à Isidore, vise le niveau 10 pour le duel.</li></ol></div>
+<div><h2>Difficulté et touches</h2><ul id="dif"><li><strong>Balade</strong><span>Pour l’histoire. Conseillé pour débuter.</span></li><li><strong>Aventure</strong><span>L’équilibre prévu.</span></li><li><strong>Défi</strong><span>Adversaires plus malins, qui se soignent.</span></li><li><strong>Tempête</strong><span>Plus dur, sans sac pendant les duels.</span></li><li><strong>Touches</strong><span><kbd>A</kbd> parler, valider. <kbd>B</kbd> annuler, courir. <kbd>Start</kbd> menu. Au clavier : X, C, Entrée et les flèches.</span></li><li><strong>Perdu ?</strong><span>Start, Claude, « Où aller ? » donne le but et le niveau conseillé.</span></li></ul></div></div></section>
+<section class="red"><h2>À côté de l’histoire</h2><ul class="plus"><li><h3>Le jour et la nuit</h3><p>Un jour dure vingt minutes. Rêve et Silence sortent la nuit, Raison et Coeur le jour.</p></li><li><h3>Échos irisés</h3><p>Une rencontre sur 128 a d’autres couleurs. Coche « Irisés », plus bas, pour les voir.</p></li><li><h3>Petites annonces</h3><p>Un cahier dans chaque Halte propose des services à rendre contre des lumens et des objets.</p></li><li><h3>Le club de la Tour</h3><p>Des duels à la suite, de plus en plus durs. Ouvre après l’acte I, en bas de la Tour Miroir.</p></li><li><h3>Revanches</h3><p>Après l’acte I, reparle à un dresseur battu : il revient à ton niveau.</p></li><li><h3>27 médailles</h3><p>Dans START, Médailles. La condition de chacune est écrite.</p></li></ul></section>
+<section class="sea"><h2>Les personnages</h2><ul id="gens"><!--GENS--></ul></section>
+<section><h2>L’histoire, chapitre par chapitre</h2><p>Attention, tout est raconté, fin comprise. Le fil : une voix honnête vaut mieux qu’une voix qui flatte, et un souvenir douloureux se porte mieux à plusieurs.</p><div class="acts"><div><h3 class="t">Acte I, rallumer</h3><ol><!--CH1--></ol></div><div><h3 class="t">Acte II, l’autre rive</h3><ol><!--CH2--></ol></div></div></section>
+<section style="background:#fff"><h2>Les 161 Échos</h2><div class="bar" id="types"></div><div class="bar"><input id="q" type="search" placeholder="Chercher un nom ou un lieu" aria-label="Chercher un Écho"><button id="iris" aria-pressed="false">Irisés</button></div><div id="card" aria-live="polite"></div><ul id="dex"></ul></section>
+<footer>Jeu original, sans lien avec Pokémon, dont le nom ne sert ici qu’à comparer.</footer>
+<script>{
+const E=/*DATA*/,T=/*NT*/,COL=['#3cc4b2','#ffc93a','#b39cf5','#a9aebf','#f58074','#6aa8ec','#e6dfcb'],$=i=>document.getElementById(i);
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const pic=i=>{const s=el('span',{className:'sp'});s.style.cssText=`--x:${i%18};--y:${i/18|0}`;return s};
+// roue
+const P=[0,1,2,3,4,5].map(i=>[200+140*Math.sin(i*Math.PI/3),200-140*Math.cos(i*Math.PI/3)]);
+const wheel=c=>{const line=(a,b,col)=>{const[x,y]=P[a],[u,v]=P[b],L=Math.hypot(u-x,v-y),k=54/L;return `<line x1="${x+(u-x)*k}" y1="${y+(v-y)*k}" x2="${u-(u-x)*k*1.1}" y2="${v-(v-y)*k*1.1}" stroke="${col}" stroke-width="7" marker-end="url(#m${col=='#1f8a4c'?1:2})"/>`};
+ $('wheel').innerHTML=['#1f8a4c','#d8483a'].map((x,i)=>`<marker id="m${i+1}" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto"><path d="M0 0L10 5L0 10z" fill="${x}"/></marker>`).join('')+[1,2].map(d=>line(c,(c+d)%6,'#1f8a4c')+line((c+6-d)%6,c,'#d8483a')).join('')+P.map(([x,y],i)=>`<g data-i="${i}" tabindex="0" role="button" aria-label="${T[i]}"><circle cx="${x}" cy="${y}" r="46" fill="${COL[i]}" stroke="#221838" stroke-width="${i==c?7:2}"/><text x="${x}" y="${y+6}">${T[i]}</text></g>`).join('');
+ $('say').textContent=`${T[c]} bat ${T[(c+1)%6]} et ${T[(c+2)%6]}, et craint ${T[(c+5)%6]} et ${T[(c+4)%6]}.`};
+const pick=e=>{const g=e.target.closest('g');if(g){wheel(+g.dataset.i);$('wheel').querySelector(`[data-i="${g.dataset.i}"]`).focus()}};
+$('wheel').onclick=pick;$('wheel').onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();pick(e)}};wheel(0);
+// encyclopédie
+let ty=-1,cur=0;const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const show=i=>{cur=i;const e=E[i],c=$('card'),n=e.e?`Évolue en ${E[i+1].n} au niveau ${e.e}.`:e.p?'Forme finale.':'N’évolue pas.';c.style.setProperty('--c',COL[e.t]);
+ c.replaceChildren(pic(i),el('div',{},el('h3',{textContent:`${i+1}. ${e.n}, ${T[e.t]}`}),el('p',{textContent:e.d}),el('p',{textContent:`${e.o}. ${n}`}),el('div',{className:'st'},...['PV','Attaque','Défense','Vitesse'].map((k,j)=>el('span',{textContent:`${k} ${e.s[j]}`})))));
+ for(const b of $('dex').querySelectorAll('button'))b.ariaPressed=b.dataset.i==i};
+const list=()=>{const q=norm($('q').value);const r=E.map((e,i)=>i).filter(i=>(ty<0||E[i].t==ty)&&(!q||norm(E[i].n+' '+E[i].o).includes(q)));
+ $('dex').replaceChildren(...(r.length?r.map(i=>{const b=el('button',{onclick:()=>show(i)},pic(i),E[i].n);b.dataset.i=i;b.ariaPressed=i==cur;b.style.setProperty('--c',COL[E[i].t]);return el('li',{},b)}):[el('li',{textContent:'Aucun Écho trouvé.'})]))};
+const bar=()=>$('types').replaceChildren(...['Tous',...T].map((t,k)=>{const b=el('button',{textContent:t,onclick:()=>{ty=k-1;bar();list()}});b.ariaPressed=ty==k-1;if(k)b.style.setProperty('--c',COL[k-1]);return b}));
+$('iris').onclick=e=>{const v=e.target.ariaPressed!='true';e.target.ariaPressed=v;for(const i of['dex','card'])$(i).style.setProperty('--at',v?'url(irises.png)':'url(echos.png)')};$('q').oninput=list;bar();list();show(0);
+}</script></body></html>

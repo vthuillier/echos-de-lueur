@@ -1,0 +1,7 @@
+# Outils téléchargés par build.py, et fichiers produits par la construction
+.toolchain/
+build/
+dist/
+__pycache__/
+*.sav
+.DS_Store

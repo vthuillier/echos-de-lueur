@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Échos de Lueur</title>
+<meta name="claude:search" content="Échos de Lueur, un jeu de rôle original en pixels, en français, où l'on accorde de petites créatures et où l'on rallume un phare avec Claude. On explore des villages, on combat au tour par tour, au clavier, à la manette ou au doigt. Console portable dessinée sur une mer de nuit.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#13233f">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&display=swap');
+:root{color-scheme:dark;--sea:#13233f;--deep:#0c1830;--shell:#e8604c;--shade:#b9402f;--cream:#fff1d0;--gold:#ffd06a}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--sea);color:var(--cream);font:500 16px/1.5 'Baloo 2',system-ui,sans-serif;overflow-x:clip;overscroll-behavior:none}
+main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:radial-gradient(circle at 50% -10%,#35527f 0,transparent 55%),linear-gradient(var(--sea) 60%,var(--deep) 60%)}
+h1{margin:0;font-size:clamp(24px,5vw,36px);line-height:1.05}
+#gba{width:min(100%,880px);display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,480px) minmax(110px,1fr);align-items:center;gap:14px;padding:22px 16px;background:linear-gradient(160deg,#f47a62,var(--shell) 45%,var(--shade));border-radius:70px 70px 110px 110px/60px 60px 90px 90px;box-shadow:inset 0 3px 0 #ff9c86,inset 0 -8px 0 #96301f,0 18px 0 -6px #081124;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#scr{background:#1d1430;border-radius:14px 14px 30px 30px;padding:14px 14px 22px}
+canvas{display:block;width:100%;aspect-ratio:3/2;image-rendering:pixelated;background:#000;border-radius:3px}
+#pad{width:126px;height:126px;margin:auto;position:relative}#pad::before,#pad::after{content:'';position:absolute;background:#2a2036;border-radius:9px;box-shadow:0 4px 0 #150e1f}
+#pad::before{inset:42px 0}#pad::after{inset:0 42px}#pad i{position:absolute;inset:50px;border-radius:50%;background:#1d1430;z-index:1}
+#ab{position:relative;height:126px;width:130px;margin:auto}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+#ab button{position:absolute;width:62px;height:62px;border-radius:50%;background:#ffe3b0;color:#5a2a20;font-weight:700;font-size:22px;box-shadow:0 5px 0 #c98f55}
+#A{right:0;top:8px}#B{left:0;bottom:8px}#ab button.on{transform:translateY(4px);box-shadow:0 1px 0 #c98f55}
+#mid{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:center;gap:14px}#mid button,.row button{min-height:44px;padding:4px 20px;border-radius:22px;background:#2a2036;color:var(--cream);box-shadow:0 3px 0 #150e1f}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:4px 20px;border-radius:22px;background:#2a2036;box-shadow:0 3px 0 #150e1f;cursor:pointer}.btn input{position:absolute;opacity:0;width:1px}.btn:focus-within{outline:3px solid var(--gold);outline-offset:2px}.row label{min-height:44px;display:inline-flex;align-items:center;gap:10px}input[type=range]{accent-color:var(--gold);width:180px}input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold)}#fast[aria-pressed=true]{background:var(--gold);color:#3a2410}
+#mid button.on{transform:translateY(2px)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+details{width:min(100%,880px);background:var(--deep);border-radius:18px;padding:10px 18px}summary{cursor:pointer;min-height:32px}
+textarea{width:100%;height:70px;font:16px monospace;background:#1c2c4d;color:var(--cream);border:0;border-radius:8px;padding:8px}.row{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0;align-items:center}
+p{margin:6px 0;max-width:68ch}#err{color:var(--gold)}
+@media(max-width:720px){main{justify-content:flex-start}#gba{grid-template-columns:1fr 1fr;border-radius:26px 26px 60px 60px;padding:12px 12px 22px;gap:18px 8px}#scr{grid-column:1/-1;order:-1;padding:8px 8px 14px}#mid{order:5}}
+@media(max-height:480px) and (orientation:landscape){h1,details{display:none}main{padding-block:4px}#gba{width:100%;border-radius:30px;padding:8px 14px;gap:6px 14px;grid-template-columns:130px minmax(0,1fr) 130px}#scr{width:min(100%,calc((100vh - 90px)*1.5));margin:auto;padding:4px}}
+</style></head><body><main>
+<h1>Échos de Lueur</h1>
+<div id="gba"><div id="pad" role="group" aria-label="Croix directionnelle"><i></i></div>
+<div id="scr"><canvas id="c" width="240" height="160" aria-label="Écran du jeu"></canvas></div>
+<div id="ab"><button id="B">B</button><button id="A">A</button></div>
+<div id="mid"><button id="start">Start</button><button id="fast" aria-pressed="false">Vitesse x1</button><button id="full">Plein écran</button></div></div>
+<p id="err" role="status"></p>
+<details><summary>Commandes et sauvegarde</summary>
+<p>Clavier : flèches, <b>X</b> ou espace pour A, <b>C</b> ou Maj pour B (courir), <b>Entrée</b> pour Start, <b>Tab</b> maintenu pour accélérer. Une manette marche aussi. Dans le jeu : Start, puis « Sauver ».</p>
+<p>La sauvegarde reste dans ce navigateur. Pour continuer sur un autre appareil, copie ce code et charge-le là-bas.</p>
+<textarea id="code" aria-label="Code de sauvegarde" spellcheck="false"></textarea>
+<div class="row"><button id="exp">Copier ma sauvegarde</button><button id="imp">Charger ce code</button><button id="fic">Enregistrer dans un fichier</button><label class="btn">Ouvrir un fichier<input id="ouv" type="file" accept=".sav,.txt"></label><span id="st" role="status"></span></div>
+<div class="row"><label>Volume <input id="vol" type="range" min="0" max="100" value="60"></label><label id="vibl"><input id="vib" type="checkbox"> Vibrer aux boutons</label></div>
+<p>Le fichier .sav (à sortir du zip s'il y en a un) marche aussi dans mGBA et sur cartouche, à côté de la ROM et avec le même nom.</p></details>
+</main>
+<script id="w" type="text/plain">/*WASM*/</script>
+<script>{
+const $=i=>document.getElementById(i),KEY='echos-de-lueur',store={get(){try{return localStorage.getItem(KEY)}catch{return store.m}},set(v){store.m=v;try{localStorage.setItem(KEY,v)}catch{$('err').textContent='Ce navigateur bloque la sauvegarde : garde ton code avant de fermer.'}}};
+const b64=u=>btoa(String.fromCharCode(...u)),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+// --- son : les quatre voies de la console
+let ac,ch=[];const pref={get(k,d){try{return localStorage.getItem(KEY+k)??d}catch{return d}},set(k,v){try{localStorage.setItem(KEY+k,v)}catch{}}},gain=()=>(+$('vol').value/100)**2*.45;$('vol').value=pref.get('-vol',60);
+function audio(){if(ac){if(ac.state!=='running')ac.resume();return}
+  const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ac=new C();const out=ac.createGain();out.gain.value=gain();out.connect(ac.destination);audio.out=out;
+  const sq=d=>{const n=32,r=new Float32Array(n),i=new Float32Array(n);for(let k=1;k<n;k++)i[k]=2*Math.sin(Math.PI*k*d)/(Math.PI*k);return ac.createPeriodicWave(r,i)};
+  for(let k=0;k<4;k++){const g=ac.createGain();g.gain.value=0;g.connect(out);let s;if(k<3){s=ac.createOscillator();k<2?s.setPeriodicWave(sq(k?.25:.5)):s.type='triangle'}else{s=ac.createBufferSource();const b=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=b.getChannelData(0);let v=0;for(let j=0;j<d.length;j++){if(j%3==0)v=Math.random()*2-1;d[j]=v}s.buffer=b;s.loop=true}s.connect(g);s.start();ch[k]={s,g}}}
+function note(c,hz,v,dec){if(!ac)return;const{s,g}=ch[c],t=ac.currentTime;g.gain.cancelScheduledValues(t);const a=v/15*(c==2?1.5:c==3?.5:.6);g.gain.setValueAtTime(a,t);if(!v)return;if(c<3)s.frequency.setValueAtTime(hz,t);else s.playbackRate.setValueAtTime(hz==0x66?.12:hz==0x33?.5:1.3,t);if(dec)g.gain.linearRampToValueAtTime(0,t+v*dec/64)}
+// --- jeu : le code C attend l'image suivante grâce à Asyncify
+let ex,ap,st=0,img,px,keys=0,pads=0;const ctx=$('c').getContext('2d');
+const env={frame(){if(st==2){ex.asyncify_stop_rewind();st=0;return}st=1;ex.asyncify_start_unwind(ap)},note,save(p,n){store.set(b64(new Uint8Array(ex.memory.buffer,p,n)))},load(p,n){const d=new Uint8Array(ex.memory.buffer,p,n);d.fill(0);try{const s=store.get();if(s)d.set(un(s).subarray(0,n))}catch{}}};
+function tick(){ex.input(keys|pads);st=2;ex.asyncify_start_rewind(ap);ex.main();ex.asyncify_stop_unwind()}
+function draw(){img.data.set(new Uint8Array(ex.memory.buffer,ex.fb(),153600));ctx.putImageData(img,0,0)}
+let last=0,acc=0,turbo=false,held=false;function loop(t){requestAnimationFrame(loop);pad();const v=turbo||held?3:1;acc=Math.min(acc+(t-last)*v,70*v);last=t;let d=0;while(acc>=16.6){tick();acc-=16.667;d=1}if(d)draw()}
+function pad(){pads=0;for(const g of navigator.getGamepads?.()||[]){if(!g)continue;const b=i=>g.buttons[i]?.pressed,x=g.axes[0]||0,y=g.axes[1]||0;pads|=(b(0)?1:0)|(b(1)||b(2)?2:0)|(b(9)?8:0)|(b(15)||x>.5?16:0)|(b(14)||x<-.5?32:0)|(b(12)||y<-.5?64:0)|(b(13)||y>.5?128:0)}}
+WebAssembly.instantiate(un($('w').textContent.trim()),{env}).then(m=>{ex=m.instance.exports;ap=ex.astack();new Uint32Array(ex.memory.buffer,ap,2).set([ap+8,ap+65536]);img=ctx.createImageData(240,160);ex.main();ex.asyncify_stop_unwind();requestAnimationFrame(t=>{last=t;loop(t)})}).catch(e=>{$('err').textContent='Le jeu ne démarre pas ici : '+e.message});
+// --- commandes
+const K={ArrowRight:16,ArrowLeft:32,ArrowUp:64,ArrowDown:128,KeyX:1,Space:1,KeyC:2,ShiftLeft:2,ShiftRight:2,Enter:8};
+const typing=e=>/TEXTAREA|SUMMARY/.test(e.target.tagName)||(e.target.tagName=='BUTTON'&&/Space|Enter/.test(e.code));
+addEventListener('keydown',e=>{const k=K[e.code];if(!k||typing(e))return;audio();keys|=k;e.preventDefault()});addEventListener('keyup',e=>{const k=K[e.code];if(k)keys&=~k});addEventListener('blur',()=>{keys=0;held=false});
+addEventListener('keydown',e=>{if(e.code=='Tab'&&!e.shiftKey&&(document.activeElement==document.body||held)){held=true;e.preventDefault()}});addEventListener('keyup',e=>{if(e.code=='Tab')held=false});
+document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume();keys=0});
+const buzz=()=>{if($('vib').checked)navigator.vibrate?.(12)};if(!navigator.vibrate)$('vibl').hidden=true;$('vib').checked=pref.get('-vib','0')=='1';$('vib').onchange=e=>pref.set('-vib',e.target.checked?1:0);
+for(const[id,k]of[['A',1],['B',2],['start',8]]){const b=$(id),up=()=>{keys&=~k;b.classList.remove('on')};b.addEventListener('pointerdown',e=>{audio();b.setPointerCapture(e.pointerId);buzz();keys|=k;b.classList.add('on')});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,up);b.addEventListener('click',e=>{if(!e.detail){keys|=k;setTimeout(up,60)}})}
+{const p=$('pad');let id=null;const mv=e=>{if(e.pointerId!==id)return;const r=p.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;keys&=~240;if(Math.hypot(x,y)>10)keys|=Math.abs(x)>Math.abs(y)?(x>0?16:32):(y>0?128:64)},up=e=>{if(e.pointerId===id){id=null;keys&=~240}};
+p.addEventListener('pointerdown',e=>{audio();id=e.pointerId;p.setPointerCapture(id);mv(e)});p.addEventListener('pointermove',mv);p.addEventListener('pointerup',up);p.addEventListener('pointercancel',up)}
+$('gba').addEventListener('contextmenu',e=>e.preventDefault());
+$('vol').oninput=e=>{audio();if(audio.out)audio.out.gain.value=gain();pref.set('-vol',e.target.value)};
+$('fast').onclick=e=>{turbo=!turbo;e.target.textContent='Vitesse x'+(turbo?3:1);e.target.setAttribute('aria-pressed',turbo);e.target.blur()};
+$('full').onclick=e=>{e.target.blur();(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.())?.catch?.(()=>{$('err').textContent='Plein écran indisponible ici.'})};
+// Page hébergée : l'enregistrement passe par l'hôte, qui refuse .sav ; on range donc le .sav dans un zip sans compression.
+let dl;window.claude?.use?.('downloads').then(v=>dl=v,()=>{});
+const zip=(name,d)=>{let c=~0;for(const b of d){c^=b;for(let k=0;k<8;k++)c=c>>>1^(c&1?0xEDB88320:0)}c=~c>>>0;const n=new TextEncoder().encode(name),N=n.length,o=new Uint8Array(98+2*N+d.length),v=new DataView(o.buffer),L=30+N+d.length;
+  const h=q=>{v.setUint16(q,20,true);v.setUint16(q+8,0x5C21,true);v.setUint32(q+10,c,true);v.setUint32(q+14,d.length,true);v.setUint32(q+18,d.length,true);v.setUint16(q+22,N,true)};
+  v.setUint32(0,0x04034b50,true);h(4);o.set(n,30);o.set(d,30+N);v.setUint32(L,0x02014b50,true);v.setUint16(L+4,20,true);h(L+6);o.set(n,L+46);
+  const E=L+46+N;v.setUint32(E,0x06054b50,true);v.setUint16(E+8,1,true);v.setUint16(E+10,1,true);v.setUint32(E+12,46+N,true);v.setUint32(E+16,L,true);return o};
+$('fic').onclick=async()=>{const s=store.get();if(!s){$('st').textContent='Aucune sauvegarde pour l\'instant.';return}const d=new Uint8Array(32768);d.set(un(s));if(window.claude){if(!dl){$('st').textContent='Enregistrement indisponible ici : copie le code à la place.';return}
+  try{await dl.save({filename:'echos-de-lueur.zip',data:zip('echos-de-lueur.sav',d)});$('st').textContent='Enregistré : le .sav est dans le zip.'}catch(e){$('st').textContent=e?.code=='declined'?'Enregistrement annulé.':'Enregistrement impossible ici : copie le code à la place.'}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d]));a.download='echos-de-lueur.sav';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);$('st').textContent='Fichier prêt.'};
+const good=u=>u.length>=300&&u[3]==0x4C&&u[2]==0x55&&u[1]==0x45&&u[0]>=0x31&&u[0]<=0x33;
+$('ouv').onchange=async e=>{const f=e.target.files[0];if(!f)return;const u=new Uint8Array(await f.arrayBuffer()).slice(0,32768);if(!good(u)){$('st').textContent='Ce fichier n\'est pas une sauvegarde du jeu.';return}let n=u.length;while(n>2600&&!u[n-1])n--;store.set(b64(u.subarray(0,n)));location.reload()};
+$('exp').onclick=()=>{const s=store.get();if(!s){$('st').textContent='Aucune sauvegarde pour l\'instant.';return}$('code').value=s;navigator.clipboard?.writeText(s).then(()=>$('st').textContent='Copié.',()=>{$('code').select();$('st').textContent='Sélectionné : copie-le à la main.'})};
+$('imp').onclick=()=>{try{const s=$('code').value.trim();if(!good(un(s)))throw 0;store.set(s);location.reload()}catch{$('st').textContent='Ce code n\'est pas valide.'}};
+}</script></body></html>
