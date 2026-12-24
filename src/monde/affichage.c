@@ -1,0 +1,170 @@
+// Affichage de la carte et arrivée dans un lieu.
+
+// Place la caméra, le décor et les personnages.
+RAPIDE static void dessine_monde(void) {
+    int cx = HEROS.px + 8 - 120, cy = HEROS.py + 8 - 80, mx = carte->w * 16 - 240, my = carte->h * 16 - 160;
+    if (mx < 0)
+        cx = mx / 2;
+    else
+        cx = cx < 0 ? 0 : cx > mx ? mx : cx;
+    if (my < 0)
+        cy = my / 2;
+    else
+        cy = cy < 0 ? 0 : cy > my ? my : cy;
+    int tx = cx >> 4, ty = cy >> 4;
+    if (tx != camera_x || ty != camera_y) {
+        camera_x = tx;
+        camera_y = ty;
+        plans_changes = 1;
+        for (int j = 0; j < 11; j++)
+            for (int i = 0; i < 16; i++) {
+                int x = tx + i, y = ty + j;
+                x = x < 0 ? 0 : x >= carte->w ? carte->w - 1 : x;
+                y = y < 0 ? 0 : y >= carte->h ? carte->h - 1 : y;
+                const u16 *m = METATUILES[carte->carte[y * carte->w + x] & 4095];
+                for (int l = 0; l < 3; l++) {
+                    u16 *o = &plans[l][j * 64 + i * 2];
+                    o[0] = m[l * 4];
+                    o[1] = m[l * 4 + 1];
+                    o[32] = m[l * 4 + 2];
+                    o[33] = m[l * 4 + 3];
+                }
+            }
+    }
+    decalage_x = cx & 15;
+    decalage_y = cy & 15;
+    if (!(image & 31) && carte->ambiance <= MOOD_LAVA) {
+        palette[10] = teinte(mood_pal[carte->ambiance * 128 + ((image & 32) ? 11 : 10)]);
+    }
+    if (!(image & 63)) ciel(0);
+    meteo(cx, cy);
+    cache_sprites(8, 28);
+    int n = 0;
+    u8 ord[18];
+    for (int i = 0; i < nb_entites; i++)
+        if (entites[i].actif) {
+            int k = n++;
+            while (k && (entites[ord[k - 1]].py < entites[i].py ||
+                         (entites[ord[k - 1]].py == entites[i].py && i == 0))) {
+                ord[k] = ord[k - 1];
+                k--;
+            }
+            ord[k] = i;
+        }
+    for (int k = 0; k < n; k++) {
+        Entite *e = &entites[ord[k]];
+        int i = ord[k];
+        if (e->echo >= 0) {
+            place_sprite(8 + k, e->px - cx - 8, e->py - cy - 16 + ((image >> 4) & 1), i * 16, 2, i, 2);
+            continue;
+        }
+        int f = e->dir == 0 ? 0 : e->dir == 1 ? 3 : 6;
+        if (e->anim) f += (e->anim >> 3 & 1) ? 1 + (e->anim >> 4 & 1) : 0;
+        static u8 fr[18];
+        static u16 lk[18];
+        if (fr[i] != f + 1 || lk[i] != e->apparence + carte->w * 64 + partie.carte * 7 || monde_a_recharger) {
+            fr[i] = f + 1;
+            lk[i] = e->apparence + carte->w * 64 + partie.carte * 7;
+            charge_sprites(i * 16, look_gfx + (e->apparence * 9 + f) * 64, 64);
+        }
+        int by = i == 1 ? ((image >> 4) & 3) : 0;
+        if (by == 3) by = 1;
+        place_sprite(8 + k, e->px - cx, e->py - cy - 18 - by * (i == 1), i * 16, 1, i, 2);
+        sprites[8 + k].miroir = e->dir == 3 && e->apparence < LK_ITEM;
+    }
+    monde_a_recharger = 0;
+}
+
+// Dessine le monde et attend l'image suivante.
+static void image_monde(void) {
+    dessine_monde();
+    image_suivante();
+}
+
+// Un personnage peut apparaître ou disparaître selon un drapeau de l'histoire.
+static int est_visible(const Personnage *n) {
+    return !(n->cache_si && drapeau(n->cache_si)) && !(n->visible_si && !drapeau(n->visible_si));
+}
+
+static void actualise_personnages(void) {
+    for (int i = 0; i < carte->nb_personnages; i++)
+        entites[i + 2].actif = est_visible(&carte->personnages[i]);
+}
+
+// Recharge les dessins du monde, après un combat ou un menu.
+static void recharge_monde(void) {
+    charge_decor(world_tiles, sizeof world_tiles / 4);
+    palette_ui();
+    charge_particules();
+    cache_sprites(0, NB_SPRITES);
+    camera_x = camera_y = -99;
+    monde_a_recharger = 1;
+    for (int i = 0; i < nb_entites; i++) {
+        if (entites[i].echo >= 0) {
+            charge_sprites(i * 16, mon_icon + entites[i].echo * 128, 128);
+        }
+    }
+    memcpy(palette + 256 + 16, look_pal + entites[1].apparence * 16, 32);
+    ciel(1);
+}
+
+static void place_entite(Entite *e, int x, int y, int d, int look) {
+    e->x = x;
+    e->y = y;
+    e->px = x * 16;
+    e->py = y * 16;
+    e->dir = d;
+    e->anim = 0;
+    e->actif = 1;
+    e->echo = look >= 100 ? look - 100 : -1;
+    e->apparence = look >= 100 ? 0 : look;
+}
+
+// Installe une carte et place le héros.
+static void charge_carte(int m, int x, int y, int d) {
+    partie.carte = m;
+    carte = &CARTES[m];
+    place_entite(&HEROS, x, y, d, LK_HERO);
+    place_entite(&LANTERNE, x, y, 0, LK_CLAUDE);
+    LANTERNE.actif = drapeau(FL_PARLE);
+    nb_entites = 2 + carte->nb_personnages;
+    for (int i = 0; i < carte->nb_personnages; i++)
+        place_entite(&entites[i + 2], carte->personnages[i].x, carte->personnages[i].y,
+                     carte->personnages[i].dir, carte->personnages[i].apparence);
+    partie.visitees[m >> 3] |= 1 << (m & 7);
+    actualise_personnages();
+    recharge_monde();
+    joue_musique(carte->musique);
+    en_marche = 0;
+}
+
+// Petit panneau avec le nom du lieu.
+static void affiche_lieu(void) {
+    cadre(4, 4, largeur_texte(carte->nom) + 20, 22);
+    ecrit(14, 9, carte->nom, ENCRE);
+}
+
+// Carton de titre : le chapitre commence quand on atteint sa carte, sa condition remplie. Appelée écran noir.
+static void annonce_chapitre(void) {
+    int i = NB_CHAPITRES - 1;
+    while (i >= partie.chapitre &&
+           !(CHAPITRES[i].carte == partie.carte && (!CHAPITRES[i].drapeau || drapeau(CHAPITRES[i].drapeau))))
+        i--;
+    if (i < partie.chapitre) return;
+    partie.chapitre = i + 1;
+    cache_sprites(0, NB_SPRITES);
+    efface_ecran();
+    rectangle(0, 0, 240, 160, NUIT);
+    ecrit_au_centre(120, 52, formate("Chapitre %d", i + 1), ORANGE);
+    ecrit_au_centre(120, 70, CHAPITRES[i].nom, BLANC);
+    rectangle(90, 90, 60, 1, ORANGE);
+    ecrit_lignes(24, 100, 192, CHAPITRES[i].resume, CLAIR, 13);
+    joue_son(SON_OBTENU);
+    fondu_vers(0);
+    touches_neuves = 0;
+    for (int k = 0; k < 360 && !(k > 30 && touches_neuves & (T_A | T_B)); k++) image_suivante();
+    fondu_vers(16);
+    efface_ecran();
+    camera_x = -99;
+    monde_a_recharger = 1;
+}

@@ -1,0 +1,178 @@
+// Version Game Boy Advance : registres réels.
+#include "hal.h"
+#define R16(a) (*(volatile u16 *)(0x04000000 + (a)))
+#define R32(a) (*(volatile u32 *)(0x04000000 + (a)))
+#define VRAM 0x06000000
+#define AL __attribute__((aligned(4))) // la DMA 32 bits exige des adresses multiples de 4
+MEM_RAPIDE u16 palette[512];
+s32 fondu;
+MEM_RAPIDE u32 ecran_ui[4800];
+u8 ui_change;
+AL u16 plans[3][1024];
+u8 plans_changes;
+s16 decalage_x, decalage_y;
+MEM_RAPIDE Sprite sprites[NB_SPRITES];
+u16 touches;
+MEM_RAPIDE static u16 palout[512];
+MEM_RAPIDE static u16 oam[512];
+__attribute__((used)) static const char save_id[] __attribute__((aligned(4))) = "SRAM_V113\0\0";
+extern void isr(void);
+
+static void dma(const void *s, u32 d, u32 words) {
+    R32(0xD4) = (u32)s;
+    R32(0xD8) = d;
+    R32(0xDC) = words | 0x84000000;
+}
+
+void charge_decor(const u32 *s, u32 n) { dma(s, VRAM, n); }
+
+void charge_sprites(u32 t, const u32 *s, u32 n) { dma(s, VRAM + 0x10000 + t * 32, n); }
+
+void console_init(void) {
+    R16(0x204) = 0x4317;
+    R16(0) = 0x80;
+    for (u32 i = 0; i < 600; i++) ((volatile u16 *)(VRAM + 0xF800))[i + (i / 30) * 2] = i | 0xF000;
+    R16(0x08) = 0 | (2 << 2) | (31 << 8);
+    R16(0x0A) = 1 | (30 << 8);
+    R16(0x0C) = 2 | (29 << 8);
+    R16(0x0E) = 3 | (28 << 8);
+    *(volatile u32 *)0x03007FFC = (u32)isr;
+    R16(4) = 8;
+    R16(0x200) = 1;
+    R16(0x208) = 1;
+    R16(0x84) = 0x80;
+    R16(0x80) = 0xFF77;
+    R16(0x82) = 2;
+    R16(0x70) = 0x40;
+    static const u16 wav[8] = {0x2301, 0x6745, 0xAB89, 0xEFCD, 0xDCFE, 0x98BA, 0x5476, 0x1032};
+    for (int i = 0; i < 8; i++) R16(0x90 + i * 2) = wav[i];
+    R16(0x70) = 0x80;
+}
+
+void joue_note(u32 c, u32 hz, u32 v, u32 dec) {
+    u32 env = (v << 12) | (dec << 8);
+    if (c == 3) {
+        R16(0x78) = env;
+        R16(0x7C) = 0x8000 | hz;
+        return;
+    }
+    if (c == 2) {
+        R16(0x72) = v > 8 ? 0x2000 : v ? 0x4000 : 0;
+        if (v && hz > 32) R16(0x74) = 0x8000 | (2048 - (65536 / hz));
+        return;
+    }
+    if (hz < 64) hz = 64;
+    u32 f = 2048 - 131072 / hz;
+    if (!c) {
+        R16(0x60) = 0;
+        R16(0x62) = env | 0x80;
+        R16(0x64) = 0x8000 | f;
+    } else {
+        R16(0x68) = env | 0x40;
+        R16(0x6C) = 0x8000 | f;
+    }
+}
+
+RAPIDE static u32 mixc(u32 c, s32 f) {
+    u32 r = c & 31, g = (c >> 5) & 31, b = (c >> 10) & 31;
+    if (f > 0) {
+        r = r * (16 - f) >> 4;
+        g = g * (16 - f) >> 4;
+        b = b * (16 - f) >> 4;
+    } else {
+        r += (31 - r) * -f >> 4;
+        g += (31 - g) * -f >> 4;
+        b += (31 - b) * -f >> 4;
+    }
+    return r | g << 5 | b << 10;
+}
+
+RAPIDE static void prepare(void) {
+    static const u16 shp[4] = {0, 0x8000, 0, 0}, siz[4] = {0x4000, 0x8000, 0x8000, 0xC000};
+    for (int i = 0; i < 128; i++) oam[i * 4] = 0x200;
+    for (int i = 0; i < NB_SPRITES; i++) {
+        Sprite *s = &sprites[i];
+        if (!s->actif || s->x <= -64 || s->x >= 240 || s->y <= -64 || s->y >= 160) continue;
+        oam[i * 4] = (s->y & 255) | shp[s->taille];
+        oam[i * 4 + 1] = (s->x & 511) | siz[s->taille] | (s->miroir ? 0x1000 : 0);
+        oam[i * 4 + 2] = s->tuile | (s->priorite << 10) | (s->pal << 12);
+    }
+    if (fondu)
+        for (int i = 0; i < 512; i++) palout[i] = mixc(palette[i], fondu);
+    else
+        memcpy(palout, palette, 1024);
+}
+
+void console_image(void) {
+    prepare();
+    __asm__ volatile("swi 5" ::: "r0", "r1", "r2", "r3", "memory");
+    dma(palout, 0x05000000, 256);
+    dma(oam, 0x07000000, 256);
+    R16(0x14) = R16(0x18) = R16(0x1C) = decalage_x;
+    R16(0x16) = R16(0x1A) = R16(0x1E) = decalage_y;
+    R16(0) = 0x1F40;
+    if (plans_changes) {
+        dma(plans[0], VRAM + 0xE000, 512);
+        dma(plans[1], VRAM + 0xE800, 512);
+        dma(plans[2], VRAM + 0xF000, 512);
+        plans_changes = 0;
+    }
+    if (ui_change) {
+        dma(ecran_ui, VRAM + 0x8000, 4800);
+        ui_change = 0;
+    }
+    touches = ~R16(0x130) & 0x3FF;
+}
+
+void ecrit_sauvegarde(const void *p, u32 n) {
+    for (u32 i = 0; i < n; i++) ((volatile u8 *)0x0E000000)[i] = ((const u8 *)p)[i];
+}
+
+void lit_sauvegarde(void *p, u32 n) {
+    for (u32 i = 0; i < n; i++) ((u8 *)p)[i] = ((volatile u8 *)0x0E000000)[i];
+}
+
+__attribute__((used)) RAPIDE void *memcpy(void *d, const void *s, __SIZE_TYPE__ n) {
+    if (!(((u32)d | (u32)s | n) & 3)) {
+        volatile u32 *a = d;
+        const u32 *b = s;
+        for (n >>= 2; n; n--) *a++ = *b++;
+    } else {
+        volatile u8 *a = d;
+        const u8 *b = s;
+        while (n--) *a++ = *b++;
+    }
+    return d;
+}
+
+__attribute__((used)) RAPIDE void *memset(void *d, int c, __SIZE_TYPE__ n) {
+    if (!(((u32)d | n) & 3)) {
+        volatile u32 *w = d;
+        u32 v = (c & 255) * 0x01010101u;
+        for (n >>= 2; n >= 8; n -= 8, w += 8) {
+            w[0] = v;
+            w[1] = v;
+            w[2] = v;
+            w[3] = v;
+            w[4] = v;
+            w[5] = v;
+            w[6] = v;
+            w[7] = v;
+        }
+        while (n--) *w++ = v;
+        return d;
+    }
+    volatile u8 *a = d;
+    while (n--) *a++ = c;
+    return d;
+}
+
+__attribute__((used)) void __aeabi_memcpy(void *d, const void *s, u32 n) { memcpy(d, s, n); }
+
+__attribute__((used)) void __aeabi_memcpy4(void *d, const void *s, u32 n) { memcpy(d, s, n); }
+
+__attribute__((used)) void __aeabi_memset(void *d, u32 n, int c) { memset(d, c, n); }
+
+__attribute__((used)) void __aeabi_memclr(void *d, u32 n) { memset(d, 0, n); }
+
+__attribute__((used)) void __aeabi_memclr4(void *d, u32 n) { memset(d, 0, n); }

@@ -1,0 +1,91 @@
+// Règles des Échos : valeurs, expérience, création, roue des humeurs.
+
+// Niveau d'un adversaire selon la difficulté : 0 Balade, 1 Aventure, 2 Défi, 3 Tempête.
+static int niveau_adverse(int lv, int boss) {
+    int d = partie.difficulte;
+    if (d > 1 && lv < 10) return lv;
+    lv += d == 0 ? -(lv / 8) : d == 1 ? 0 : d == 2 ? lv / 14 + boss : lv / 9 + 1 + boss;
+    return lv < 2 ? 2 : lv > 100 ? 100 : lv;
+}
+
+#define IS_DIAP(i) ((i) <= IT_DIAPOR || (i) == IT_DIAPET)
+
+// PV maximum d'un Écho.
+static int pv_max(const Echo *m) {
+    return (2 * ESPECES[m->espece].base[0] + m->talent) * m->niveau / 100 + m->niveau + 10;
+}
+
+// Valeur k d'un Écho : 1 attaque, 2 défense, 3 vitesse.
+static int valeur(const Echo *m, int k) {
+    return (2 * ESPECES[m->espece].base[k] + m->talent) * m->niveau / 100 + 5;
+}
+
+// Expérience nécessaire pour passer au niveau suivant.
+static int xp_requise(int lv) { return 4 * lv * lv / 5 + 6 * lv; }
+
+// Inscrit une espèce au Carnet, vue ou accordée.
+static void note_vu(int s, int got) {
+    partie.vus[s >> 3] |= 1 << (s & 7);
+    if (got) partie.accordes[s >> 3] |= 1 << (s & 7);
+}
+
+// Crée un Écho, avec les capacités de son niveau.
+static Echo nouvel_echo(int sp, int lv) {
+    Echo m = {0};
+    m.espece = sp;
+    m.niveau = lv;
+    m.talent = 8 + hasard(20);
+    int n = 0;
+    memset(m.capacites, 255, 4);
+    for (const u8 *l = ESPECES[sp].apprend; l[0] && l[0] <= lv; l += 2) {
+        if (n < 4)
+            m.capacites[n++] = l[1];
+        else {
+            int k = 0;
+            for (int i = 1; i < 4; i++)
+                if (CAPACITES[m.capacites[i]].puissance &&
+                    CAPACITES[m.capacites[i]].puissance < CAPACITES[m.capacites[k]].puissance)
+                    k = i;
+            m.capacites[k] = l[1];
+        }
+    }
+    m.pv = pv_max(&m);
+    return m;
+}
+
+static void soigne_tout(void) {
+    for (int i = 0; i < partie.nb_equipe; i++) partie.equipe[i].pv = pv_max(&partie.equipe[i]);
+}
+
+// Premier Écho encore debout, ou -1.
+static int premier_debout(void) {
+    for (int i = 0; i < partie.nb_equipe; i++)
+        if (partie.equipe[i].pv) return i;
+    return -1;
+}
+
+// Couleurs normales ou irisées d'une espèce.
+static const u16 *couleurs_de(int sp, int iris) { return (iris ? iris_pal : mon_pal) + sp * 16; }
+
+// Ajoute un Écho : 1 dans l'équipe, 2 au Refuge, 0 si tout est plein.
+static int accueille(Echo m) {
+    note_vu(m.espece, 1);
+    if (m.iris) partie.iris[m.espece >> 3] |= 1 << (m.espece & 7);
+    if (partie.nb_equipe < 6) {
+        partie.equipe[partie.nb_equipe++] = m;
+        return 1;
+    }
+    if (partie.nb_refuge < PLACES_REFUGE) {
+        m.pv = pv_max(&m);
+        partie.refuge[partie.nb_refuge++] = m;
+        return 2;
+    }
+    return 0;
+}
+
+// Roue des types : chacun domine les deux suivants. x2 de l'efficacité : 3 fort, 2 neutre, 1 faible
+static int efficacite(int a, int d) {
+    if (a == 6 || d == 6) return 2;
+    int k = (d - a + 6) % 6;
+    return k == 1 || k == 2 ? 3 : k == 4 || k == 5 ? 1 : 2;
+}

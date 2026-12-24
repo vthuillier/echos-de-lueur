@@ -1,0 +1,16 @@
+# Mise en forme du C : .toolchain/venv/bin/clang-format -i src/**/*.c src/**/*.h
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 110
+AllowShortFunctionsOnASingleLine: All
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: true
+AllowShortCaseLabelsOnASingleLine: true
+AllowShortBlocksOnASingleLine: Empty
+IndentCaseLabels: true
+SortIncludes: Never
+ReflowComments: false
+SeparateDefinitionBlocks: Always
+AlignEscapedNewlines: Left
+BinPackArguments: true
+MaxEmptyLinesToKeep: 1

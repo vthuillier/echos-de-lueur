@@ -1,19 +1,80 @@
-#include "ui.c"
-#include "battle.c"
-#include "menu.c"
-#include "world.c"
-#include "story.c"
+// Point d'entrée du jeu.
+//
+// Tous les fichiers sont inclus ici, les uns après les autres, et compilés ensemble en un seul bloc. L'ordre
+// compte : un fichier peut utiliser ce que les précédents définissent. Lis-les dans cet ordre pour comprendre
+// le jeu. docs/ARCHITECTURE.md donne la carte complète.
+#include "jeu.h"
+#include "../evenements.h" // produit par tools/gen.py : déclare les fonctions ev_* des personnages
+#include "../data.h"       // produit par tools/gen.py : dessins, cartes, Échos, dresseurs, musiques
+
+// Moteur : le temps, le son, les dessins, les dialogues
+#include "moteur/temps_et_son.c"
+#include "moteur/dessin.c"
+#include "moteur/dialogue.c"
+#include "moteur/clavier.c"
+
+// Combat : des règles jusqu'au déroulement complet d'un duel
+#include "combat/regles.c"
+#include "combat/affichage.c"
+#include "combat/effets.c"
+#include "combat/progression.c"
+#include "combat/attaque.c"
+#include "combat/capture.c"
+#include "combat/combat.c"
+
+// Menus et sauvegarde
+#include "menus/fiche.c"
+#include "menus/equipe.c"
+#include "menus/sac.c"
+#include "menus/carnet.c"
+#include "menus/marche.c"
+#include "menus/refuge.c"
+#include "sauvegarde.c"
+
+// Monde : cartes, ciel, déplacements, rencontres
+#include "monde/entites.c"
+#include "monde/ciel.c"
+#include "monde/affichage.c"
+#include "monde/deplacements.c"
+#include "monde/rencontres.c"
+
+// Histoire, Claude, et ce qu'on fait à côté
+#include "histoire/outils.c"
+#include "histoire/acte1.c"
+#include "histoire/generique.c"
+#include "claude/aide.c"
+#include "claude/triche.c"
+#include "histoire/acte2.c"
+#include "annexe/medailles.c"
+#include "menus/options.c"
+#include "annexe/annonces.c"
+#include "annexe/club.c"
+#include "claude/menu_claude.c"
+#include "menus/start.c"
+#include "monde/boucle.c"
+#include "histoire/debut.c"
+
 #ifdef TEST
-#include "test.c"
+#include "essais/robot.c"
+#include "essais/essais_base.c"
+#include "essais/essais_annexes.c"
+#include "essais/vitrine.c"
 #endif
-void game_main(void){hal_init();ui_pal();int s=load_game();
+
+void jeu(void) {
+    console_init();
+    palette_ui();
+    int partie_trouvee = charge_partie();
 #ifdef TEST
 #ifdef ANNEXES
-  annexes();
+    essais_annexes();
 #endif
 #ifdef VITRINE
-  vitrine();
+    vitrine();
 #endif
-  test_main();s=0;
+    essais_de_base();
+    partie_trouvee = 0;
 #endif
-  title(s);world_loop();}
+    ecran_titre(partie_trouvee);
+    boucle_monde();
+}

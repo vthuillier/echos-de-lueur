@@ -37,7 +37,7 @@ go:
 2:cmp r1,r2
   strlo r3,[r1],#4
   blo 2b
-  ldr r0,=game_main
+  ldr r0,=jeu
   mov lr,pc
   bx r0
 3:b 3b

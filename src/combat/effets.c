@@ -1,0 +1,72 @@
+// Effets visuels des capacités.
+
+// Fait trembler le décor.
+static void secousse(int n) {
+    for (int i = 0; i < n; i++) {
+        decalage_x = (i & 2 ? 3 : -3) * (n - i) / n;
+        decalage_y = (i & 1 ? 2 : -2) * (n - i) / n;
+        images_combat(1);
+    }
+    decalage_x = decalage_y = 0;
+}
+
+static int zigzag(int p, int n) {
+    p %= 2 * n;
+    return p < n ? p - n / 2 : n + n / 2 - p;
+}
+
+static void particules(Camp *a, Camp *d, int t,
+                       int big) { // particules de l'attaquant vers la cible ; chaque humeur a sa trajectoire
+    if (partie.options & OPT_NOANIM) return;
+    int x0 = a->x + 24, y0 = a->y + 24, x1 = d->x + 24, y1 = d->y + 22, N = big ? 10 : 6;
+    static const s8 CX[8] = {0, 3, 4, 3, 0, -3, -4, -3}, CY[8] = {-4, -3, 0, 3, 4, 3, 0, -3};
+    for (int f = 0; f < 34 + N; f++) {
+        for (int i = 0; i < N; i++) {
+            int p = f * 2 - i * (big ? 4 : 6);
+            if (p < 0 || p > 40) {
+                sprites[8 + i].actif = 0;
+                continue;
+            }
+            int s = 0, u = 0, c = p < 20 ? p : 40 - p, X = x0 + (x1 - x0) * p / 40,
+                Y = y0 + (y1 - y0) * p / 40;
+            switch (t) {
+                case 0: s = (i % 3 - 1) * 8; break; // Raison : lignes bien rangées
+                case 1:
+                    s = (int)hasard(21) - 10;
+                    u = (int)hasard(15) - 7;
+                    break;                                    // Chaos : n'importe où
+                case 2: s = zigzag(p + i * 4, 12) * 2; break; // Rêve : une vague
+                case 3:
+                    X = x1 + CX[i & 7] * (40 - p) / 4;
+                    Y = y1 + CY[i & 7] * (40 - p) / 4;
+                    break;                               // Silence : un cercle qui se referme
+                case 4: s = -c * 2 + (i & 1) * 6; break; // Coeur : une grande arche
+                case 5: s = (i - N / 2) * p / 8; break;  // Verbe : un cône de mots
+                default: s = (i & 1 ? 1 : -1) * c * (i + 1) / 4;
+            }
+            place_sprite(8 + i, X + u, Y + s, 512 + t * 4, 0, 3 + t, 0);
+        }
+        images_combat(1);
+    }
+    cache_sprites(8, 8 + N);
+    if (big) {
+        joue_son(SON_COUP);
+        secousse(16);
+    }
+}
+
+// Étincelles d'un Écho irisé.
+static void eclat(Camp *s) {
+    static const s8 X[6] = {6, 40, 22, 2, 44, 24}, Y[6] = {8, 4, 26, 38, 34, -4};
+    joue_son(SON_OBTENU);
+    for (int f = 0; f < 48; f++) {
+        for (int i = 0; i < 6; i++)
+            if ((f + i * 5) % 16 < 8)
+                place_sprite(8 + i, s->x + X[i], s->y + Y[i] + 4 - (f >> 4), TUILE_PARTICULES + 4 * 4, 0, 14,
+                             0);
+            else
+                sprites[8 + i].actif = 0;
+        images_combat(1);
+    }
+    cache_sprites(8, 14);
+}

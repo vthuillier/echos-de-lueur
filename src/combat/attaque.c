@@ -1,0 +1,156 @@
+// Une attaque, du choix de l'adversaire jusqu'aux dégâts et aux effets.
+
+// Capacité choisie par l'adversaire. smart : 0 distrait, 1 sensé, 2 malin.
+static int meilleure_capacite(Camp *a, Camp *d, int smart) {
+    int b = -1, bs = -1;
+    for (int i = 0; i < 4; i++) {
+        int k = a->echo->capacites[i];
+        if (k == 255 || CAPACITES[k].cout > a->souffle) continue;
+        const Capacite *v = &CAPACITES[k];
+        int s =
+            v->puissance
+                ? v->puissance * efficacite(v->type, ESPECES[d->echo->espece].type) / 2 *
+                      (v->type == ESPECES[a->echo->espece].type ? 5 : 4) / 4
+                : (v->effet == EF_HEAL ? (a->echo->pv * 3 < pv_max(a->echo) ? 120 : 0)
+                   : (a->attaque || a->defense || d->trouble || d->usure || d->attaque || d->defense) ? 8
+                                                                                                      : 42);
+        s += hasard(smart > 1 ? 8 : smart ? 22 : 70);
+        if (s > bs) bs = s, b = k;
+    }
+    return b < 0 ? a->echo->capacites[0] : b;
+}
+
+// Joue une capacité de a contre d : animation, dégâts, effet.
+static void attaque(Camp *a, Camp *d, int k) {
+    const Capacite *v = &CAPACITES[k];
+    const char *n = ESPECES[a->echo->espece].nom, *dn = ESPECES[d->echo->espece].nom;
+    if (a->trouble) {
+        a->trouble--;
+        affiche_etats();
+        if (hasard(100) < 40) {
+            message(formate("%s est troublé et perd le fil...", n));
+            return;
+        }
+    }
+    a->souffle = a->souffle > v->cout ? a->souffle - v->cout : 0;
+    redessine_combat();
+    message(formate("%s utilise %s !", n, v->nom));
+    int o = a->x;
+    if (!(partie.options & OPT_NOANIM))
+        for (int i = 0; i < 8; i++) {
+            a->x = o + (a->de_dos ? 1 : -1) * (i < 4 ? i * 3 : (8 - i) * 3);
+            images_combat(1);
+        }
+    a->x = o;
+    if (hasard(100) >= v->precision) {
+        joue_son(SON_NON);
+        message("Raté !");
+        return;
+    }
+    joue_son(SON_BOUGE);
+    if (v->puissance || v->effet >= EF_ATKDN)
+        if (v->effet != EF_HEAL) particules(a, d, v->type, v->puissance >= 95);
+    if (v->puissance) {
+        static const u8 st[9] = {2, 2, 3, 3, 4, 5, 6, 7, 8};
+        int e = efficacite(v->type, ESPECES[d->echo->espece].type);
+        int at = valeur(a->echo, 1) * st[a->attaque + 4] / 4,
+            df = valeur(d->echo, 2) * st[d->defense + 4] / 4;
+        if (df < 1) df = 1;
+        int dm = ((2 * a->echo->niveau / 5 + 2) * v->puissance * at / df) / 42 + 2;
+        dm = dm * (e == 3 ? 3 : e == 1 ? 1 : 2) / 2;
+        if (e == 1) dm += dm / 5;
+        if (v->type == ESPECES[a->echo->espece].type) dm = dm * 5 / 4;
+        dm = dm * (85 + hasard(16)) / 100;
+        if (d->de_dos && !partie.difficulte) dm = dm * 3 / 4;
+        int cr = !hasard(16);
+        if (cr) dm = dm * 3 / 2;
+        if (dm < 1) dm = 1;
+        int h0 = d->echo->pv;
+        d->echo->pv = h0 > dm ? h0 - dm : 0;
+        h0 -= d->echo->pv;
+        joue_son(SON_COUP);
+        secoue = d->de_dos ? 2 : 1;
+        fondu = -6;
+        images_combat(2);
+        fondu = 0;
+        images_combat(14);
+        secoue = 0;
+        anime_pv(d);
+        if (cr) message("Coup critique !");
+        if (e == 3) message("C'est très efficace !");
+        if (e == 1) message("Ce n'est pas très efficace...");
+        if (v->effet == EF_DRAIN && a->echo->pv < pv_max(a->echo)) {
+            int x = pv_max(a->echo), h = a->echo->pv + h0 / 2 + 1;
+            a->echo->pv = h > x ? x : h;
+            joue_son(SON_SOIN);
+            anime_pv(a);
+            message(formate("%s puise des forces.", n));
+        }
+        if (!d->echo->pv) return;
+    }
+    switch (v->effet) {
+        case EF_DEFUP:
+            if (a->defense < 4) a->defense++;
+            joue_son(SON_MONTE);
+            message(formate("La Défense de %s monte !", n));
+            break;
+        case EF_ATKUP:
+            if (a->attaque < 4) a->attaque++;
+            joue_son(SON_MONTE);
+            message(formate("L'Attaque de %s monte !", n));
+            break;
+        case EF_ATKDN:
+            if (d->attaque > -4) d->attaque--;
+            joue_son(SON_BAISSE);
+            message(formate("L'Attaque de %s baisse !", dn));
+            break;
+        case EF_DEFDN2:
+            if (hasard(3)) break; /* fallthrough */
+        case EF_DEFDN:
+            if (d->defense > -4) d->defense--;
+            joue_son(SON_BAISSE);
+            message(formate("La Défense de %s baisse !", dn));
+            break;
+        case EF_TROUBLE:
+            if (!d->trouble) {
+                d->trouble = 2 + hasard(3);
+                joue_son(SON_BAISSE);
+                affiche_etats();
+                message(formate("%s est troublé !", dn));
+            } else
+                message("Sans effet.");
+            break;
+        case EF_USURE:
+            if (!d->usure) {
+                d->usure = 1;
+                joue_son(SON_BAISSE);
+                affiche_etats();
+                message(formate("La rumeur use %s !", dn));
+            } else
+                message("Sans effet.");
+            break;
+        case EF_SOUFFLE:
+            d->souffle = d->souffle > 4 ? d->souffle - 4 : 0;
+            affiche_etats();
+            message(formate("%s perd du Souffle !", dn));
+            break;
+        case EF_HEAL: {
+            int h = a->echo->pv + pv_max(a->echo) * 2 / 5, x = pv_max(a->echo);
+            a->echo->pv = h > x ? x : h;
+            joue_son(SON_SOIN);
+            anime_pv(a);
+            message(formate("%s reprend des forces.", n));
+        } break;
+    }
+}
+
+// Un Écho n'a plus de forces.
+static void tombe(Camp *s) {
+    joue_son(SON_BAISSE);
+    for (int i = 0; i < 14; i++) {
+        s->y += 6;
+        images_combat(1);
+    }
+    s->y = 200;
+    message(formate("%s n'a plus de forces !", ESPECES[s->echo->espece].nom));
+}

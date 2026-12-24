@@ -1,0 +1,175 @@
+// Dessin de l'interface : couleurs, rectangles, cadres, texte. Tout s'écrit dans ecran_ui, posé au-dessus du décor.
+
+enum {
+    ENCRE = 1,
+    BLANC,
+    CREME,
+    ORANGE,
+    GRIS,
+    VERT,
+    JAUNE,
+    ROUGE,
+    BLEU,
+    SOMBRE,
+    CLAIR,
+    TURQUOISE,
+    VIOLET,
+    ROSE,
+    NUIT
+};
+
+static const u16 COULEURS_UI[16] = {0,      0x1846, 0x7FFF, 0x6BBF, 0x297B, 0x4A31, 0x2EA9, 0x1F3E,
+                                    0x295D, 0x6E09, 0x28C5, 0x56F8, 0x52C5, 0x7E34, 0x4DFD, 0x1C63};
+static const u8 COULEUR_HUMEUR[7] = {TURQUOISE, JAUNE, VIOLET, GRIS, ROUGE, BLEU, CLAIR};
+
+static void palette_ui(void) { memcpy(palette + 240, COULEURS_UI, 32); }
+
+// Remplit un rectangle, huit pixels à la fois.
+RAPIDE static void rectangle(int x, int y, int w, int h, u32 c) {
+    if (x < 0) {
+        w += x;
+        x = 0;
+    }
+    if (y < 0) {
+        h += y;
+        y = 0;
+    }
+    if (x + w > 240) w = 240 - x;
+    if (y + h > 160) h = 160 - y;
+    if (w <= 0 || h <= 0) return;
+    ui_change = 1;
+    u32 f = c * 0x11111111u;
+    int x1 = x + w;
+    for (int cx = x >> 3; cx <= (x1 - 1) >> 3; cx++) {
+        int a = x - cx * 8, b = x1 - cx * 8;
+        u32 m = 0xFFFFFFFFu;
+        if (a > 0) m &= 0xFFFFFFFFu << (a * 4);
+        if (b < 8) m &= 0xFFFFFFFFu >> ((8 - b) * 4);
+        for (int j = y; j < y + h; j++) {
+            u32 *p = &ecran_ui[((j >> 3) * 30 + cx) * 8 + (j & 7)];
+            *p = (*p & ~m) | (f & m);
+        }
+    }
+}
+
+// Efface l'interface, pas le décor.
+static void efface_ecran(void) {
+    memset(ecran_ui, 0, sizeof ecran_ui);
+    ui_change = 1;
+}
+
+// Boîte à bord rouge et fond crème.
+static void cadre(int x, int y, int w, int h) {
+    rectangle(x + 1, y, w - 2, h, ENCRE);
+    rectangle(x, y + 1, w, h - 2, ENCRE);
+    rectangle(x + 2, y + 1, w - 4, h - 2, ORANGE);
+    rectangle(x + 1, y + 2, w - 2, h - 4, ORANGE);
+    rectangle(x + 3, y + 3, w - 6, h - 6, ENCRE);
+    rectangle(x + 4, y + 4, w - 8, h - 8, CREME);
+}
+
+static int largeur_lettre(u8 c) { return font_rows[c * 12] + (font_rows[c * 12] ? 1 : 0); }
+
+static int largeur_texte(const char *s) {
+    int w = 0;
+    while (*s) w += largeur_lettre(*s++);
+    return w;
+}
+
+// Dessine une lettre, rend sa largeur.
+RAPIDE static int lettre(int x, int y, u8 c, u32 col) {
+    const u16 *g = font_rows + c * 12;
+    int w = g[0];
+    if (!w) return 0;
+    for (int j = 0; j < 11; j++) {
+        u32 r = g[j + 1];
+        if (!r || y + j < 0 || y + j > 159) continue;
+        for (int i = 0; i < w; i++)
+            if ((r >> (w - 1 - i)) & 1) {
+                int X = x + i, Y = y + j;
+                if (X < 0 || X > 239) continue;
+                u32 *p = &ecran_ui[((Y >> 3) * 30 + (X >> 3)) * 8 + (Y & 7)];
+                int s = (X & 7) * 4;
+                *p = (*p & ~(15u << s)) | (col << s);
+            }
+    }
+    ui_change = 1;
+    return w + 1;
+}
+
+static int ecrit(int x, int y, const char *s, u32 c) {
+    while (*s) x += lettre(x, y, *s++, c);
+    return x;
+}
+
+static void ecrit_a_droite(int x, int y, const char *s, u32 c) { ecrit(x - largeur_texte(s), y, s, c); }
+
+static void ecrit_au_centre(int x, int y, const char *s, u32 c) { ecrit(x - largeur_texte(s) / 2, y, s, c); }
+
+static char *ajoute_nombre(char *o, int n) {
+    char b[12];
+    int i = 0;
+    if (n < 0) {
+        *o++ = '-';
+        n = -n;
+    }
+    do {
+        b[i++] = '0' + n % 10;
+        n /= 10;
+    } while (n);
+    while (i) *o++ = b[--i];
+    *o = 0;
+    return o;
+}
+
+static char tampons[4][512];
+static u8 tampon;
+
+// Remplace %s, %d et @ (nom du joueur). Le résultat vit jusqu'au quatrième appel suivant.
+static const char *formate(const char *f, ...) { // %s, %d, et @ pour le nom du joueur
+    char *o = tampons[tampon = (tampon + 1) & 3], *b = o;
+    __builtin_va_list a;
+    __builtin_va_start(a, f);
+    for (; *f; f++) {
+        if (*f == '%') {
+            f++;
+            if (*f == 's') {
+                const char *s = __builtin_va_arg(a, const char *);
+                while (*s) *o++ = *s++;
+            } else if (*f == 'd')
+                o = ajoute_nombre(o, __builtin_va_arg(a, int));
+            else
+                *o++ = *f;
+        } else if (*f == '@') {
+            for (const char *s = partie.nom; *s;) *o++ = *s++;
+        } else
+            *o++ = *f;
+    }
+    *o = 0;
+    __builtin_va_end(a);
+    return b;
+}
+
+// Écrit un texte en passant à la ligne tout seul. lh : hauteur d'une ligne.
+static void ecrit_lignes(int x, int y, int w, const char *s, u32 c, int lh) {
+    int X = x;
+    while (*s) {
+        const char *e = s;
+        int W = 0;
+        while (*e && *e != ' ') W += largeur_lettre(*e++);
+        if (X + W > x + w) {
+            X = x;
+            y += lh;
+        }
+        while (s < e) X += lettre(X, y, *s++, c);
+        if (*s == ' ') X += lettre(X, y, *s++, c);
+    }
+}
+
+static void cache_sprites(int a, int b) {
+    for (; a < b; a++) sprites[a].actif = 0;
+}
+
+static void place_sprite(int i, int x, int y, int tile, int size, int p, int prio) {
+    sprites[i] = (Sprite){x, y, tile, size, p, 0, prio, 1};
+}

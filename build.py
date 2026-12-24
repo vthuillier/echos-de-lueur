@@ -1,34 +1,112 @@
 #!/usr/bin/env python3
-"""Construit tout : python3 build.py            (GBA + web)
-Premier lancement : installe zig, numpy et binaryen dans .toolchain/ (rien dans le système)."""
-import subprocess as sp,sys,os,pathlib,base64,re,shutil,urllib.request
-R=pathlib.Path(__file__).resolve().parent; os.chdir(R); V=R/'.toolchain/venv'; PY=V/('Scripts/python.exe' if os.name=='nt' else 'bin/python')
-run=lambda *a: sp.run([str(x) for x in a],check=True)
-if not PY.exists(): run(sys.executable,'-m','venv',V); run(PY,'-m','pip','-q','install','ziglang','numpy')
-WO=R/'.toolchain/node/node_modules/binaryen/bin/wasm-opt'
-if not WO.exists(): sp.run('npm --prefix .toolchain/node install binaryen',shell=True,check=True)
-for d in('build/src','dist'): (R/d).mkdir(parents=True,exist_ok=True)
-T='TEST' if '--test' in sys.argv else ''; S='-test' if T else ''
-run(PY,'tools/gen.py')
-for f in(R/'src').glob('*'):   # la police est en latin-1 : œ et … ont une case à part
-    t=f.read_text('utf-8')
-    if f.suffix=='.c': t=t.replace('œ','\\001').replace('…','\\002').replace('../build/','../')
-    (R/'build/src'/f.name).write_bytes(t.encode('latin-1','replace'))
-Z=[PY,'-m','ziglang']; W=['-Wno-invalid-source-encoding','-Wno-multichar','-Wno-invalid-utf8','-std=gnu11','-ffreestanding','-fno-sanitize=all','-fno-stack-protector']+(['-DTEST'] if T else [])+[a for a in sys.argv if a.startswith('-D')]
-run(*Z,'cc','-target','wasm32-freestanding','-O2',*W,'-nostdlib','-Wl,--no-entry','-Wl,-z,stack-size=65536','-o','build/game.wasm','build/src/main.c','build/src/web.c')
-run('node',WO,'build/game.wasm','-O2','--asyncify','--pass-arg=asyncify-imports@env.frame','--enable-bulk-memory','--enable-nontrapping-float-to-int','--enable-sign-ext','--enable-mutable-globals','--enable-multivalue','--enable-reference-types','-o',f'build/game{S}.async.wasm')
-A=['-target','thumb-freestanding-eabi','-mcpu=arm7tdmi','-O2',*W,'-fno-unwind-tables','-fno-asynchronous-unwind-tables','-c']
-for s in('main.c','gba.c'): run(*Z,'cc',*A,'-mthumb','-o',f'build/{s}.o',f'build/src/{s}')
-run(*Z,'cc','-target','arm-freestanding-eabi','-mcpu=arm7tdmi','-c','-o','build/crt0.o','src/crt0.s')
-run(*Z,'ld.lld','-T','src/gba.ld','-o','build/game.elf','build/crt0.o','build/main.c.o','build/gba.c.o')
-run(*Z,'objcopy','-O','binary','build/game.elf','build/game.gba')
-# En-tête exigé par la vraie console : outil gbafix de devkitPro
-fx=R/'.toolchain/gbafix'
-if not fx.exists():
-    urllib.request.urlretrieve('https://raw.githubusercontent.com/devkitPro/gba-tools/master/src/gbafix.c',R/'.toolchain/gbafix.c')
-    run(*Z,'cc','-w','-DPACKAGE_VERSION="1"','-DPACKAGE_STRING="gbafix"','-o',fx,R/'.toolchain/gbafix.c')
-out=R/('build/test.gba' if T else 'dist/echos-de-lueur.gba'); b=(R/'build/game.gba').read_bytes(); b+=b'\0'*(-len(b)%4); out.write_bytes(b); run(fx,out,'-tECHOSLUEUR','-cELUF','-mCL','-r0')
-print('ROM',out.stat().st_size//1024,'Ko')
-if not T:
-    h=(R/'web/index.html').read_text('utf-8'); w=base64.b64encode((R/'build/game.async.wasm').read_bytes()).decode()
-    (R/'dist/index.html').write_text(h.replace('/*WASM*/',w),'utf-8'); print('Web',(R/'dist/index.html').stat().st_size//1024,'Ko')
+"""Construit le jeu : la ROM Game Boy Advance et la page web.
+
+    python3 build.py                 construit dist/echos-de-lueur.gba et dist/index.html
+    python3 build.py --test          construit la version jouée par le robot (build/test.gba et .wasm)
+    python3 build.py --test -DNOM    idem, avec une option de compilation (voir docs/ARCHITECTURE.md)
+
+Au premier lancement, les outils (zig, numpy, binaryen, gbafix) sont installés dans .toolchain/.
+Rien n'est installé dans le système.
+"""
+
+import base64
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+import urllib.request
+
+RACINE = pathlib.Path(__file__).resolve().parent
+OUTILS = RACINE / ".toolchain"
+PYTHON = OUTILS / "venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+WASM_OPT = OUTILS / "node/node_modules/binaryen/bin/wasm-opt"
+GBAFIX = OUTILS / "gbafix"
+GBAFIX_SOURCE = "https://raw.githubusercontent.com/devkitPro/gba-tools/master/src/gbafix.c"
+
+ESSAI = "--test" in sys.argv
+DEFINITIONS = [a for a in sys.argv if a.startswith("-D")] + (["-DTEST"] if ESSAI else [])
+OPTIONS_C = [
+    "-std=gnu11", "-O2", "-g0", "-ffreestanding", "-fno-sanitize=all", "-fno-stack-protector",
+    "-Wno-invalid-source-encoding", "-Wno-multichar", "-Wno-invalid-utf8", *DEFINITIONS,
+]  # fmt: skip
+SRC = "build/src"
+
+
+def lance(*commande):
+    subprocess.run([str(c) for c in commande], check=True)
+
+
+def zig(*arguments):
+    lance(PYTHON, "-m", "ziglang", *arguments)
+
+
+def installe_outils():
+    if not PYTHON.exists():
+        lance(sys.executable, "-m", "venv", OUTILS / "venv")
+        lance(PYTHON, "-m", "pip", "-q", "install", "ziglang", "numpy")
+    if not WASM_OPT.exists():
+        subprocess.run("npm --prefix .toolchain/node install binaryen", shell=True, check=True)
+
+
+def prepare_sources():
+    """Copie src/ dans build/src en latin-1, l'encodage de la police (œ et … y ont une case à part)."""
+    shutil.rmtree(SRC, ignore_errors=True)
+    for fichier in (RACINE / "src").rglob("*"):
+        if not fichier.is_file() or fichier.name.startswith("."):
+            continue
+        texte = fichier.read_text("utf-8")
+        if fichier.suffix == ".c":
+            texte = texte.replace("œ", "\\001").replace("…", "\\002")
+        copie = RACINE / SRC / fichier.relative_to(RACINE / "src")
+        copie.parent.mkdir(parents=True, exist_ok=True)
+        copie.write_bytes(texte.encode("latin-1", "replace"))
+
+
+def construit_web():
+    zig("cc", "-target", "wasm32-freestanding", *OPTIONS_C, "-nostdlib", "-Wl,--no-entry",
+        "-Wl,-z,stack-size=65536", "-o", "build/game.wasm", f"{SRC}/main.c", f"{SRC}/plateforme/web.c")  # fmt: skip
+    # Asyncify permet au C d'attendre l'image suivante, ce que le navigateur interdit sinon.
+    sortie = f"build/game{'-test' if ESSAI else ''}.async.wasm"
+    lance("node", WASM_OPT, "build/game.wasm", "-O2", "--asyncify", "--pass-arg=asyncify-imports@env.frame",
+          "--enable-bulk-memory", "--enable-nontrapping-float-to-int", "--enable-sign-ext",
+          "--enable-mutable-globals", "--enable-multivalue", "--enable-reference-types", "-o", sortie)  # fmt: skip
+    if ESSAI:
+        return
+    page = (RACINE / "web/index.html").read_text("utf-8")
+    code = base64.b64encode((RACINE / sortie).read_bytes()).decode()
+    finale = RACINE / "dist/index.html"
+    finale.write_text(page.replace("/*WASM*/", code), "utf-8")
+    print("Web", finale.stat().st_size // 1024, "Ko")
+
+
+def construit_gba():
+    cible = ["-target", "thumb-freestanding-eabi", "-mcpu=arm7tdmi", "-mthumb",
+             "-fno-unwind-tables", "-fno-asynchronous-unwind-tables", "-c"]  # fmt: skip
+    zig("cc", *cible, *OPTIONS_C, "-o", "build/main.o", f"{SRC}/main.c")
+    zig("cc", *cible, *OPTIONS_C, "-o", "build/gba.o", f"{SRC}/plateforme/gba.c")
+    zig("cc", "-target", "arm-freestanding-eabi", "-mcpu=arm7tdmi", "-c", "-o", "build/crt0.o",
+        "src/plateforme/crt0.s")  # fmt: skip
+    zig("ld.lld", "-T", "src/plateforme/gba.ld", "-o", "build/game.elf",
+        "build/crt0.o", "build/main.o", "build/gba.o")  # fmt: skip
+    zig("objcopy", "-O", "binary", "build/game.elf", "build/game.gba")
+    # La vraie console refuse une ROM sans en-tête valide : gbafix (devkitPro) l'écrit.
+    if not GBAFIX.exists():
+        urllib.request.urlretrieve(GBAFIX_SOURCE, OUTILS / "gbafix.c")
+        zig("cc", "-w", '-DPACKAGE_VERSION="1"', '-DPACKAGE_STRING="gbafix"', "-o", GBAFIX, OUTILS / "gbafix.c")
+    rom = RACINE / ("build/test.gba" if ESSAI else "dist/echos-de-lueur.gba")
+    contenu = (RACINE / "build/game.gba").read_bytes()
+    rom.write_bytes(contenu + b"\0" * (-len(contenu) % 4))
+    lance(GBAFIX, rom, "-tECHOSLUEUR", "-cELUF", "-mCL", "-r0")
+    print("ROM", rom.stat().st_size // 1024, "Ko")
+
+
+if __name__ == "__main__":
+    os.chdir(RACINE)
+    installe_outils()
+    for dossier in ("build", "dist"):
+        os.makedirs(dossier, exist_ok=True)
+    lance(PYTHON, "tools/gen.py")
+    prepare_sources()
+    construit_gba()
+    construit_web()

@@ -1,0 +1,4 @@
+# Mise en forme du Python : .toolchain/venv/bin/ruff format tools build.py
+line-length = 118
+[format]
+quote-style = "preserve"
