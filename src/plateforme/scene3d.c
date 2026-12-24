@@ -28,7 +28,7 @@ enum { SOL, DECOR, VITRES, EAU };
 typedef struct {
     Modele m;
     s16 min[3], max[3];
-    u32 genre, rien;
+    u32 genre, peints; // rang du premier indice à peindre : avant, il n'y a que du contour
 } Morceau;
 
 typedef struct {
@@ -61,8 +61,10 @@ static Modele *fiche_echos;
 static int nb_echos;
 static bool pret;
 u32 scene3d_triangles; // demandés à la puce depuis le début de l'image
+bool scene3d_peine;
 static bool sobre;     // la puce peine : le décor perd son contour, les personnages gardent le leur
 
+#define NB_MORCEAUX 25 // d'Échos nés d'un mot, à la fin du fichier
 #define NB_CASIERS 10
 static struct {
     int echo;
@@ -206,9 +208,25 @@ static void colore(u8 *donnees, const Modele *m, const u16 *de, const u16 *vers)
     }
 }
 
-// Rend le casier où se trouve un Écho, lu sur la carte SD s'il le faut. -1 si c'est impossible.
+// Les modèles qui composent un Écho : un seul, ou cinq morceaux pour celui qui est né d'un mot.
+static int pieces(int echo, int *p) {
+    int especes = nb_echos - NB_MORCEAUX;
+    if (echo < MODELE_MOT) {
+        *p = echo;
+        return echo >= 0 && echo < especes;
+    }
+    p[0] = especes + (echo & 3);
+    p[1] = especes + 4 + (echo >> 2 & 7);
+    p[2] = especes + 9 + (echo >> 5 & 7);
+    p[3] = especes + 14 + (echo >> 8 & 7);
+    p[4] = especes + 20 + (echo >> 11 & 7);
+    return 5;
+}
+
+// Rend le casier où se trouve un Écho, lu dans le jeu s'il le faut. -1 si c'est impossible.
 static int casier(int echo, const u16 *de, const u16 *vers) {
-    if (echo < 0 || echo >= nb_echos) return -1;
+    int p[5], np = pieces(echo, p);
+    if (!np) return -1;
     if (de == vers) vers = 0;
     int vieux = 0;
     for (int i = 0; i < NB_CASIERS; i++) {
@@ -218,20 +236,37 @@ static int casier(int echo, const u16 *de, const u16 *vers) {
         }
         if (casiers[i].vu < casiers[vieux].vu) vieux = i;
     }
-    Modele m = fiche_echos[echo];
-    u32 n = m.indices + m.nb_indices * 2 - m.sommets;
+    Modele m = {0};
+    for (int i = 0; i < np; i++) {
+        const Modele *q = &fiche_echos[p[i]];
+        m.nb_sommets += q->nb_sommets, m.nb_indices += q->nb_indices, m.nb_contour += q->nb_contour;
+    }
+    m.indices = m.nb_sommets * sizeof(Sommet3);
+    u32 n = m.indices + m.nb_indices * 2;
     if (casiers[vieux].place < n) {
         if (casiers[vieux].donnees) linearFree(casiers[vieux].donnees);
         casiers[vieux].donnees = linearAlloc(n);
         casiers[vieux].place = casiers[vieux].donnees ? n : 0;
         if (!casiers[vieux].donnees) return -1;
     }
-    fseek(fichier_echos, m.sommets, SEEK_SET);
-    if (fread(casiers[vieux].donnees, 1, n, fichier_echos) != n) return -1;
-    if (vers) colore(casiers[vieux].donnees, &m, de, vers);
-    GSPGPU_FlushDataCache(casiers[vieux].donnees, n);
-    m.indices -= m.sommets;
-    m.sommets = 0;
+    casiers[vieux].echo = -1; // tant que la lecture n'est pas finie
+    u8 *d = casiers[vieux].donnees;
+    u16 *contour = (u16 *)(d + m.indices), *reste = contour + m.nb_contour;
+    u32 base = 0;
+    for (int i = 0; i < np; i++) { // les triangles à contour de tous les morceaux d'abord
+        const Modele *q = &fiche_echos[p[i]];
+        fseek(fichier_echos, q->sommets, SEEK_SET);
+        if (fread(d + base * sizeof(Sommet3), sizeof(Sommet3), q->nb_sommets, fichier_echos) != q->nb_sommets) return -1;
+        fseek(fichier_echos, q->indices, SEEK_SET);
+        u32 fins = q->nb_indices - q->nb_contour;
+        if (fread(contour, 2, q->nb_contour, fichier_echos) != q->nb_contour || fread(reste, 2, fins, fichier_echos) != fins)
+            return -1;
+        for (u32 k = 0; k < q->nb_contour; k++) *contour++ += base;
+        for (u32 k = 0; k < fins; k++) *reste++ += base;
+        base += q->nb_sommets;
+    }
+    if (vers) colore(d, &m, de, vers);
+    GSPGPU_FlushDataCache(d, n);
     casiers[vieux].m = m;
     casiers[vieux].echo = echo;
     casiers[vieux].teintes = vers;
@@ -321,9 +356,11 @@ bool scene3d_init(void) {
     // la rampe : de l'ombre bleutée à la pleine lumière, presque sans dégradé
     if (!C3D_TexInit(&tex_rampe, 64, 8, GPU_RGBA8)) return false;
     for (int x = 0; x < 64; x++) {
-        float t = (x - 30) / 4.f;
+        float t = (x - 30) / 4.f, h = (x - 55) / 3.f; // ombre, puis pleine lumière, puis un reflet
         t = t < 0 ? 0 : t > 1 ? 1 : t;
-        for (int y = 0; y < 8; y++) point(&tex_rampe, x, y, 172 + 83 * t, 166 + 89 * t, 212 + 43 * t, 255);
+        h = h < 0 ? 0 : h > 1 ? 1 : h;
+        for (int y = 0; y < 8; y++)
+            point(&tex_rampe, x, y, 162 + 75 * t + 18 * h, 156 + 81 * t + 18 * h, 206 + 34 * t + 12 * h, 255);
     }
     C3D_TexFlush(&tex_rampe);
     C3D_TexSetFilter(&tex_rampe, GPU_LINEAR, GPU_LINEAR);
@@ -366,6 +403,27 @@ static void sol_sous(float x, float y, float *X, float *Z, float *distance) {
     *X = (x - 120) * t * *distance;
 }
 
+// La caméra du combat arrive de côté, respire, puis s'approche de celui qui attaque ou de celui qui est touché. Tout
+// reste placé d'après sa position de repos : seul le regard bouge.
+static void filme_le_combat(float sx, float sy) {
+    static u32 vue, debut;
+    static float x, y, z;
+    if (scene.image - vue > 20) debut = scene.image, x = y = z = 0;
+    if (vue != scene.image) {
+        float bx = scene.regard == 1 ? .4f : scene.regard == 2 ? -.35f : 0, bz = scene.regard == 1 ? -.75f : scene.regard == 2 ? -.35f : 0;
+        x += (bx - x) * .09f;
+        y += ((scene.regard ? -.12f : 0) - y) * .09f;
+        z += (bz - z) * .09f;
+    }
+    vue = scene.image;
+    float t = scene.image / 60.f, e = 1 - (scene.image - debut) / 100.f;
+    e = e < 0 ? 0 : e * e * e;
+    float ox = x + sinf(t * .45f) * .16f + 3.4f * e, oy = HAUTEUR + y + sinf(t * .31f) * .05f + 1.1f * e, oz = z - 1.2f * e;
+    // il regarde le point du sol que la caméra au repos a au milieu de l'image
+    float d = HAUTEUR / sinf(PENTE);
+    regarde(FVec3_New(ox + sx, oy + sy, oz), FVec3_New(sx + x * .55f, sy, -d * cosf(PENTE)), CHAMP_COMBAT);
+}
+
 bool scene3d_prepare(void) {
     scene3d_triangles = 0;
     if (!pret || scene.genre == SCENE_PLATE) return false;
@@ -374,7 +432,13 @@ bool scene3d_prepare(void) {
     int ici = scene.genre * 256 + scene.carte;
     if (ici != ou) ou = ici, retard = 0, sobre = false;
     retard = C3D_GetDrawingTime() > 15 ? retard + 1 : 0;
-    if (retard > 30) sobre = true;
+    if (retard > 30) { // d'abord le lissage de l'image, puis le contour du décor
+        static bool lisse = true;
+        sobre = !lisse;
+        scene3d_peine = lisse;
+        lisse = false;
+        retard = 0;
+    }
     Lieu *l = scene.genre == SCENE_MONDE ? &monde : &arene;
     if (!ouvre(l, scene.genre == SCENE_MONDE ? scene.carte : 200 + scene.ambiance)) return false;
     for (int i = 0; i < 3; i++) teinte[i] = l == &arene && l->e->brille ? 1 : scene.teinte[i] / 32.f;
@@ -393,8 +457,7 @@ bool scene3d_prepare(void) {
         for (int i = 0; i < scene.nb_acteurs; i++) // les Échos qui se promènent
             if (scene.acteurs[i].echo >= 0) casier(scene.acteurs[i].echo, 0, 0);
     } else {
-        sx *= .02f, sy *= .02f; // une secousse
-        regarde(FVec3_New(sx, HAUTEUR + sy, 0), FVec3_New(sx, HAUTEUR + sy - sinf(PENTE), -cosf(PENTE)), CHAMP_COMBAT);
+        filme_le_combat(sx * .02f, sy * .02f);
         camera.focale = 4.6f;
         camera.ecart = .13f;
         camera.pres = 1.2f;
@@ -413,7 +476,27 @@ bool scene3d_combattant(int n) {
 }
 
 void scene3d_accroche(float *x, float *y) {
-    projette((scene.vue_x + *x) / 16, .5f, (scene.vue_y + *y) / 16 + .5f, x, y);
+    if (scene.genre == SCENE_MONDE) {
+        projette((scene.vue_x + *x) / 16, .5f, (scene.vue_y + *y) / 16 + .5f, x, y);
+        return;
+    }
+    // au combat : à la distance de l'un ou l'autre camp, vu de la caméra au repos
+    float X, Z, da, db, t = tanf(CHAMP_COMBAT / 2) / 80, k = (*x - 44) / 140;
+    sol_sous(44, 110, &X, &Z, &da);
+    sol_sous(184, 72, &X, &Z, &db);
+    k = k < 0 ? 0 : k > 1 ? 1 : k;
+    float d = da + (db - da) * k, h = (80 - *y) * t * d;
+    projette((*x - 120) * t * d, HAUTEUR - d * sinf(PENTE) + h * cosf(PENTE), -d * cosf(PENTE) - h * sinf(PENTE), x, y);
+}
+
+static const Combattant *portrait(int n) {
+    const Sprite *s = &sprites[n];
+    return s->taille == 3 && !(s->tuile & 63) ? &scene.dessins[s->tuile >> 6 & 15] : 0;
+}
+
+bool scene3d_portrait_pret(int n) {
+    const Combattant *c = pret ? portrait(n) : 0;
+    return c && c->couleurs && casier(c->echo, c->couleurs, c->teintes) >= 0;
 }
 
 u32 scene3d_fond(void) {
@@ -432,14 +515,16 @@ static void uni(int ou, float a, float b, float c, float d) { C3D_FVUnifSet(GPU_
 
 static void os(int n, const C3D_Mtx *m) { C3D_FVUnifMtx3x4(GPU_VERTEX_SHADER, u_os + n * 3, m); }
 
-static void faces(const u8 *base, const Modele *m, u32 n) {
+static void faces_de(const u8 *base, const Modele *m, u32 debut, u32 n) {
     if (!n) return;
     scene3d_triangles += n / 3;
     C3D_BufInfo *b = C3D_GetBufInfo();
     BufInfo_Init(b);
     BufInfo_Add(b, base + m->sommets, sizeof(Sommet3), 3, 0x210);
-    C3D_DrawElements(GPU_TRIANGLES, n, C3D_UNSIGNED_SHORT, base + m->indices);
+    C3D_DrawElements(GPU_TRIANGLES, n, C3D_UNSIGNED_SHORT, base + m->indices + debut * 2);
 }
+
+static void faces(const u8 *base, const Modele *m, u32 n) { faces_de(base, m, 0, n); }
 
 enum { PEINT, CONTOUR, HALO, OMBRE };
 
@@ -527,7 +612,8 @@ static void dessine_lieu(const Lieu *l) {
     maniere(PEINT);
     encre(GPU_TEXTURE0, &tex_rampe, 0);
     for (int i = 0; i < l->e->nb_morceaux; i++)
-        if (vu[i] && l->morceaux[i].genre == DECOR) faces(base, &l->morceaux[i].m, l->morceaux[i].m.nb_indices);
+        if (vu[i] && l->morceaux[i].genre == DECOR)
+            faces_de(base, &l->morceaux[i].m, l->morceaux[i].peints, l->morceaux[i].m.nb_indices - l->morceaux[i].peints);
     // les vitres : ciel le jour, lampe la nuit
     couleur_unie(.62f * teinte[0] * (1 - nuit) + nuit, .87f * teinte[1] * (1 - nuit) + .84f * nuit,
                  teinte[2] * (1 - nuit) + .42f * nuit);
@@ -546,6 +632,9 @@ static void dessine_lieu(const Lieu *l) {
     for (int i = 0; i < l->e->nb_morceaux; i++)
         if (vu[i] && l->morceaux[i].genre == SOL) faces(base, &l->morceaux[i].m, l->morceaux[i].m.nb_indices);
     if (l->e->brille) couleur_unie(1, 1, 1);
+    Mtx_Identity(&m);
+    Mtx_Translate(&m, 0, sinf(t * 1.3f) * .022f, 0, true); // l'eau monte et descend : la rive avance et recule
+    os(0, &m);
     uni(u_sol, .25f, t * .03f + sinf(t * .8f) * .02f, .3f, t * .02f);
     encre(GPU_TEXTURE1, (C3D_Tex *)&l->eau, 1);
     C3D_AlphaBlend(GPU_BLEND_ADD, GPU_BLEND_ADD, GPU_SRC_ALPHA, GPU_ONE_MINUS_SRC_ALPHA, GPU_ZERO, GPU_ONE);
@@ -629,6 +718,14 @@ static void ombres_et_halos_du_monde(void) {
         float r = a->genre == 2 ? .24f : .46f;
         dessine_disque(a->px / 16.f + .53f, .03f, a->py / 16.f + .64f, r, r * .75f, false);
     }
+    if (scene.ambiance < 7 && scene.teinte[1] > 28) { // l'ombre des nuages qui passent
+        uni(u_reglage, 1, .2f, 0, 0);
+        for (int i = 0; i < 4; i++) {
+            float L = monde.e->large + 12, H = monde.e->haut + 10, t = scene.image / 60.f;
+            float x = fmodf(i * 11.3f + t * .45f, L) - 8, z = fmodf(i * 7.7f + t * .12f, H) - 9;
+            for (int k = 0; k < 3; k++) dessine_disque(x + k * 1.9f, .05f, z + (k == 1 ? -.6f : .3f), 2.6f, 1.9f, false);
+        }
+    }
     if (nuit <= 0) return;
     maniere(HALO);
     uni(u_reglage, 1, nuit * .5f, 0, 0);
@@ -636,7 +733,10 @@ static void ombres_et_halos_du_monde(void) {
         const Lumiere *l = &monde.lumieres[i];
         if (l->sorte == 2) continue;
         float x = l->x / 256.f, y = l->y / 256.f, z = l->z / 256.f, r = l->sorte ? 1.3f : .75f;
-        couleur_unie(1, .7f, .32f);
+        if (l->sorte == 3)
+            couleur_unie(.3f, .85f, .9f); // un cristal
+        else
+            couleur_unie(1, .7f, .32f);
         dessine_disque(x, y, z + .1f, r, r, true);
         dessine_disque(x, .04f, z + .5f, r * 1.8f, r * 1.3f, false);
     }
@@ -649,41 +749,111 @@ static void ombres_et_halos_du_monde(void) {
         }
 }
 
+// Fond tout ce qui suit dans une couleur unie. force : de 0 à 1.
+static void eclaircit(u16 c, float force) {
+    C3D_TexEnv *e = C3D_GetTexEnv(1);
+    C3D_TexEnvInit(e);
+    if (force <= 0) return;
+    C3D_TexEnvColor(e, (c & 31) * 255 / 31 | (c >> 5 & 31) * 255 / 31 << 8 | (c >> 10 & 31) * 255 / 31 << 16 | (u32)(force * 255) << 24);
+    C3D_TexEnvSrc(e, C3D_RGB, GPU_CONSTANT, GPU_PREVIOUS, GPU_CONSTANT);
+    C3D_TexEnvOpRgb(e, GPU_TEVOP_RGB_SRC_COLOR, GPU_TEVOP_RGB_SRC_COLOR, GPU_TEVOP_RGB_SRC_ALPHA);
+    C3D_TexEnvFunc(e, C3D_RGB, GPU_INTERPOLATE);
+}
+
+static void couleur_du_choc(int ou, float force) {
+    u16 c = scene.lumiere_choc;
+    uni(ou, (c & 31) / 31.f * force, (c >> 5 & 31) / 31.f * force, (c >> 10 & 31) / 31.f * force, 0);
+}
+
 static void dessine_combattants(void) {
-    for (int passe = 0; passe < 2; passe++)
+    for (int passe = 0; passe < 3; passe++) // les ombres, les Échos, puis la lumière des coups
         for (int n = 4; n <= 5; n++) {
             const Sprite *s = &sprites[n];
-            if (!s->actif || s->x < -70 || s->x > 270 || s->taille != 3 || (s->tuile != 320 && s->tuile != 384)) continue;
+            if (s->x < -70 || s->x > 270 || s->taille != 3 || (s->tuile != 320 && s->tuile != 384)) continue;
             int k = s->tuile == 384;
             const Combattant *c = &scene.camps[k];
-            // la hauteur de repos vient de entre_en_scene() ; au-dessus, il saute
-            float X, Z, d, repos = k ? 48 : 10, t = scene.image / 60.f + k;
+            // la hauteur de repos vient de entre_en_scene() ; au-dessus il saute, en dessous il tombe
+            float X, Z, d, repos = k ? 48 : 10, t = scene.image / 60.f + k, chute = c->tombe ? (s->y - repos - 2) / 60.f : 0;
+            chute = chute < 0 ? 0 : chute > 1 ? 1 : chute;
             sol_sous(s->x + 32, repos + 62, &X, &Z, &d);
+            float choc = c->choc / 24.f, e = c->elan / 24.f;
+            if (passe == 2) {
+                if (!c->choc && !c->elan) continue;
+                encre(0, 0, 0);
+                maniere(HALO);
+                uni(u_eclat, 0, 0, 0, 0);
+                couleur_du_choc(u_teinte, 1);
+                float p = c->choc ? 1 - choc : e, r = (k ? .7f : 1) * (.5f + 1.9f * p), force = c->choc ? choc : sinf(e * M_PI) * .5f;
+                uni(u_reglage, 1, force * .9f, 0, 0);
+                dessine_disque(X, .05f, Z, r * 1.3f, r, false);
+                dessine_disque(X, k ? .6f : .95f, Z + .7f, r * .8f, r * .8f, true);
+                continue;
+            }
+            if (!s->actif || chute >= 1) continue;
             if (!passe) {
                 encre(0, 0, 0);
                 maniere(OMBRE);
                 couleur_unie(.12f, .1f, .28f);
-                uni(u_reglage, 1, .6f, 0, 0);
+                uni(u_reglage, 1, .6f * (1 - chute), 0, 0);
                 float r = k ? .55f : .86f;
                 dessine_disque(X + r * .12f, .035f, Z, r, r * .7f, false);
                 continue;
             }
             int q = casier(c->echo, c->couleurs, c->teintes);
             if (q < 0) continue;
-            float saut = (repos - s->y) * d * tanf(CHAMP_COMBAT / 2) / 80, e = c->elan / 24.f, bond = sinf(e * M_PI),
-                  souffle = sinf(t * 2.6f) * .022f, taille = k ? .98f : 1.46f;
-            if (saut < 0) saut = saut > -.08f ? 0 : saut;
+            float saut = (repos - s->y) * d * tanf(CHAMP_COMBAT / 2) / 80, bond = sinf(e * M_PI),
+                  souffle = sinf(t * 2.6f) * .022f + sinf(choc * M_PI) * .12f, taille = (k ? .98f : 1.38f) * (1 - chute * .35f);
+            if (saut < 0) saut = 0;
+            // il prend son élan en se ramassant, puis se jette en avant
+            if (e > .72f) souffle -= sinf((1 - e) / .28f * M_PI) * .13f;
             C3D_Mtx m;
             Mtx_Identity(&m);
             Mtx_Translate(&m, X + bond * (k ? .7f : -.7f), saut + bond * .35f, Z + bond * (k ? -.7f : .7f), true);
-            Mtx_RotateY(&m, k ? M_PI - .75f : -.42f, true);
-            Mtx_RotateX(&m, bond * .3f, true);
+            Mtx_RotateY(&m, (k ? M_PI - .75f : -.42f) + sinf(t * .7f) * .05f, true);
+            Mtx_RotateX(&m, bond * .3f - sinf(choc * M_PI) * .34f, true);
+            Mtx_RotateZ(&m, chute * 1.35f, true);
             Mtx_Scale(&m, taille * (1 - souffle), taille * (1 + souffle), taille * (1 - souffle));
             encre(GPU_TEXTURE0, &tex_rampe, 0);
             eclaire();
             os(0, &m);
+            eclaircit(0x7FFF, choc > .75f ? .75f : 0);
             peau(casiers[q].donnees, &casiers[q].m);
+            eclaircit(0, 0);
         }
+}
+
+// Un Écho seul, au milieu d'un menu ou d'une scène de cinéma, à la place de son dessin de 64 pixels.
+void scene3d_portrait(int n, float grand, float ecart) {
+    const Sprite *s = &sprites[n];
+    const Combattant *c = portrait(n);
+    int q = c ? casier(c->echo, c->couleurs, c->teintes) : -1;
+    if (q < 0) return;
+    // l'écran fait 240 / grand pixels du jeu de haut, et 40 de ces pixels font une unité
+    const float D = 7, h = 120 / grand / 40, t = scene.image / 60.f + n * 1.3f;
+    C3D_Mtx p, vp, m;
+    regarde(FVec3_New(0, 1.75f, D), FVec3_New(0, .72f, 0), 2 * atanf(h / D));
+    // le regard reste droit ; toute l'image glisse pour poser l'Écho à sa place
+    float kx = (s->x + 32 - 120) / 40.f / D, ky = (80 - s->y - 32) / 40.f / D;
+    camera.vue.r[0] = FVec4_Subtract(camera.vue.r[0], FVec4_Scale(camera.vue.r[2], kx));
+    camera.vue.r[1] = FVec4_Subtract(camera.vue.r[1], FVec4_Scale(camera.vue.r[2], ky));
+    Mtx_PerspStereoTilt(&p, camera.champ, C3D_AspectRatioTop, 1, 20, ecart * .11f, D, false);
+    Mtx_Multiply(&vp, &p, &camera.vue);
+    C3D_BindProgram(&programme);
+    C3D_SetAttrInfo(&attributs);
+    C3D_FVUnifMtx4x4(GPU_VERTEX_SHADER, u_projection, &vp);
+    uni(u_sol, 0, 0, 0, 0);
+    uni(u_lampe, 0, 0, 0, 1);
+    uni(u_flamme, 0, 0, 0, 0);
+    couleur_unie(1, 1, 1);
+    float souffle = sinf(t * 2.6f) * .02f;
+    Mtx_Identity(&m);
+    Mtx_RotateY(&m, (s->miroir ? -.3f : .3f) + sinf(t * .8f) * .42f, true);
+    Mtx_Scale(&m, 1 - souffle, 1 + souffle, 1 - souffle);
+    os(0, &m);
+    encre(GPU_TEXTURE0, &tex_rampe, 0);
+    eclaircit(c->lumiere, c->blanc / 16.f);
+    peau(casiers[q].donnees, &casiers[q].m);
+    eclaircit(0, 0);
 }
 
 void scene3d_dessine(float ecart) {
@@ -698,6 +868,11 @@ void scene3d_dessine(float ecart) {
     uni(u_flamme, 0, 0, 0, 0);
     eclaire();
     if (scene.genre == SCENE_COMBAT) {
+        for (int k = 0; k < 2; k++) // un coup éclaire tout autour de lui
+            if (scene.camps[k].choc) {
+                uni(u_lampe, k ? -1.35f : 2.3f, .9f, k ? -4.6f : -8, 1 / 30.f);
+                couleur_du_choc(u_flamme, scene.camps[k].choc / 24.f);
+            }
         dessine_lieu(&arene);
         dessine_combattants();
     } else {

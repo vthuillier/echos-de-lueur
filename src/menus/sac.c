@@ -20,9 +20,15 @@ static int menu_sac(int battle, int *tg) {
             ecrit_a_droite(222, 27 + j * 14, formate("x%d", partie.objets[id[i]]), i == c ? BLANC : ENCRE);
         }
         if (n) ecrit(16, 130, OBJETS[id[c]].description, ENCRE);
+        annonce_au_bas(BAS_SAC, c);
         do image_suivante();
         while (!touches_neuves);
         joue_son(SON_BOUGE);
+        int doigt = bas_fin();
+        if (doigt >= 0 && doigt != c) { // le doigt montre d'abord, et utilise la deuxième fois
+            c = doigt;
+            continue;
+        }
         if (touches_neuves & T_B || !n) {
             efface_ecran();
             return -1;

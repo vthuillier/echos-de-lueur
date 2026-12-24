@@ -27,6 +27,7 @@ IGNORES = {
     'PartieV3 et Partie divergent',  # message du compilateur
     'ces drapeaux doivent se suivre',
     'trop de veillées',
+    'A', 'B', 'START', '3D',  # sur l'écran tactile
     'langue',  # nom d'une fonction pour la page web
 }
 

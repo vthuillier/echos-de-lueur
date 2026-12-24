@@ -174,6 +174,9 @@ static void attaque(Camp *a, Camp *d, int k) {
 
 // Un Écho n'a plus de forces.
 static void tombe(Camp *s) {
+#ifdef __3DS__
+    scene.camps[s->tuile].tombe = 1;
+#endif
     joue_son(SON_BAISSE);
     for (int i = 0; i < 20; i++) { // il vacille, puis s'enfonce derrière la boîte de texte
         if (i < 6)

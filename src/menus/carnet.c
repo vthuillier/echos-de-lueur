@@ -56,7 +56,8 @@ static void menu_carnet(void) {
         sprites[0].actif = 0;
         if (partie.vus[c >> 3] >> (c & 7) & 1) {
             vignette(134, 22);
-            charge_sprites(448, mon_front + c * 512, 512);
+            Echo m = {.espece = c, .iris = pg == 2};
+            charge_dessin(448, &m, VUE_FACE);
             memcpy(palette + 256 + 15 * 16, (pg == 2 ? iris_pal : mon_pal) + c * 16, 32);
             place_sprite(0, 136, 24, 448, 3, 15, 0);
             int ty = ESPECES[c].type;

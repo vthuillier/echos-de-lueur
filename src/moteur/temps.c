@@ -39,11 +39,15 @@ static void image_suivante(void) {
              : monde_visible ? RELIEF_MONDE
                              : RELIEF_TABLEAU;
     decrit_la_scene();
+    bas_image();
 #endif
     console_image();
     image++;
 #if defined TEST && !defined VITRINE
     touches = touches_robot();
+#endif
+#ifdef __3DS__
+    bas_doigt();
 #endif
     graine += touches * 31 + 1;
     if (!graine) graine = 7;

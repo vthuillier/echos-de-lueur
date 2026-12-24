@@ -1,6 +1,6 @@
 // Fait tourner le jeu 3DS sans fenêtre, dans le noyau libretro de l'émulateur Azahar.
 //
-// essai_3ds noyau.dylib jeu.3dsx dossier images [touches: image:masque,...] [captures: n,n,...] [option=valeur ...]
+// essai_3ds noyau.dylib jeu.3dsx dossier images [touches: image:masque,... ou image:masque@x/y pour poser le doigt en bas] [captures: n,n,...] [option=valeur ...]
 // Les masques sont ceux de libretro : 1 B, 2 Y, 4 SELECT, 8 START, 16 haut, 32 bas, 64 gauche, 128 droite, 256 A, 512 X.
 // Écrit dossier/i<n>.ppm et dossier/son.raw (stéréo, 16 bits).
 #include <dlfcn.h>
@@ -107,7 +107,13 @@ static void audio1(int16_t g, int16_t d) {
 
 static void rien(void) {}
 
+static int doigt_x = -1, doigt_y;
+
 static int16_t touche(unsigned j, unsigned type, unsigned i, unsigned id) {
+    if (type == RETRO_DEVICE_POINTER && !j && !i && doigt_x >= 0) // l'écran du bas : 320x240 sous celui du haut, 400x240
+        return id == RETRO_DEVICE_ID_POINTER_X   ? (40 + doigt_x - 200) * 0x7FFF / 200
+               : id == RETRO_DEVICE_ID_POINTER_Y ? (240 + doigt_y - 240) * 0x7FFF / 240
+               : id == RETRO_DEVICE_ID_POINTER_PRESSED;
     if (j || type != RETRO_DEVICE_JOYPAD || i) return 0;
     return id == RETRO_DEVICE_ID_JOYPAD_MASK ? masque : id < 16 ? masque >> id & 1 : 0;
 }
@@ -152,6 +158,9 @@ int main(int c, char **v) {
     for (image = 1; image <= n; image++) {
         while (*t && (unsigned)atoi(t) <= image) {
             masque = atoi(strchr(t, ':') + 1);
+            const char *d = strchr(t, '@'), *suite = strchr(t, ',');
+            doigt_x = -1;
+            if (d && (!suite || d < suite)) sscanf(d, "@%d/%d", &doigt_x, &doigt_y);
             t = strchr(t, ',') ? strchr(t, ',') + 1 : "";
         }
         capture = *k && (unsigned)atoi(k) <= image;

@@ -65,13 +65,26 @@ static void pose_morceau(u32 *toile, const u32 *m, int n) {
     }
 }
 
-// Charge le dessin d'un Écho. Pour un mot, il est assemblé à partir de cinq morceaux.
-static void charge_dessin(int tuile, const Echo *m, int vue) {
+#ifdef __3DS__
+// Le modèle en volume d'un Écho, et ses couleurs.
+static Combattant volume_de(const Echo *m) {
+    Combattant c = {.echo = m->espece, .couleurs = mon_pal + m->espece * 16, .teintes = couleurs_de(m)};
+    if (NE_D_UN_MOT(m)) { // les mêmes morceaux que dans charge_dessin()
+        u32 h = empreinte(m->mot);
+        c.echo = MODELE_MOT | (h & 3) | (h >> 2 & 63) % 5 << 2 | (h >> 8 & 63) % 5 << 5 | (h >> 14 & 63) % 6 << 8 |
+                 (h >> 23 & 63) % 5 << 11;
+        c.couleurs = mot_reperes;
+    }
+    return c;
+}
+#endif
+
+// Le dessin d'un Écho. Pour un mot, il est assemblé à partir de cinq morceaux.
+static const u32 *tuiles_de(const Echo *m, int vue) {
     int n = vue == VUE_ICONE ? 128 : 512;
     if (!NE_D_UN_MOT(m)) {
         const u32 *d = vue == VUE_FACE ? mon_front : vue == VUE_DOS ? mon_back : mon_icon;
-        charge_sprites(tuile, d + m->espece * n, n);
-        return;
+        return d + m->espece * n;
     }
     static u32 toile[512];
     const u32 *d = vue == VUE_FACE ? mot_front : vue == VUE_DOS ? mot_back : mot_icon;
@@ -85,7 +98,14 @@ static void charge_dessin(int tuile, const Echo *m, int vue) {
     if (vue != VUE_DOS) pose_morceau(toile, d + visage * n, n);
     pose_morceau(toile, d + ornement * n, n);
     if (vue == VUE_DOS) pose_morceau(toile, d + dos * n, n); // de dos, les ailes passent devant
-    charge_sprites(tuile, toile, n);
+    return toile;
+}
+
+static void charge_dessin(int tuile, const Echo *m, int vue) {
+    charge_sprites(tuile, tuiles_de(m, vue), vue == VUE_ICONE ? 128 : 512);
+#ifdef __3DS__
+    if (vue == VUE_FACE) scene.dessins[tuile >> 6 & 15] = volume_de(m); // après : charger des tuiles l'efface
+#endif
 }
 
 // La voix d'un Écho.

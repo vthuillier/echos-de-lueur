@@ -76,6 +76,12 @@ static const struct {
 static void impact(const Camp *d, int humeur, int fort) {
     static const u8 G[7] = {E_ETOILE, E_LUCIOLE, E_ORBE + 3, E_FLOCON, E_COEUR, E_GOUTTE, E_POUSSIERE};
     if (partie.options & OPT_NOANIM) return;
+#ifdef __3DS__
+    scene.camps[d->tuile].choc = 24;
+    scene.regard = d->tuile + 1;
+    scene.regard_duree = 44;
+    scene.lumiere_choc = ECLATS[humeur].couleur;
+#endif
     gerbe(G[humeur], milieu_x(d), milieu_y(d), fort ? 16 : 9, fort ? 44 : 28);
     lance_motif(ECLATS[humeur].motif, milieu_x(d), milieu_y(d), ECLATS[humeur].couleur, fort ? 40 : 24);
 }
@@ -84,6 +90,9 @@ static void impact(const Camp *d, int humeur, int fort) {
 static void elan(const Camp *a, int humeur) {
 #ifdef __3DS__
     scene.camps[a->tuile].elan = 24;
+    scene.regard = a->tuile + 1; // la caméra s'approche de lui, puis de sa cible
+    scene.regard_duree = 26;
+    scene.lumiere_choc = ECLATS[humeur].couleur;
 #endif
     lance_motif(ANNEAUX, milieu_x(a), milieu_y(a), attenue(ECLATS[humeur].couleur, 10), 18);
 }

@@ -18,8 +18,7 @@ static void charge_echo(Camp *s, int back, int slot) {
     s->de_dos = back;
     s->tuile = slot;
 #ifdef __3DS__
-    scene.camps[slot] = (Combattant){NE_D_UN_MOT(s->echo) ? -1 : s->echo->espece, 0, mon_pal + s->echo->espece * 16,
-                                     couleurs_de(s->echo)};
+    scene.camps[slot] = volume_de(s->echo);
 #endif
     charge_dessin(320 + slot * 64, s->echo, back ? VUE_DOS : VUE_FACE);
     memcpy(palette + 256 + slot * 16, couleurs_de(s->echo), 32);

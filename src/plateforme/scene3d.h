@@ -9,5 +9,8 @@ bool scene3d_prepare(void);           // charge ce qu'il faut ; vrai s'il y a un
 void scene3d_dessine(float ecart);    // pour un œil, de -1 à 1
 bool scene3d_combattant(int n);       // vrai si le sprite n est un Écho montré en volume
 void scene3d_accroche(float *x, float *y); // du point de l'écran d'origine à sa place dans la vue en volume
+bool scene3d_portrait_pret(int n);         // vrai si le sprite n, sur un écran plat, est un Écho à montrer en volume
+void scene3d_portrait(int n, float grand, float ecart); // le dessine ; grand : pixels de l'écran par pixel du jeu
+extern bool scene3d_peine; // la puce ne suit plus : il faut alléger
 extern u32 scene3d_triangles;
 u32 scene3d_fond(void);               // couleur derrière tout

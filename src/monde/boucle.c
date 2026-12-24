@@ -44,6 +44,7 @@ static void boucle_monde(void) {
                 touches_neuves = 0;
             }
         }
+        if (bas_ouvre_menu()) continue;
         if (touches_neuves & T_START) {
             menu_start();
             continue;

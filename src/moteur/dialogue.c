@@ -172,8 +172,11 @@ static int choisit(int x, int y, int w, const char *const *o, int n, int d, int 
             if (i == c)
                 for (int k = 0; k < 4; k++) rectangle(x + 6 + k, y + 7 + i * 13 + k, 1, 7 - 2 * k, ROUGE);
         }
+        bas_liste(o, n, cancel);
         do image_dialogue();
         while (!touches_neuves);
+        int doigt = bas_fin();
+        if (doigt >= 0) c = doigt;
         if (touches_neuves & T_HAUT) {
             c = (c + n - 1) % n;
             joue_son(SON_BOUGE);

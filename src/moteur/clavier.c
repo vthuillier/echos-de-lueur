@@ -28,8 +28,11 @@ static int saisie(const char *titre, char *sortie, int max) {
         if (c == 33) rectangle(130, 126, 80, 16, ORANGE);
         ecrit(44, 128, "Effacer", c == 32 ? BLANC : ENCRE);
         ecrit(150, 128, "Valider", c == 33 ? BLANC : ENCRE);
+        bas_lettres(L);
         do image_suivante();
         while (!touches_neuves);
+        int doigt = bas_fin();
+        if (doigt >= 0) c = doigt;
         joue_son(SON_BOUGE);
         if (c < 32) {
             if (touches_neuves & T_GAUCHE) c = c % 8 ? c - 1 : c + 7;

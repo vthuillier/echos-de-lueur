@@ -194,8 +194,14 @@ static int choisit_capacite(void) {
         int k = allie.echo->capacites[duel_.choix_capacite];
         rectangle(163, 116, 1, 40, ORANGE);
         if (k != 255) detaille_capacite(k);
+        annonce_au_bas(BAS_CAPACITES, 0);
         do images_combat(1);
         while (!touches_neuves);
+        int doigt = bas_fin();
+        if (doigt >= 0) {
+            duel_.choix_capacite = doigt;
+            k = allie.echo->capacites[doigt];
+        }
         if (touches_neuves & (T_GAUCHE | T_DROITE)) duel_.choix_capacite ^= 1;
         if (touches_neuves & (T_HAUT | T_BAS)) duel_.choix_capacite ^= 2;
         joue_son(SON_BOUGE);
@@ -309,9 +315,11 @@ static int choisit_action(void) {
             rectangle(x, y, 53, 13, choisi ? ORANGE : CREME);
             ecrit(x + 4, y, MENU[i], choisi ? BLANC : i == 2 && dresseur ? GRIS : ENCRE);
         }
+        annonce_au_bas(BAS_ACTIONS, 0);
         do images_combat(1);
         while (!touches_neuves);
-        int c = duel_.choix;
+        int c = duel_.choix, doigt = bas_fin();
+        if (doigt >= 0) c = doigt;
         if (touches_neuves & (T_GAUCHE | T_DROITE) && c < 4) c ^= 1;
         if (touches_neuves & T_BAS) c = c == 4 ? 0 : c > 1 ? 4 : c + 2;
         if (touches_neuves & T_HAUT) c = c < 2 ? 4 : c - 2;

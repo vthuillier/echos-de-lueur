@@ -69,7 +69,11 @@ void charge_decor(const u32 *s, u32 n) {
 
 void charge_decor_en(u32 t, const u32 *s, u32 n) { range_tuiles(tuiles_decor, decor_change, t, s, n); }
 
-void charge_sprites(u32 t, const u32 *s, u32 n) { range_tuiles(tuiles_sprites, sprite_change, t, s, n); }
+void charge_sprites(u32 t, const u32 *s, u32 n) {
+    range_tuiles(tuiles_sprites, sprite_change, t, s, n);
+    // un autre dessin prend la place d'un Écho (une tuile seule : ce sont ses paupières)
+    for (u32 b = t >> 6; n > 8 && b <= (t + n / 8 - 1) >> 6 && b < 16; b++) scene.dessins[b].echo = -1;
+}
 
 // ---- les textures
 #define COTE_PLAN 512   // 256 pixels du jeu
@@ -201,7 +205,7 @@ static void prepare_sprite(int n) {
 }
 
 // ---- ce qu'il y a à dessiner, dans l'ordre, du fond vers nous
-enum { OPAQUE, AJOUTE, ASSOMBRIT, UNI };
+enum { OPAQUE, AJOUTE, ASSOMBRIT, UNI, MODELE }; // MODELE : un Écho en volume, à la place du sprite « debut »
 
 typedef struct {
     float x, y, p, u, v;
@@ -247,9 +251,9 @@ static float profondeur_sol(const Relief *r, float y) {
     return r->haut[1] + (r->bas[1] - r->haut[1]) * y / 160;
 }
 
-static void ajoute_plan(int p, const Relief *r) {
+static void ajoute_plan(int p, const Relief *r, float dx, float dy) {
     // la texture se répète : un tour de plus évite les coordonnées négatives
-    float u = ((decalage_x + ecart_x[p]) & 255) + 248, v = ((decalage_y + ecart_y[p]) & 255) - 256;
+    float u = ((decalage_x + ecart_x[p]) & 255) + 248 - dx, v = ((decalage_y + ecart_y[p]) & 255) - 256 - dy;
     int genre = p == 2 && lumiere ? AJOUTE : OPAQUE;
     rectangle(&tex_plan[p], genre, genre ? gris(lumiere) : ~0u, -8, 0, 256, 160, r->haut[p], r->bas[p],
               u / 256, v / 256, 1, 160 / 256.f);
@@ -269,10 +273,15 @@ static void ajoute_sprites(int priorite, const Relief *r) {
         if (!s->actif || s->priorite != priorite || (en_volume && !reste_plat(n))) continue;
         float w = LARGEUR[s->taille], h = HAUTEUR[s->taille];
         float sx = s->x, sy = s->y;
-        if (en_volume && scene.genre == SCENE_MONDE && n >= 44) { // une étincelle du monde : elle reste où elle est née
-            sx += 4, sy += 4;
+        // une étincelle reste où elle est née, dans le monde comme au combat, quand la caméra bouge
+        if (en_volume && (scene.genre == SCENE_MONDE ? n >= 44 : n >= 8)) {
+            sx += w / 2, sy += h / 2;
             scene3d_accroche(&sx, &sy);
-            sx -= 4, sy -= 4;
+            sx -= w / 2, sy -= h / 2;
+        }
+        if (!en_volume && s->actif == 1 && scene3d_portrait_pret(n)) {
+            if (nb_lots < MAX_LOTS) lots[nb_lots++] = (Lot){0, 0, n, 0, MODELE};
+            continue;
         }
         if (sx <= -w - 24 || sx >= 264 || sy <= -h || sy >= 160) continue;
         int genre = OPAQUE;
@@ -303,7 +312,20 @@ static void ajoute_sprites(int priorite, const Relief *r) {
     }
 }
 
+// Les bandes noires de cinéma vont jusqu'aux bords, comme la scène en volume.
+static void prolonge_les_bandes(void) {
+    int haut = 0, bas = 0;
+    while (haut < 80 && (ecran_ui[(haut >> 3) * 240 + (haut & 7)] & 15) == 15) haut++;
+    while (bas < 80 && (ecran_ui[((159 - bas) >> 3) * 240 + ((159 - bas) & 7)] & 15) == 15) bas++;
+    u32 c = palette[255], q = 0xFF000000 | (c & 31) << 3 | (c >> 5 & 31) << 11 | (c >> 10 & 31) << 19;
+    for (int i = 0; i < 2; i++) {
+        if (haut) rectangle(0, UNI, q, i ? 240 : -14, 0, 14, haut, 0, 0, 0, 0, 0, 0);
+        if (bas) rectangle(0, UNI, q, i ? 240 : -14, 160 - bas, 14, bas, 0, 0, 0, 0, 0, 0);
+    }
+}
+
 static void ajoute_interface(const Relief *r) {
+    if (en_volume) prolonge_les_bandes();
     rectangle(&tex_ui, OPAQUE, ~0u, 0, 0, 240, 160, 0, 0, 0, 0, 480 / 512.f, 320 / 512.f);
     ajoute_sprites(0, r);
     if (fondu) { // plus large que l'image d'origine : en volume, la scène va jusqu'aux bords
@@ -319,16 +341,20 @@ static void compose(float curseur) {
     if (en_volume) {
         ajoute_sprites(3, r);
         ajoute_sprites(2, r);
-        if (scene.genre == SCENE_COMBAT && scene.motif) ajoute_plan(2, r);
+        if (scene.genre == SCENE_COMBAT && scene.motif) {
+            float x = scene.motif_x, y = scene.motif_y;
+            scene3d_accroche(&x, &y);
+            ajoute_plan(2, r, x - scene.motif_x, y - scene.motif_y);
+        }
         ajoute_sprites(1, r);
         ajoute_interface(r);
         return;
     }
     ajoute_sprites(3, r);
-    ajoute_plan(0, r);
-    ajoute_plan(1, r);
+    ajoute_plan(0, r, 0, 0);
+    ajoute_plan(1, r, 0, 0);
     ajoute_sprites(2, r);
-    ajoute_plan(2, r);
+    ajoute_plan(2, r, 0, 0);
     ajoute_sprites(1, r);
     if (relief == RELIEF_MONDE && curseur > 0) { // la carte s'arrête juste après l'écran : on cache le bord
         float b = r->haut[0] * curseur;
@@ -341,8 +367,7 @@ static void compose(float curseur) {
 // ---- la puce graphique
 #define VERS_ECRAN                                                                                 \
     (GX_TRANSFER_FLIP_VERT(0) | GX_TRANSFER_OUT_TILED(0) | GX_TRANSFER_RAW_COPY(0) |               \
-     GX_TRANSFER_IN_FORMAT(GX_TRANSFER_FMT_RGBA8) | GX_TRANSFER_OUT_FORMAT(GX_TRANSFER_FMT_RGB8) | \
-     GX_TRANSFER_SCALING(GX_TRANSFER_SCALE_NO))
+     GX_TRANSFER_IN_FORMAT(GX_TRANSFER_FMT_RGBA8) | GX_TRANSFER_OUT_FORMAT(GX_TRANSFER_FMT_RGB8))
 static C3D_RenderTarget *oeil[2];
 static shaderProgram_s programme;
 static int u_projection, u_cadre;
@@ -350,6 +375,33 @@ static C3D_Mtx projection;
 static C3D_AttrInfo attributs;
 static C3D_BufInfo tampon;
 static bool taille_reelle;
+static int finesse; // 2 : l'image est calculée deux fois trop haute, puis réduite ; les bords sont lissés
+
+static void prepare_cibles(int f) {
+    finesse = f;
+    for (int i = 0; i < 2; i++) {
+        if (oeil[i]) C3D_RenderTargetDelete(oeil[i]);
+        oeil[i] = C3D_RenderTargetCreate(240 * f, 400, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8); // l'écran est monté couché
+        if (!oeil[i] && f > 1) {
+            if (i) C3D_RenderTargetDelete(oeil[0]);
+            oeil[0] = oeil[1] = 0;
+            prepare_cibles(1);
+            return;
+        }
+        C3D_RenderTargetSetOutput(oeil[i], GFX_TOP, i ? GFX_RIGHT : GFX_LEFT,
+                                  VERS_ECRAN | GX_TRANSFER_SCALING(f > 1 ? GX_TRANSFER_SCALE_X : GX_TRANSFER_SCALE_NO));
+    }
+}
+
+static void a_plat(float ox, float oy, float grand, float ecart) { // de quoi dessiner les couches
+    C3D_BindProgram(&programme);
+    C3D_SetAttrInfo(&attributs);
+    C3D_SetBufInfo(&tampon);
+    C3D_DepthTest(false, GPU_ALWAYS, GPU_WRITE_COLOR);
+    C3D_CullFace(GPU_CULL_NONE);
+    C3D_FVUnifMtx4x4(GPU_VERTEX_SHADER, u_projection, &projection);
+    C3D_FVUnifSet(GPU_VERTEX_SHADER, u_cadre, ox, oy, grand, ecart);
+}
 
 static void dessine_oeil(C3D_RenderTarget *cible, float ecart) {
     float grand = taille_reelle ? 1 : 1.5f, ox = 200 - 120 * grand, oy = 120 - 80 * grand;
@@ -360,16 +412,15 @@ static void dessine_oeil(C3D_RenderTarget *cible, float ecart) {
         scene3d_dessine(ecart);
         grand = 1.5f, ox = 20, oy = 0;
     } else
-        C3D_SetScissor(GPU_SCISSOR_NORMAL, oy, ox, 240 - oy, 400 - ox); // l'écran est monté couché
-    C3D_BindProgram(&programme);
-    C3D_SetAttrInfo(&attributs);
-    C3D_SetBufInfo(&tampon);
-    C3D_DepthTest(false, GPU_ALWAYS, GPU_WRITE_COLOR);
-    C3D_CullFace(GPU_CULL_NONE);
-    C3D_FVUnifMtx4x4(GPU_VERTEX_SHADER, u_projection, &projection);
-    C3D_FVUnifSet(GPU_VERTEX_SHADER, u_cadre, ox, oy, grand, ecart);
+        C3D_SetScissor(GPU_SCISSOR_NORMAL, oy * finesse, ox, (240 - oy) * finesse, 400 - ox);
+    a_plat(ox, oy, grand, ecart);
     for (int i = 0; i < nb_lots; i++) {
         const Lot *l = &lots[i];
+        if (l->genre == MODELE) {
+            scene3d_portrait(l->debut, grand, ecart);
+            a_plat(ox, oy, grand, ecart);
+            continue;
+        }
         C3D_TexEnv *e = C3D_GetTexEnv(0);
         C3D_TexEnvInit(e);
         C3D_TexEnvColor(e, l->couleur);
@@ -457,8 +508,6 @@ static bool lance_le_son(void) {
 #define FICHIER DOSSIER "/echos-de-lueur.sav"
 #define TAILLE_SAV 32768
 
-static void annonce(const char *t) { printf("\x1b[16;1H\x1b[2K %s", t); }
-
 void ecrit_sauvegarde(const void *p, u32 n) {
     static u8 tout[TAILLE_SAV];
     memset(tout, 0, sizeof tout);
@@ -473,8 +522,11 @@ void ecrit_sauvegarde(const void *p, u32 n) {
         remove(FICHIER);
         bon = !rename(FICHIER ".neuf", FICHIER);
     }
-    annonce(bon ? "Partie enregistree / Game saved"
-                : "\x1b[31mCARTE SD : ECHEC / SD CARD: SAVE FAILED\x1b[0m");
+    static const char ECHEC[] = "CARTE SD : \xC9" "CHEC / SD CARD: SAVE FAILED";
+    if (!bon)
+        avis_console = ECHEC;
+    else if (avis_console == ECHEC)
+        avis_console = 0;
 }
 
 void lit_sauvegarde(void *p, u32 n) {
@@ -487,17 +539,44 @@ void lit_sauvegarde(void *p, u32 n) {
     fclose(f);
 }
 
+// ---- l'écran du bas
+u16 bas_pixels[320 * 240];
+s16 doigt_x = -1, doigt_y = -1;
+const char *avis_console;
+
+void bas_montre(int x, int y, int w, int h) { // l'écran est monté couché : ses rangées sont nos colonnes, de bas en haut
+    u16 *f = (u16 *)gfxGetFramebuffer(GFX_BOTTOM, GFX_LEFT, 0, 0);
+    for (int i = x; i < x + w; i++) {
+        u16 *d = f + i * 240 + 239 - y;
+        const u16 *s = bas_pixels + y * 320 + i;
+        for (int j = 0; j < h; j++, s += 320) *d-- = *s;
+    }
+    GSPGPU_FlushDataCache(f + x * 240, w * 480);
+}
+
+int lit_plan(int carte, u16 *pixels, int place, int *w, int *h) {
+    char nom[32];
+    u16 t[2];
+    snprintf(nom, sizeof nom, "romfs:/plan%d.bin", carte);
+    FILE *f = fopen(nom, "rb");
+    if (!f) return 0;
+    bool bon = fread(t, 2, 2, f) == 2 && t[0] * t[1] <= place && fread(pixels, 2, t[0] * t[1], f) == (size_t)(t[0] * t[1]);
+    fclose(f);
+    *w = t[0], *h = t[1];
+    return bon;
+}
+
 // ---- la console
 void console_init(void) {
     osSetSpeedupEnable(true); // les New 3DS vont trois fois plus vite
-    gfxInitDefault();
+    gfxInit(GSP_BGR8_OES, GSP_RGB565_OES, false);
+    gfxSetDoubleBuffering(GFX_BOTTOM, false);
     gfxSet3D(true);
-    consoleInit(GFX_BOTTOM, 0);
     C3D_Init(C3D_DEFAULT_CMDBUF_SIZE);
-    for (int i = 0; i < 2; i++) {
-        oeil[i] = C3D_RenderTargetCreate(240, 400, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
-        C3D_RenderTargetSetOutput(oeil[i], GFX_TOP, i ? GFX_RIGHT : GFX_LEFT, VERS_ECRAN);
-    }
+#ifndef FINESSE
+#define FINESSE 2 // 1 dans les essais : l'émulateur va plus vite
+#endif
+    prepare_cibles(FINESSE);
     DVLB_s *code = DVLB_ParseFile((u32 *)n3ds_shbin, n3ds_shbin_size);
     shaderProgramInit(&programme);
     shaderProgramSetVsh(&programme, &code->DVLE[0]);
@@ -514,18 +593,8 @@ void console_init(void) {
     for (int i = 0; i < 3; i++) prepare_texture(&tex_plan[i], COTE_PLAN, GPU_REPEAT);
     prepare_texture(&tex_ui, COTE_PLAN, GPU_CLAMP_TO_EDGE);
     for (int i = 0; i < 2; i++) prepare_texture(&tex_atlas[i], COTE_ATLAS, GPU_CLAMP_TO_EDGE);
-    printf("\x1b[4;1H             \x1b[33;1mECHOS DE LUEUR 3D\x1b[0m"
-           "\x1b[5;1H            Echoes of Glimmer"
-           "\x1b[8;1H  A B START   comme sur GBA / as on GBA"
-           "\x1b[10;1H  X           grande ou petite image"
-           "\x1b[11;1H              large or small picture"
-           "\x1b[13;1H  HOME        quitter / quit");
-    if (!scene3d_init()) printf("\x1b[17;1H\x1b[31m  Modeles 3D absents / no 3D models\x1b[0m");
-    if (!lance_le_son())
-        printf("\x1b[19;1H\x1b[31m  Pas de son : il manque dspfirm.cdc.\x1b[0m\n"
-               "  Luma3DS : L + Bas + SELECT, puis\n"
-               "  Miscellaneous, Dump DSP firmware.\n"
-               "  (No sound: dump the DSP firmware.)");
+    if (!scene3d_init()) avis_console = "Mod\xE8" "les 3D absents / no 3D models";
+    if (!lance_le_son()) avis_console = "Pas de son : L + Bas + SELECT, Miscellaneous, Dump DSP firmware";
 }
 
 #ifdef TEST // sur l'écran du bas : où en est le robot, et le temps de calcul d'une image (16,7 ms au plus)
@@ -545,12 +614,11 @@ static void mesure(u64 debut, u64 fin) {
     if (dessin > pire_dessin) pire_dessin = dessin;
     somme_jeu += jeu, somme_dessin += dessin, lentes += jeu + dessin > 1670;
     if (++n == PAUSE) {
-        printf("\x1b[22;1H jeu %lu pire %lu, dessin %lu pire %lu  "
-               "\x1b[23;1H lentes %lu  images %lu  puce %.2f ms  "
-               "\x1b[21;1H triangles %lu   "
-               "\x1b[24;1H but %lu carte %lu combats %lu essais %lu  ",
-               somme_jeu / n, pire_jeu, somme_dessin / n, pire_dessin, lentes, numero_image,
-               C3D_GetDrawingTime(), scene3d_triangles, bilan[2], bilan[4], bilan[8], bilan[13]);
+        static char t[100];
+        snprintf(t, sizeof t, "%lu/%lu %lu/%lu im %lu tri %lu but %lu c %lu cb %lu es %lu an %lx/%lu %lx", somme_jeu / n,
+                 pire_jeu, somme_dessin / n, pire_dessin, numero_image, scene3d_triangles, bilan[2],
+                 bilan[4], bilan[8], bilan[13], bilan[14], bilan[15], bilan[10]);
+        avis_console = t;
         pire_jeu = pire_dessin = somme_jeu = somme_dessin = lentes = n = 0;
     }
     avant = svcGetSystemTick();
@@ -571,6 +639,13 @@ static void quitte(void) {
 
 void console_image(void) {
     if (!aptMainLoop()) quitte();
+#ifdef SAUTE // pour les essais longs : le jeu avance, mais on ne montre qu'une image sur SAUTE
+    static u32 cachees;
+    if (++cachees % SAUTE) {
+        hidScanInput();
+        return;
+    }
+#endif
     float curseur = osGet3DSliderState(), gauche = -curseur;
 #ifdef TEST // L ou R : l'écran de gauche montre ce que voit un seul œil, relief au plus fort
     if (hidKeysHeld() & (KEY_L | KEY_R)) curseur = 1, gauche = hidKeysHeld() & KEY_L ? -1 : 1;
@@ -578,6 +653,7 @@ void console_image(void) {
 #ifdef TEST
     u64 debut = svcGetSystemTick();
 #endif
+    if (finesse > 1 && scene3d_peine) prepare_cibles(1), scene3d_peine = false;
     C3D_FrameBegin(C3D_FRAME_SYNCDRAW); // attend l'écran, et que la puce ait fini : ses textures sont à nous
 #ifdef TEST
     u64 attente = svcGetSystemTick() - debut;
@@ -599,6 +675,10 @@ void console_image(void) {
     hidScanInput();
     u32 k = hidKeysHeld();
     if (hidKeysDown() & KEY_X) taille_reelle = !taille_reelle;
+    touchPosition doigt;
+    hidTouchRead(&doigt);
+    doigt_x = k & KEY_TOUCH ? doigt.px : -1;
+    doigt_y = k & KEY_TOUCH ? doigt.py : -1;
     touches = k & 0x3FF; // les dix boutons de la Game Boy Advance portent les mêmes numéros
     if (k & KEY_CPAD_RIGHT) touches |= T_DROITE;
     if (k & KEY_CPAD_LEFT) touches |= T_GAUCHE;

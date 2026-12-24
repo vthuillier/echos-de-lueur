@@ -59,6 +59,10 @@ static void lance_motif(int genre, int x, int y, u16 couleur, int duree) {
     memset(palette + 64, 0, 32);
     ecart_x[2] = 128 - x;
     ecart_y[2] = 128 - y;
+#ifdef __3DS__
+    scene.motif_x = x;
+    scene.motif_y = y;
+#endif
     plans_changes = 1;
 }
 

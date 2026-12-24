@@ -15,7 +15,7 @@ from scipy import ndimage
 
 import maillage
 import tiles as T
-from ecrit3d import octets
+from ecrit3d import coins_du_regard, octets, trie
 from pix import hexc, mix, png
 
 EST, NORD, SUD = 4, 6, 2  # cases ajoutées de chaque côté, au nord et au sud
@@ -39,6 +39,40 @@ def alea(x, y, k=0):
 
 
 # ---------------------------------------------------------------- arbres
+
+
+def touffe(v, x, y, z, r, h, c, k, autres=()):
+    """Une boule de feuillage bosselée : le contour ondule. Ce qui est enfoui dans les autres boules est retiré."""
+    seg, tour = 10, 6
+    P, N, F = [], [], []
+    for j in range(tour + 1):
+        a = np.pi * j / tour
+        for i in range(seg):
+            b = 2 * np.pi * (i + 0.5 * (j & 1)) / seg
+            t = 1 + (0.1 * np.sin(i * 2.9 + j * 2.3 + k) if 0 < j < tour else 0)
+            n = np.array([np.sin(a) * np.cos(b), np.cos(a), np.sin(a) * np.sin(b)])
+            P.append((x + r * t * n[0], y + h * (n[1] if a < 1.7 else n[1] * 0.75) * t, z + r * 0.95 * t * n[2]))
+            N.append(n)
+    P, N = np.array(P), np.array(N)
+    dedans = np.zeros(len(P), bool)
+    for X, Y, Z, R, H in autres:
+        dedans |= ((P - (X, Y, Z)) ** 2 / np.array([R, H, R * 0.95]) ** 2).sum(1) < 0.72
+    for j in range(tour):
+        for i in range(seg):
+            i1 = (i + 1) % seg
+            a, b, d, e = j * seg + i, j * seg + i1, (j + 1) * seg + i, (j + 1) * seg + i1
+            t = [(a, b, d), (b, e, d)] if j & 1 == 0 else [(a, e, d), (a, b, e)]
+            t = t[1:] if j == 0 and tour else t  # au pôle, un des deux est plat
+            F += [q for q in t if not dedans[list(q)].all()]
+    v.pose(P, F, c, N, os=2, ombre=0.34)
+
+
+def feuillage(pals, amb):
+    """Quatre verts, du sombre au clair : ceux des tuiles, plus lumineux, car l'ombre du volume les assombrit déjà."""
+    q = pals[1][3], pals[1][4], pals[1][5], pals[1][6]
+    if amb in ('snow', 'lava'):
+        return q
+    return tuple(mix(c, hexc('#9ad66a'), t) for c, t in zip(q, (0.16, 0.2, 0.2, 0.16)))
 
 
 def arbre(ambiance, k, feuille):
@@ -85,7 +119,7 @@ def arbre(ambiance, k, feuille):
             ((-0.3, 1.5, 0.05, 0.72, 0.66), (0.38, 1.7, 0, 0.7, 0.68), (0, 1.25, 0.35, 0.55, 0.42), (-0.05, 2.15, -0.1, 0.52, 0.48)),
         )[k]
         for i, (x, y, z, r, h) in enumerate(boules):
-            v.sphere(x, y, z, r, h, r * 0.95, (f1, f0, f0, f2)[i] if k != 1 else (f0, f1, f2)[i], seg=8, tour=5, ombre=0.22, **o)
+            touffe(v, x, y, z, r, h, (f1, f0, f0, f2)[i] if k != 1 else (f0, f1, f2)[i], k * 7 + i, [b for b in boules if b[:3] != (x, y, z)])
         for i in range(3):  # des touffes claires
             a = i * 2.4 + k
             x, y, z, r, h = boules[i % len(boules)]
@@ -448,7 +482,7 @@ def batit(m, dossier, no):
     pals = T.moods()[m['mood']]
     amb = m['mood']
     pal = pals[0]
-    feuille = pals[1][3], pals[1][4], pals[1][5], pals[1][6]
+    feuille = feuillage(pals, amb)
     if amb == 'dawn':
         feuille = hexc('#5f9a50'), hexc('#8fae58'), hexc('#f2a0b4'), hexc('#ffd0d8')
     LW, LH = W + 2 * EST, H + NORD + SUD
@@ -553,12 +587,15 @@ def batit(m, dossier, no):
     if ailes:
         parts.append((DECOR, ailes[0]))
         axe = ailes[1]
-    ecrit_carte(f'{dossier}/carte{no}.bin', parts, lum, axe, (EST, NORD, LW, LH), pal, len(parts) - 1 if ailes else 65535, amb == 'lava')
-    return sum(v.nb for _, v in parts), sum(sum(map(len, v.f)) for _, v in parts)
+    nb = ecrit_carte(f'{dossier}/carte{no}.bin', parts, lum, axe, (EST, NORD, LW, LH), pal, len(parts) - 1 if ailes else 65535, amb == 'lava')
+    return sum(v.nb for _, v in parts), nb
 
 
-def ecrit_carte(chemin, parts, lum, axe, cadre, pal, ailes, brille=0):
-    """En-tête de 48 octets, morceaux de 40 octets, lumières de 8 octets, puis sommets et triangles."""
+def ecrit_carte(chemin, parts, lum, axe, cadre, pal, ailes, brille=0, fixe=True):
+    """En-tête de 48 octets, morceaux de 40 octets, lumières de 8 octets, puis sommets et triangles.
+
+    fixe : la caméra ne tourne pas, on retire donc ce qu'elle ne verra jamais.
+    """
     q = lambda v: int(round(v * 256))
     eau = [int(c) for c in pal[9]] + [255] + [int(c) for c in pal[11]] + [255]
     tete = struct.pack('<4H3h', len(parts), len(lum), ailes, 0, *map(q, axe)) + struct.pack('<4H', *cadre) + bytes(eau) + bytes([brille])
@@ -566,13 +603,22 @@ def ecrit_carte(chemin, parts, lum, axe, cadre, pal, ailes, brille=0):
     lumieres = b''.join(struct.pack('<4h', q(x), q(y), q(z), k) for x, y, z, k in lum)
     debut = len(tete) + 40 * len(parts) + len(lumieres)
     fiches, corps = b'', b''
-    for genre, v in parts:
-        s, f, n, epais = octets(v)
-        p = np.concatenate(v.p)
+    total = 0
+    for i, (genre, v) in enumerate(parts):
+        p, peints = np.concatenate(v.p), 0
+        nb = sum(map(len, v.f))
+        if fixe and genre == DECOR and i != ailes:
+            *t, peints = trie(v, coins_du_regard())
+            s, f, n, epais = octets(v, t)
+            nb = len(t[4])
+        else:
+            s, f, n, epais = octets(v)
+        total += nb
         a, b = p.min(0), p.max(0)
-        fiches += struct.pack('<5I6hII', debut + len(corps), n, debut + len(corps) + len(s), sum(map(len, v.f)) * 3, epais * 3, *(q(k) for k in (*a, *b)), genre, 0)
+        fiches += struct.pack('<5I6hII', debut + len(corps), n, debut + len(corps) + len(s), nb * 3, epais * 3, *(q(k) for k in (*a, *b)), genre, peints * 3)
         corps += s + f
     open(chemin, 'wb').write(tete + fiches + lumieres + corps)
+    return total
 
 
 
@@ -589,6 +635,13 @@ TERRAINS = {
     'blanc': ('#e6e6f0', '#ffffff', '#cfcfe0', '#f4f4fc', ''),
 }
 CIELS = dict(day='#a8dcf4', forest='#4a7a80', snow='#d4e6f6', dusk='#e8a0a0', dawn='#ffd8c4', sand='#f8dca0', marsh='#7a9a90', lava='#5a2a34')
+
+
+def voile(v, c, t):
+    """Le même volume, pris dans la brume du lointain."""
+    w = Volume().ajoute(v)
+    w.c = [np.c_[q[:, :3] * (1 - t) + np.array(c) * t, q[:, 3:]] for q in w.c]
+    return w
 
 
 def terrain_de_combat(amb, dossier, no):
@@ -618,14 +671,22 @@ def terrain_de_combat(amb, dossier, no):
         disque(x, z, r * 1.08, mix(chemin, (60, 30, 60), 0.18) if dehors else bord, 0.012, 0.8)
         disque(x, z, r, chemin, 0.02, 0.8)
     if dehors:
-        feuille = pals[1][3], pals[1][4], pals[1][5], pals[1][6]
+        feuille = feuillage(pals, amb)
         if amb == 'dawn':
             feuille = hexc('#5f9a50'), hexc('#8fae58'), hexc('#f2a0b4'), hexc('#ffd0d8')
+        for i in range(9):  # la terre n'est pas d'une seule couleur
+            a, d = -0.9 + 1.8 * alea(i, no, 5), 4 + 9 * alea(i, no, 6)
+            disque(np.sin(a) * d, -np.cos(a) * d - 1, 0.7 + 1.3 * alea(i, no, 7), mix(sol, clair if i & 1 else bord, 0.45), 0.004 + i * 0.0006, 0.6)
         m = [arbre(amb, k, feuille) for k in range(3)]
+        if amb not in ('sand', 'lava'):  # la forêt derrière, dans la brume
+            for i in range(14):
+                a = -1.2 + 2.4 * i / 13
+                r = 2.6 + 0.9 * alea(i, no, 8)
+                loin.sphere(np.sin(a) * 23, 1.0, -np.cos(a) * 23, r, r * 0.95, r * 0.6, mix(feuille[i % 2], ciel, 0.38), seg=9, tour=6, os=2)
         for i in range(17):  # deux rangs d'arbres
             a = -1.25 + 2.5 * i / 16
             d = 15.5 + 3 * (i & 1) + alea(i, no)
-            loin.ajoute(m[i % 3], np.sin(a) * d * 1.05, 0, -np.cos(a) * d - 0.5, 1.15 + 0.4 * alea(i, no, 1))
+            loin.ajoute(voile(m[i % 3], ciel, 0.2), np.sin(a) * d * 1.05, 0, -np.cos(a) * d - 0.5, 1.15 + 0.4 * alea(i, no, 1))
         for i in range(26):
             a, d = -1.2 + 2.4 * alea(i, no, 2), 3.5 + 10 * alea(i, no, 3)
             x, z = np.sin(a) * d, -np.cos(a) * d - 1
@@ -664,4 +725,4 @@ def terrain_de_combat(amb, dossier, no):
             elif autour == 'murs':
                 loin.boite(x - 2, 0, z - 0.3, x + 2, 7, z, mix(ciel, BLANC, 0.35 if i & 1 else 0.28), fin=1)
                 loin.boite(x - 2, 0, z, x + 2, 0.5, z + 0.12, bord, fin=1)
-    ecrit_carte(f'{dossier}/carte{no}.bin', [(DECOR, v), (DECOR, loin)] if loin.nb else [(DECOR, v)], lum, (0, 0, 0), (0, 0, 0, 0), [ciel] * 16, 65535, not dehors)
+    ecrit_carte(f'{dossier}/carte{no}.bin', [(DECOR, v), (DECOR, loin)] if loin.nb else [(DECOR, v)], lum, (0, 0, 0), (0, 0, 0, 0), [ciel] * 16, 65535, not dehors, fixe=False)

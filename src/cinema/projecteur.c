@@ -429,6 +429,10 @@ static void acteur_espece(int i, int espece, int x, int y, int miroir) {
 // Peint un acteur d'une seule couleur. f : 0 ses vraies couleurs, 16 la silhouette.
 static void silhouette(int i, const u16 *couleurs, u16 c, int f) {
     for (int k = 1; k < 16; k++) palette[256 + i * 16 + k] = melange(couleurs[k], c, f);
+#ifdef __3DS__
+    scene.dessins[5 + i].blanc = f;
+    scene.dessins[5 + i].lumiere = c;
+#endif
 }
 
 // Une silhouette de lumière prend ses couleurs.

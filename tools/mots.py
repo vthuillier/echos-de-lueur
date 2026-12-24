@@ -84,6 +84,45 @@ def morceaux(**o):
     return r
 
 
+# Les couleurs des morceaux en volume, bien distinctes : la console les remplace par celles du mot.
+REPERES = ('#c04848', '#48c048', '#4848c0', '#e0d020')
+
+
+def volumes():
+    """Les mêmes morceaux, pour la 3DS : un dessin complet, et les formes à en garder.
+
+    Chacun est dessiné sur un corps et une tête, qui lui disent à quelle profondeur se poser.
+    """
+    r = []
+
+    def morceau(*etapes, garde):
+        a = SA(*REPERES)
+        a.tex = 'lisse'
+        for i, f in enumerate(etapes):
+            debut = len(a.shapes)
+            f(a)
+            if i == garde:
+                formes = range(debut, len(a.shapes))
+        r.append((a, formes))
+
+    corps, tete = lambda a: _corps(a, 'debout'), lambda a: _tete(a, 'rond')
+    for k in CORPS:
+        morceau(lambda a: _corps(a, k), garde=0)
+    for k in OREILLES:
+        morceau(corps, lambda a: _tete(a, k), garde=1)
+    for oeil, bou in VISAGES:
+        morceau(corps, tete, lambda a: (eyes(a, X, Y, R * 0.42, 3.4, oeil), bouche(a, bou, X, Y + R * 0.52, R)), garde=2)
+    for k in ORNEMENTS:
+        morceau(corps, tete, lambda a: deco(a, k, X, Y - R + 3, 0.66), garde=2)
+    for k in DOS:
+        morceau(lambda a: _dos(a, k), corps, tete, garde=0)
+    return r
+
+
+def reperes():
+    return [rgb15(c) for c in Art(*REPERES).pal]
+
+
 # Pour chaque humeur, huit trios de couleurs : corps, ventre, membres, accent.
 TEINTES = [
     ['#4aa8a0 #e8f4dc #2f6f8a #ffd84a', '#5b8fd6 #eef2ff #3b4f9a #ffb84a', '#7cc4b0 #fff4d8 #4a7a6a #f08a4a',

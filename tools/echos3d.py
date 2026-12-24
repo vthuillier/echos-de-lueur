@@ -62,15 +62,17 @@ class Relief:
         s.z.ravel()[masque] = np.fmax(s.z.ravel()[masque], z)
 
 
-def echo(art):
-    """Un Écho en volume, haut d'environ une unité et demie, posé en y = 0."""
+def echo(art, garde=None):
+    """Un Écho en volume, haut d'environ une unité et demie, posé en y = 0. garde : les seules formes à rendre."""
     v = Volume()
     devant, derriere = Relief(), Relief()
     couleur = lambda c: art.pal[c] if isinstance(c, int) else art.pal[5 + 4 * 'ABC'.index(c)]
     H = 62.0
     monde = lambda q, z: np.stack([(q[:, 0] - 32) / 40, (H - q[:, 1]) / 40, np.asarray(z) / 40], 1)
     aires = [np.ptp(contour(f)[:, 0]) * np.ptp(contour(f)[:, 1]) for f in art.shapes]
+    tout = v
     for rang, (f, aire) in enumerate(zip(art.shapes, aires)):
+        v = tout if garde is None or rang in garde else Volume()  # les autres ne servent que d'appui
         genre, d, c, o = f
         poly = contour(f)
         m = np.nonzero(dedans(poly, GRILLE))[0]
@@ -129,5 +131,4 @@ def echo(art):
         if len(m):
             devant.monte(m, centre + b)
             derriere.monte(m, b - centre)
-    return v
-
+    return tout

@@ -47,6 +47,7 @@ arr('u32', 'mot_front', [x for a in mots.morceaux() for x in t8(a)])
 arr('u32', 'mot_back', [x for a in mots.morceaux(back=True, zoom=1.25, ox=0, oy=8) for x in t8(a)])
 arr('u32', 'mot_icon', [x for a in mots.morceaux(zoom=0.5) for x in t8(a[16:48, 16:48])])
 arr('u16', 'mot_pal', mots.palettes())
+arr('u16', 'mot_reperes', mots.reperes())  # couleurs des morceaux en volume, sur 3DS
 w('static const char*const LEXIQUE[6]={' + ','.join('" %s "' % m for m in mots.LEXIQUE) + '};')
 PP = [f() for f in K.PEOPLE]
 arr('u32', 'face_gfx', [x for a in PP for x in t8(a.render())])
@@ -943,9 +944,27 @@ if '--planches' in sys.argv:
 os.makedirs('dist/guide', exist_ok=True)
 png('dist/guide/port.png', C.MAPS['port']['img'][:240])
 
-if '--3ds' in sys.argv:  # ce que tools/modeles3d.py doit savoir des cartes du dehors
+
+def plan_reduit(im, chemin, large=204, haut=156):
+    """Une image réduite, par moyenne, à la taille du plan de l'écran tactile, en 16 bits par pixel."""
+    im = np.asarray(im)[..., :3].astype(float)
+    h, w = im.shape[:2]
+    k = min(large / w, haut / h, 0.75)
+    W, H = int(w * k), int(h * k)
+    cumul = np.pad(im.cumsum(0).cumsum(1), ((1, 0), (1, 0), (0, 0)))
+    y, x = np.linspace(0, h, H + 1).astype(int), np.linspace(0, w, W + 1).astype(int)
+    c = cumul[y][:, x]
+    q = (c[1:, 1:] - c[:-1, 1:] - c[1:, :-1] + c[:-1, :-1]) / (np.diff(y)[:, None, None] * np.diff(x)[None, :, None])
+    q = q.astype(int)
+    v = (q[..., 0] >> 3) << 11 | (q[..., 1] >> 2) << 5 | q[..., 2] >> 3
+    open(chemin, 'wb').write(np.array([W, H], '<u2').tobytes() + v.astype('<u2').tobytes())
+
+
+if '--3ds' in sys.argv:  # ce que tools/modeles3d.py doit savoir des cartes
     import pickle
 
     os.makedirs('build/3d', exist_ok=True)
-    dehors = [(no, k, {'volume': m['volume'], 'mood': m['mood']}) for no, (k, m) in enumerate(C.MAPS.items()) if m['mood'] in T.OUT]
-    pickle.dump(dehors, open('build/3d/cartes.pickle', 'wb'))
+    cartes = [(no, k, {'volume': m['volume'], 'mood': m['mood'], 'style': m.get('style')}) for no, (k, m) in enumerate(C.MAPS.items())]
+    for no, m in enumerate(C.MAPS.values()):  # le plan de l'écran tactile : le dessin en tuiles, réduit
+        plan_reduit(m['img'], f'build/3d/plan{no}.bin')
+    pickle.dump(cartes, open('build/3d/cartes.pickle', 'wb'))

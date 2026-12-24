@@ -53,12 +53,11 @@ static void marche(Entite *e, int d, int n) {
 static void bulle(Entite *e) {
     joue_son(SON_REPERE);
 #ifdef __3DS__
-    if (dehors()) { // en volume, elle flotte au-dessus de la tête
-        scene.bulle = e - entites + 1;
-        for (int k = 0; k < 34; k++) image_monde();
-        scene.bulle = 0;
-        return;
-    }
+    // en volume, elle flotte au-dessus de la tête
+    scene.bulle = e - entites + 1;
+    for (int k = 0; k < 34; k++) image_monde();
+    scene.bulle = 0;
+    return;
 #endif
     dessine_monde();
     int bx = e->px + decalage_x * 0, i;

@@ -66,10 +66,16 @@ typedef struct {
 } Acteur;
 
 typedef struct {
-    s16 echo; // -1 : né d'un mot, il garde son dessin
+    s32 echo; // numéro du modèle, -1 : aucun ; à partir de MODELE_MOT, cinq morceaux assemblés
     u8 elan;  // images qui restent à son bond
-    const u16 *couleurs, *teintes; // d'origine, et les siennes s'il est irisé
+    u8 tombe; // il n'a plus de forces : il bascule à mesure que son sprite descend
+    u8 choc;  // et au coup qu'il vient de prendre
+    u8 blanc; // 0 ses vraies couleurs, 16 une silhouette de la couleur « lumiere »
+    u16 lumiere;
+    const u16 *couleurs, *teintes; // celles du modèle, et les siennes
 } Combattant;
+
+#define MODELE_MOT 0x10000 // plus corps | tête << 2 | visage << 5 | ornement << 8 | dos << 11
 
 typedef struct {
     u8 genre, carte, ambiance, nb_acteurs, bulle; // bulle : numéro d'acteur + 1
@@ -79,9 +85,20 @@ typedef struct {
     u32 image;
     Acteur acteurs[18];
     Combattant camps[2];
+    Combattant dessins[16]; // l'Écho vu de face que contient chaque bloc de 64 tuiles, à montrer en volume
+    u8 regard, regard_duree; // en combat, la caméra se tourne vers ce camp (1 ou 2), le temps donné
+    u16 lumiere_choc;
+    s16 motif_x, motif_y; // centre de l'onde de lumière
 } Scene;
 
 extern Scene scene;
+
+// L'écran tactile, voir src/bas/ecran_bas.c
+extern u16 bas_pixels[320 * 240];             // rouge 5 bits, vert 6, bleu 5
+extern s16 doigt_x, doigt_y;                  // -1 : pas de doigt
+extern const char *avis_console;              // un ennui à signaler, 0 si tout va bien
+void bas_montre(int x, int y, int w, int h);  // affiche ce rectangle de bas_pixels
+int lit_plan(int carte, u16 *pixels, int place, int *w, int *h); // l'image d'une carte vue de haut ; 0 si elle manque
 
 enum { RELIEF_TABLEAU, RELIEF_MONDE, RELIEF_COMBAT, RELIEF_MENU };
 

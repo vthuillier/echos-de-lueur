@@ -81,6 +81,7 @@
 #include "annexe/club.c"
 #include "claude/menu_claude.c"
 #include "menus/start.c"
+#include "bas/ecran_bas.c"
 #include "monde/boucle.c"
 #include "histoire/debut.c"
 

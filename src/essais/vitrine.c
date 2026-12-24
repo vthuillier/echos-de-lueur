@@ -42,6 +42,25 @@ static void vitrine(void) { // montre chaque menu ; les touches viennent du scri
             for (int k = 0; k < POSE; k++) image_monde();
         }
 #endif
+#if VITRINE == 13 // la promenade, avec de vraies touches ; -DCOMBAT=espèce commence par un combat
+    charge_carte(MAP_BRUMEVAL, 14, 11, 0);
+#ifdef COMBAT
+    Echo sauvage = nouvel_echo(COMBAT, 20);
+    combat(0, &sauvage);
+#endif
+    boucle_monde();
+#endif
+#if VITRINE == 12 // les Échos en volume hors des combats ; les touches viennent du script
+    for (int i = 0;; i++) {
+        static const char *const M[] = {"ORAGE", "MER", "CHAT", "ENCRE", "LUNE"};
+        Echo m = nouvel_echo(NB_ESPECES + i % 6, 30);
+        memcpy(m.mot, M[i % 5], 6);
+        resume(&m);
+        m = nouvel_echo(i * 3 % 9, 30);
+        evolue(&m);
+        menu_carnet();
+    }
+#endif
 #if VITRINE == 11 // des combats, brefs : -DLIEUX_VUS='{carte,heure,adverse,allié},...'
     static const u16 LC[][4] = {LIEUX_VUS};
     fondu = 0;
@@ -54,6 +73,9 @@ static void vitrine(void) { // montre chaque menu ; les touches viennent du scri
             charge_combat();
             Echo a = nouvel_echo(LC[i][2], 50), b = nouvel_echo(LC[i][3], 50);
             a.iris = i & 1;
+            static const char *const M[] = {"ORAGE", "MER", "CHAT", "ENCRE", "LUNE"}; // né d'un mot si l'espèce le dit
+            if (a.espece >= NB_ESPECES) memcpy(a.mot, M[i % 5], 6);
+            if (b.espece >= NB_ESPECES) memcpy(b.mot, M[(i + 2) % 5], 6);
             entre_en_scene(&adverse, &a, 0);
             entre_en_scene(&allie, &b, 1);
             adverse.x = 152;

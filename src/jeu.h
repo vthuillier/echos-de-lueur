@@ -196,3 +196,43 @@ enum { MISC_NUIT = 1 };
 #define drapeau(f) ((octet_drapeau(f) >> ((f) & 7)) & 1)
 #define leve(f) (octet_drapeau(f) |= 1 << ((f) & 7))
 #define DRAPEAU_DRESSEUR(t) (128 + (t))
+
+// ---- l'écran tactile de la 3DS (src/bas/ecran_bas.c). Ailleurs, il n'y en a pas : ces appels ne font rien.
+#ifdef __3DS__
+enum {
+    BAS_AUTO,
+    BAS_LISTE,
+    BAS_ACTIONS,
+    BAS_CAPACITES,
+    BAS_EQUIPE,
+    BAS_SAC,
+    BAS_CLAVIER,
+    BAS_PLAN,
+    BAS_DUEL,
+    BAS_MANETTE,
+    BAS_TITRE
+};
+
+static struct {
+    int page, curseur, n, annule;
+    int touche;  // ce que le doigt a choisi, -1 si rien
+    int demande; // le menu demandé en promenade, plus 1
+    u32 promenade;
+    const char *const *options;
+    const char *lettres;
+} bas = {.touche = -1};
+
+static void annonce_au_bas(int page, int curseur);
+static void bas_liste(const char *const *o, int n, int annule);
+static void bas_lettres(const char *l);
+static int bas_fin(void);
+static void bas_image(void);
+static void bas_doigt(void);
+static int bas_ouvre_menu(void);
+#else
+#define annonce_au_bas(page, curseur)
+#define bas_liste(o, n, annule)
+#define bas_lettres(l)
+#define bas_fin() (-1)
+#define bas_ouvre_menu() 0
+#endif

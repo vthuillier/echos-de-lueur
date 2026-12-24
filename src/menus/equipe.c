@@ -28,8 +28,11 @@ static int menu_equipe(int mode) {
               : sel >= 0 ? "Échanger avec qui ?"
                          : "A : choisir   B : retour",
               CLAIR);
+        annonce_au_bas(BAS_EQUIPE, c);
         do image_suivante();
         while (!touches_neuves);
+        int doigt = bas_fin();
+        if (doigt >= 0) c = doigt;
         joue_son(SON_BOUGE);
         if (touches_neuves & T_GAUCHE && c) c--;
         if (touches_neuves & T_DROITE && c + 1 < partie.nb_equipe) c++;
