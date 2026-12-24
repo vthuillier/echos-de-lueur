@@ -45,7 +45,7 @@ static void gagne_xp(Echo *m, int xp, int flv) { // un Écho en retard sur son a
         int h = pv_max(m);
         m->niveau++;
         m->pv += pv_max(m) - h;
-        joue_son(SON_MONTE);
+        joue_son(SON_NIVEAU);
         if (m == allie.echo) {
             allie.pv_affiches = m->pv;
         }

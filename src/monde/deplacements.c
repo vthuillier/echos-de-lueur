@@ -39,6 +39,7 @@ static void fait_un_pas(Entite *e, int d, int sp) {
     }
     e->x += DX[d];
     e->y += DY[d];
+    if (e == &HEROS) bruit_de_pas(type_de_case(e->x, e->y) & 2, carte->ambiance, sp > 1);
     traces_de_pas(e, sp);
 }
 

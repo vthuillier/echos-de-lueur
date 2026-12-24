@@ -4,6 +4,7 @@ import sys, os, numpy as np
 from collections import deque
 from pix import png, rgb, rgb15, Art, iris
 import tiles as T, creatures as K, content as C, contenu2, villes, fin, bestiaire, mots, langue, tableaux
+import instruments, musique, partition
 
 OUT = []
 w = OUT.append
@@ -491,8 +492,8 @@ arr('u32', 'world_tiles', [x for t in tarr for x in t])
 w('static const u16 METATUILES[][12]={' + ','.join('{' + ','.join(map(str, e)) + '}' for e in mlist) + '};')
 # --- événements
 w('enum{' + ','.join('MAP_' + k.upper() for k in MK) + f'}};\n#define NB_CARTES {len(MK)}')
-SG = list(C.SONGS)
-w('enum{' + ','.join('SONG_' + s.upper() for s in SG) + '};')
+SG = list(partition.MORCEAUX)
+w('enum{' + ','.join('SONG_' + s.upper() for s in SG) + ',NB_MORCEAUX};')
 evs = []
 voix = []  # paroles qui changent avec l'histoire : (drapeau, texte), la dernière atteinte gagne
 
@@ -635,7 +636,7 @@ w(
             m['W'],
             m['H'],
             mk.index(m['mood']),
-            SG.index(m['song']),
+            SG.index(musique.MUSIQUE_DE.get(k, m['song'])),
             len(m['npcs']),
             len(m['warps']),
             len(m['signpos']),
@@ -680,58 +681,9 @@ for k, m in C.MAPS.items():
 print('cartes sauvages', {k: len(m['wild']) for k, m in C.MAPS.items() if m['wild']})
 
 
-# --- musique
-def mml(s):
-    o = 4
-    out = []
-    i = 0
-    N = {'c': 0, 'd': 2, 'e': 4, 'f': 5, 'g': 7, 'a': 9, 'b': 11}
-    while i < len(s):
-        c = s[i]
-        i += 1
-        if c == ' ':
-            continue
-        if c in '<>':
-            o += 1 if c == '>' else -1
-            continue
-
-        def num():
-            nonlocal i
-            n = ''
-            while i < len(s) and s[i].isdigit():
-                n += s[i]
-                i += 1
-            return int(n)
-
-        if c == 'o':
-            o = int(s[i])
-            i += 1
-            continue
-        if c == 'r':
-            out += [0, num()]
-            continue
-        if c in 'khs':
-            out += [{'k': 1, 'h': 2, 's': 3}[c], num()]
-            continue
-        n = N[c] + 12 * o
-        if s[i] == '+':
-            n += 1
-            i += 1
-        out += [n, num()]
-    return out + [255, 0]
-
-
-for k, (t, *ch) in C.SONGS.items():
-    for j, c in enumerate(ch):
-        arr('u8', f'song_{k}{j}', mml(c))
-    L = [sum(mml(c)[1::2]) for c in ch]
-    print('musique', k, L)
-w(
-    'static const Musique MUSIQUES[]={'
-    + ','.join('{%d,{%s}}' % (v[0], ','.join(f'song_{k}{j}' for j in range(4))) for k, v in C.SONGS.items())
-    + '};'
-)
-arr('u16', 'note_hz', [int(round(16.3516 * 2 ** (n / 12))) for n in range(108)])
+# --- son : les instruments et les partitions
+for ligne in instruments.tables() + partition.tables(SG, musique.VOLUMES):
+    w(ligne)
 # --- fond de combat : ciel, collines, deux plateformes
 bg = np.zeros((160, 240), np.uint8)
 for y in range(160):

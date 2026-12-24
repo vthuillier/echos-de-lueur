@@ -43,7 +43,10 @@ RAPIDE static void dessine_monde(void) {
     if (!(image & 31) && carte->ambiance <= MOOD_LAVA) {
         palette[10] = teinte(mood_pal[carte->ambiance * 128 + ((image & 32) ? 11 : 10)]);
     }
-    if (!(image & 63)) ciel(0);
+    if (!(image & 63)) {
+        ciel(0);
+        nature_du_lieu();
+    }
     meteo(cx, cy);
     cache_sprites(8, 28);
     int n = 0;
@@ -113,6 +116,7 @@ static void recharge_monde(void) {
     }
     memcpy(palette + 256 + 16, look_pal + entites[1].apparence * 16, 32);
     ciel(1);
+    nature_du_lieu();
 }
 
 static void place_entite(Entite *e, int x, int y, int d, int look) {
@@ -180,6 +184,5 @@ static void annonce_chapitre(void) {
     partie.chapitre = i + 1;
     carton_chapitre(i);
     recharge_monde();
-    musique_en_cours = 255;
     joue_musique(carte->musique);
 }

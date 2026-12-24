@@ -52,21 +52,23 @@ function langue(v){en=!!v;document.documentElement.lang=en?'en':'fr';document.ti
 langue(en);
 const $=i=>document.getElementById(i),KEY='echos-de-lueur',store={get(){try{return localStorage.getItem(KEY)}catch{return store.m}},set(v){store.m=v;try{localStorage.setItem(KEY,v)}catch{$('err').textContent=t('Ce navigateur bloque la sauvegarde : garde ton code avant de fermer.','This browser blocks saving: keep your code before closing.')}}};
 const b64=u=>btoa(String.fromCharCode(...u)),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-// --- son : les quatre voies de la console
-let ac,ch=[];const pref={get(k,d){try{return localStorage.getItem(KEY+k)??d}catch{return d}},set(k,v){try{localStorage.setItem(KEY+k,v)}catch{}}},gain=()=>(+$('vol').value/100)**2*.45;$('vol').value=pref.get('-vol',60);
+// --- son : le C calcule un soixantième de seconde à la fois, la page le pose à la suite du précédent
+let ac,suite=0,avance=.05;const pref={get(k,d){try{return localStorage.getItem(KEY+k)??d}catch{return d}},set(k,v){try{localStorage.setItem(KEY+k,v)}catch{}}},gain=()=>(+$('vol').value/100)**2*1.6;$('vol').value=pref.get('-vol',60);
 function audio(){if(ac){if(ac.state!=='running')ac.resume();return}
-  const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ac=new C();const out=ac.createGain();out.gain.value=gain();out.connect(ac.destination);audio.out=out;
-  const sq=d=>{const n=32,r=new Float32Array(n),i=new Float32Array(n);for(let k=1;k<n;k++)i[k]=2*Math.sin(Math.PI*k*d)/(Math.PI*k);return ac.createPeriodicWave(r,i)};
-  for(let k=0;k<4;k++){const g=ac.createGain();g.gain.value=0;g.connect(out);let s;if(k<3){s=ac.createOscillator();k<2?s.setPeriodicWave(sq(k?.25:.5)):s.type='triangle'}else{s=ac.createBufferSource();const b=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=b.getChannelData(0);let v=0;for(let j=0;j<d.length;j++){if(j%3==0)v=Math.random()*2-1;d[j]=v}s.buffer=b;s.loop=true}s.connect(g);s.start();ch[k]={s,g}}}
-function note(c,hz,v,dec){if(!ac)return;const{s,g}=ch[c],t=ac.currentTime;g.gain.cancelScheduledValues(t);const a=v/15*(c==2?1.5:c==3?.5:.6);g.gain.setValueAtTime(a,t);if(!v)return;if(c<3)s.frequency.setValueAtTime(hz,t);else s.playbackRate.setValueAtTime(hz==0x66?.12:hz==0x33?.5:1.3,t);if(dec)g.gain.linearRampToValueAtTime(0,t+v*dec/64)}
+  const C=window.AudioContext||window.webkitAudioContext;if(!C)return;try{ac=new C({sampleRate:44100})}catch{ac=new C()}
+  const out=ac.createGain();out.gain.value=gain();out.connect(ac.destination);audio.out=out;if(ex)ex.cadence(ac.sampleRate)}
+function joue(){if(!ac||!ex||ac.state!=='running')return;const t=ac.currentTime,n=Math.round(ac.sampleRate/60);
+  if(suite<t+.004){if(suite)avance=Math.min(avance+.02,.16);suite=t+.02} // en retard : on prend un peu plus d'avance
+  while(suite<t+avance){const p=ex.son(n),b=ac.createBuffer(2,n,ac.sampleRate);for(let o=0;o<2;o++)b.copyToChannel(new Float32Array(ex.memory.buffer,p+o*8192,n),o);
+    const s=ac.createBufferSource();s.buffer=b;s.connect(audio.out);s.start(suite);suite+=n/ac.sampleRate}}
 // --- jeu : le code C attend l'image suivante grâce à Asyncify
 let ex,ap,st=0,img,px,keys=0,pads=0;const ctx=$('c').getContext('2d');
-const env={frame(){if(st==2){ex.asyncify_stop_rewind();st=0;return}st=1;ex.asyncify_start_unwind(ap)},note,save(p,n){store.set(b64(new Uint8Array(ex.memory.buffer,p,n)))},load(p,n){const d=new Uint8Array(ex.memory.buffer,p,n);d.fill(0);try{const s=store.get();if(s)d.set(un(s).subarray(0,n))}catch{}}};
+const env={frame(){if(st==2){ex.asyncify_stop_rewind();st=0;return}st=1;ex.asyncify_start_unwind(ap)},save(p,n){store.set(b64(new Uint8Array(ex.memory.buffer,p,n)))},load(p,n){const d=new Uint8Array(ex.memory.buffer,p,n);d.fill(0);try{const s=store.get();if(s)d.set(un(s).subarray(0,n))}catch{}}};
 function tick(){ex.input(keys|pads);st=2;ex.asyncify_start_rewind(ap);ex.main();ex.asyncify_stop_unwind()}
 function draw(){img.data.set(new Uint8Array(ex.memory.buffer,ex.fb(),153600));ctx.putImageData(img,0,0)}
-let lg=-1,last=0,acc=0,turbo=false,held=false;function loop(t){requestAnimationFrame(loop);pad();const v=turbo||held?3:1;acc=Math.min(acc+(t-last)*v,70*v);last=t;let d=0;while(acc>=16.6){tick();acc-=16.667;d=1}if(d)draw();const l=ex.langue();if(l>=0&&l!=lg)langue(lg=l)}
+let lg=-1,last=0,acc=0,turbo=false,held=false;function loop(t){requestAnimationFrame(loop);pad();const v=turbo||held?3:1;acc=Math.min(acc+(t-last)*v,70*v);last=t;let d=0;while(acc>=16.6){tick();acc-=16.667;d=1}if(d)draw();joue();const l=ex.langue();if(l>=0&&l!=lg)langue(lg=l)}
 function pad(){pads=0;for(const g of navigator.getGamepads?.()||[]){if(!g)continue;const b=i=>g.buttons[i]?.pressed,x=g.axes[0]||0,y=g.axes[1]||0;pads|=(b(0)?1:0)|(b(1)||b(2)?2:0)|(b(9)?8:0)|(b(15)||x>.5?16:0)|(b(14)||x<-.5?32:0)|(b(12)||y<-.5?64:0)|(b(13)||y>.5?128:0)}}
-WebAssembly.instantiate(un($('w').textContent.trim()),{env}).then(m=>{ex=m.instance.exports;ap=ex.astack();new Uint32Array(ex.memory.buffer,ap,2).set([ap+8,ap+65536]);img=ctx.createImageData(240,160);ex.main();ex.asyncify_stop_unwind();requestAnimationFrame(t=>{last=t;loop(t)})}).catch(e=>{$('err').textContent=t('Le jeu ne démarre pas ici : ','The game cannot start here: ')+e.message});
+WebAssembly.instantiate(un($('w').textContent.trim()),{env}).then(m=>{ex=m.instance.exports;if(ac)ex.cadence(ac.sampleRate);ap=ex.astack();new Uint32Array(ex.memory.buffer,ap,2).set([ap+8,ap+65536]);img=ctx.createImageData(240,160);ex.main();ex.asyncify_stop_unwind();requestAnimationFrame(t=>{last=t;loop(t)})}).catch(e=>{$('err').textContent=t('Le jeu ne démarre pas ici : ','The game cannot start here: ')+e.message});
 // --- commandes
 const K={ArrowRight:16,ArrowLeft:32,ArrowUp:64,ArrowDown:128,KeyX:1,Space:1,KeyC:2,ShiftLeft:2,ShiftRight:2,Enter:8};
 const typing=e=>/TEXTAREA|SUMMARY/.test(e.target.tagName)||(e.target.tagName=='BUTTON'&&/Space|Enter/.test(e.code));
@@ -90,7 +92,7 @@ const zip=(name,d)=>{let c=~0;for(const b of d){c^=b;for(let k=0;k<8;k++)c=c>>>1
 $('fic').onclick=async()=>{const s=store.get();if(!s){$('st').textContent=t('Aucune sauvegarde pour l\'instant.','No save yet.');return}const d=new Uint8Array(32768);d.set(un(s));if(window.claude){if(!dl){$('st').textContent=t('Enregistrement indisponible ici : copie le code à la place.','Saving a file is not available here: copy the code instead.');return}
   try{await dl.save({filename:'echos-de-lueur.zip',data:zip('echos-de-lueur.sav',d)});$('st').textContent=t('Enregistré : le .sav est dans le zip.','Saved: the .sav is in the zip.')}catch(e){$('st').textContent=e?.code=='declined'?t('Enregistrement annulé.','Saving cancelled.'):t('Enregistrement impossible ici : copie le code à la place.','Cannot save a file here: copy the code instead.')}return}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d]));a.download='echos-de-lueur.sav';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);$('st').textContent=t('Fichier prêt.','File ready.')};
-const good=u=>u.length>=300&&u[3]==0x4C&&u[2]==0x55&&u[1]==0x45&&u[0]>=0x31&&u[0]<=0x34;
+const good=u=>u.length>=300&&u[3]==0x4C&&u[2]==0x55&&u[1]==0x45&&u[0]>=0x31&&u[0]<=0x39;
 $('ouv').onchange=async e=>{const f=e.target.files[0];if(!f)return;const u=new Uint8Array(await f.arrayBuffer()).slice(0,32768);if(!good(u)){$('st').textContent=t('Ce fichier n\'est pas une sauvegarde du jeu.','This file is not a save of this game.');return}let n=u.length;while(n>6000&&!u[n-1])n--;store.set(b64(u.subarray(0,n)));location.reload()};
 $('exp').onclick=()=>{const s=store.get();if(!s){$('st').textContent=t('Aucune sauvegarde pour l\'instant.','No save yet.');return}$('code').value=s;navigator.clipboard?.writeText(s).then(()=>$('st').textContent=t('Copié.','Copied.'),()=>{$('code').select();$('st').textContent=t('Sélectionné : copie-le à la main.','Selected: copy it by hand.')})};
 $('imp').onclick=()=>{try{const s=$('code').value.trim();if(!good(un(s)))throw 0;store.set(s);location.reload()}catch{$('st').textContent=t('Ce code n\'est pas valide.','This code is not valid.')}};

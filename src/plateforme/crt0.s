@@ -51,6 +51,16 @@ isr:
   ldrh r2,[r0]
   orr r2,r2,r1
   strh r2,[r0]
+  stmfd sp!,{lr}
+  msr cpsr_c,#0x9F      @ mode du jeu, pour sa grande pile, sans autre interruption
+  stmfd sp!,{r4,lr}
+  mov r0,r1
+  ldr r3,=interruption
+  mov lr,pc
+  bx r3
+  ldmfd sp!,{r4,lr}
+  msr cpsr_c,#0x92
+  ldmfd sp!,{lr}
   bx lr
 .ltorg
 @ Divisions par le BIOS (l'ARM7 n'a pas d'instruction de division)

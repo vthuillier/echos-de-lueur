@@ -51,7 +51,7 @@ static void particules(Camp *a, Camp *d, int t,
     }
     cache_sprites(8, 8 + N);
     if (big) {
-        joue_son(SON_COUP);
+        joue_son(SON_FRACAS);
         secousse(16);
     }
 }

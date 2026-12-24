@@ -58,11 +58,11 @@ static void attaque(Camp *a, Camp *d, int k) {
         }
     a->x = o;
     if (hasard(100) >= v->precision) {
-        joue_son(SON_NON);
+        joue_son(SON_RATE);
         message("Raté !");
         return;
     }
-    joue_son(SON_BOUGE);
+    joue_son(SONS_HUMEUR[humeur]);
     if (v->puissance || v->effet >= EF_ATKDN)
         if (v->effet != EF_HEAL) particules(a, d, humeur, v->puissance >= 95);
     if (v->puissance) {
@@ -83,7 +83,7 @@ static void attaque(Camp *a, Camp *d, int k) {
         int h0 = d->echo->pv;
         d->echo->pv = h0 > dm ? h0 - dm : 0;
         h0 -= d->echo->pv;
-        joue_son(SON_COUP);
+        joue_son(cr || e == 3 ? SON_FRACAS : SON_COUP);
         impact(d, humeur, cr || e == 3 || v->puissance >= 95);
         secoue = d->de_dos ? 2 : 1;
         fondu = cr ? -12 : -6;

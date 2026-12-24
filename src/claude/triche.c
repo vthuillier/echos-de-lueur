@@ -25,13 +25,12 @@ static void monte_de_niveau(Echo *m) {
     int h = pv_max(m);
     m->niveau++;
     if (m->pv) m->pv += pv_max(m) - h;
-    joue_son(SON_MONTE);
+    joue_son(SON_NIVEAU);
     dit(formate("%s passe au niveau %d !", nom_de(m), m->niveau));
     for (const u8 *l = ESPECES[m->espece].apprend; l[0]; l += 2)
         if (l[0] == m->niveau) apprend(m, l[1]);
     if (ESPECES[m->espece].evolue_a && m->niveau >= ESPECES[m->espece].evolue_a) {
         evolue(m);
-        musique_en_cours = 255;
         recharge_monde();
         joue_musique(carte->musique);
         dessine_monde();

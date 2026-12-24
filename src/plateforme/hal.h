@@ -1,6 +1,6 @@
 // Couche matérielle commune : la GBA et le web présentent la même "console" au jeu.
 #pragma once
-// HOT : fonction copiée dans la mémoire rapide de la GBA (32 Ko internes) et compilée en ARM 32 bits.
+// RAPIDE : fonction copiée dans la mémoire rapide de la GBA (32 Ko internes) et compilée en ARM 32 bits.
 #ifdef __arm__
 #define RAPIDE __attribute__((section(".iwram"), target("arm"), noinline))
 #define MEM_RAPIDE __attribute__((section(".iwbss"), aligned(4)))
@@ -14,6 +14,7 @@ typedef unsigned short u16;
 typedef short s16;
 typedef unsigned int u32;
 typedef int s32;
+typedef unsigned long long u64;
 
 enum {
     T_A = 1,
@@ -51,7 +52,7 @@ void console_image(void); // affiche puis attend l'image suivante
 void charge_decor(const u32 *src, u32 words);
 void charge_decor_en(u32 tile, const u32 *src, u32 words);
 void charge_sprites(u32 tile, const u32 *src, u32 words);
-void joue_note(u32 ch, u32 hz, u32 vol, u32 decay); // 0 et 1 carré, 2 basse, 3 bruit
+void son_console(s8 *sortie); // écrite par moteur/son.c, appelée par la console : 304 échantillons
 void ecrit_sauvegarde(const void *p, u32 n);
 void lit_sauvegarde(void *p, u32 n);
 void *memcpy(void *, const void *, __SIZE_TYPE__);

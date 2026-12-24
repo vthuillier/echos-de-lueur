@@ -63,6 +63,7 @@ static void portrait(int i, int x, int y) {
 static void dit_et_garde(const char *s, int hold) {
     int f = -1, barre = 0;
     static u8 x_;
+    int voix = 0; // hauteur de la voix, 0 si personne ne parle
     if (film_passe) return;
     s = formate(s);
     const char *nm = s;
@@ -71,6 +72,8 @@ static void dit_et_garde(const char *s, int hold) {
     if (barre) {
         for (int i = 0; i < NB_PORTRAITS; i++)
             if (commence_par(nm, traduit(NOMS_PORTRAITS[i]), barre)) f = i;
+        for (int i = 0; i < barre; i++) voix += (u8)nm[i] * 5;
+        voix = f >= 0 ? VOIX_PORTRAITS[f] : 46 + voix % 18; // les autres ont une voix tirée de leur nom
         s = nm + barre + 1;
     }
     if (!en_combat) rectangle(0, 30, 240, 82, 0);
@@ -96,7 +99,7 @@ static void dit_et_garde(const char *s, int hold) {
             int X = x + 4;
             for (int i = 0; i < barre; i++) X += lettre(X, 99, nm[i], BLANC);
         }
-        int x = 10, y = 117, ln = 0;
+        int x = 10, y = 117, ln = 0, lettres = 0;
         more = 0;
         touches_neuves = 0;
         while (*s) {
@@ -116,6 +119,7 @@ static void dit_et_garde(const char *s, int hold) {
                 if (!(touches_neuves & (T_A | T_B)) && !(touches & T_B) &&
                     (!(partie.options & OPT_FAST) || !(++x_ & 3))) {
                     if (f >= 0 && !en_combat) sprites[0].y = 42 - (image >> 2 & 1); // il parle
+                    if (lettres++ % 3 == 0) babille(voix, s[-1]);
                     image_dialogue();
                 }
             }

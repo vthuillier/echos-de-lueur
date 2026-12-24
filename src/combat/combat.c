@@ -56,12 +56,13 @@ static void prepare_ennemis(Echo *sauvage) {
 static int musique_de_combat(void) {
     const Dresseur *t = dresseur;
     if (!t) return SONG_BATTLE;
-    if (t == &DRESSEURS[TR_CLAUDE] || (t >= &DRESSEURS[TR_AR1] && t <= &DRESSEURS[TR_AR5])) return SONG_CHAMP;
-    static const u8 GRANDS[] = {TR_OMBLANC, TR_VESPER,   TR_MIROIR, TR_VERANE,
-                                TR_ISIDORE, TR_BAPTISTE, TR_NOE3};
-    for (int i = 0; i < (int)sizeof GRANDS; i++)
-        if (t == &DRESSEURS[GRANDS[i]]) return SONG_BOSS;
-    return t->lumens >= 1600 ? SONG_BOSS : SONG_BATTLE;
+    if (t == &DRESSEURS[TR_CLAUDE] || t == &DRESSEURS[TR_OMBLANC]) return SONG_DERNIER;
+    if (t >= &DRESSEURS[TR_AR1] && t <= &DRESSEURS[TR_AR5]) return SONG_CHAMP;
+    if (t == &DRESSEURS[TR_VESPER] || t == &DRESSEURS[TR_MIROIR]) return SONG_BOSS;
+    if (t == &DRESSEURS[TR_VERANE] || t == &DRESSEURS[TR_ISIDORE] || t == &DRESSEURS[TR_BAPTISTE] ||
+        t == &DRESSEURS[TR_NOE3])
+        return SONG_GARDIEN;
+    return t->lumens >= 1600 ? SONG_GARDIEN : SONG_DUEL;
 }
 
 // Le portrait du dresseur, puis il s'écarte.
@@ -85,9 +86,10 @@ static void presente_dresseur(void) {
 }
 
 static void ouvre_combat(void) {
-    joue_musique(musique_de_combat());
     int m = musique_de_combat();
-    transition(m == SONG_BATTLE ? !!dresseur : 2);
+    joue_musique(m);
+    joue_ambiance(-1, 0);
+    transition(m == SONG_BATTLE ? 0 : m == SONG_DUEL ? 1 : 2);
     charge_combat();
     efface_ecran();
     entre_en_scene(&adverse, &duel_.ennemis[0], 0);
@@ -520,7 +522,6 @@ static int combat(const Dresseur *t, Echo *sauvage) {
     if (r == ACCORDE) accueille_nouveau();
     if (r == GAGNE || r == ACCORDE || r == EN_PAIX) verifie_evolutions();
     en_combat = 0;
-    musique_en_cours = 255;
     a_verifier = 1;
     return r;
 }

@@ -53,7 +53,7 @@ static int capture(int it) {
         message(formate("%s n'est pas d'accord... pas encore.", nom_de(adverse.echo)));
         return 0;
     }
-    joue_son(SON_OBTENU);
+    joue_son(SON_ACCORD);
     gerbe(E_ETOILE, milieu_x(&adverse), milieu_y(&adverse), 10, 34);
     gerbe(E_COEUR, milieu_x(&adverse), milieu_y(&adverse), 6, 18);
     int y = adverse.y;

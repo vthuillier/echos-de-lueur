@@ -58,6 +58,31 @@ static int pleut(void) {
            (carte->ambiance == MOOD_DAY && (partie.temps / 240 + partie.carte * 3) % 6 == 5);
 }
 
+// Ce qu'on entend autour de soi, sous la musique.
+static void nature_du_lieu(void) {
+    static const u8 AU_BORD_DE_L_EAU[] = {MAP_BRUMEVAL, MAP_PORT,  MAP_ENCRIER, MAP_DIGUE,
+                                          MAP_BARQUES,  MAP_GREVE, MAP_JARDIN};
+    int a = carte->ambiance, n = -1, v = 40;
+    nuit_du_son = dehors() && fait_nuit();
+    if (dehors() && pleut())
+        n = AMB_PLUIE, v = 66;
+    else if (a == MOOD_SNOW || a == MOOD_SAND)
+        n = AMB_VENT, v = 54;
+    else if (a == MOOD_LAVA)
+        n = AMB_FEU, v = 60;
+    else if (a == MOOD_CAVE || a == MOOD_ENGLOUTI)
+        n = AMB_GROTTE, v = 60;
+    else if (a == MOOD_TOWER)
+        n = AMB_TOUR, v = 44;
+    else if (dehors()) {
+        n = nuit_du_son || a == MOOD_MARSH ? AMB_NUIT : AMB_OISEAUX;
+        v = 34;
+        for (int i = 0; i < (int)sizeof AU_BORD_DE_L_EAU; i++)
+            if (partie.carte == AU_BORD_DE_L_EAU[i]) n = AMB_MER, v = 52;
+    }
+    joue_ambiance(n, v);
+}
+
 RAPIDE static void meteo(int cx, int cy) {
     int k = !dehors()                                                      ? -1
             : carte->ambiance == MOOD_SNOW                                 ? 0

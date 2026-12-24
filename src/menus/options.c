@@ -36,8 +36,6 @@ static void menu_options(void) {
         }
         if (touches_neuves & (T_A | T_GAUCHE | T_DROITE)) {
             partie.options ^= 1 << c;
-            if (c == 4)
-                for (int i = 0; i < 4; i++) joue_note(i, 0, 0, 0);
         }
     }
 }

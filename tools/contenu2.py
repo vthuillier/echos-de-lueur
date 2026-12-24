@@ -951,28 +951,3 @@ C.CHAPTERS = [
     ("Les Quatre Vents", "arene", "FIN2", "Cinq duels à la suite, contre des amis. Les plus difficiles."),
     ("La dernière page", "grand", "CHAMP", "Claude a une faveur à te demander."),
 ]
-C.SONGS.update(
-    {
-        'desert': (
-            7,
-            'o4 a4 >c2<b2 a4 e4 f6 g2 a8 >d4 c2<b2 a4 g+4 a12 r4 >e4 d2c2 <b4 >c4 d6 c2 <b8 a4 g2f2 e4 g+4 a12 r4',
-            'o3 a2>e2a2e2 <a2>e2a2e2 <f2>c2f2c2 <a2>e2a2e2 <d2>d2f2d2 <e2>e2g+2e2 <a2>e2a2e2 <a2>e2a2e2',
-            'o3 a8 e8 f8 a8 d8 e8 a8 a8',
-            'k4 h2h2 r2h2 s4',
-        ),
-        'blanc': (
-            10,
-            'o5 e12 d4 c8 <b8 >c12 <a4 g16 >e12 g4 f8 e8 d12 c4 <b16',
-            'o4 c4 g4 e4 g4 <a4 >e4 c4 e4 <f4 >c4 <a4 >c4 <g4 >d4 <b4 >d4',
-            'o3 c16 <a16 f16 g16',
-            'r16',
-        ),
-        'champ': (
-            5,
-            'o5 c2c2 e2g2 >c4 <b2a2 g4 e2f2 g8 a2a2 >c2<a2 g4 f2e2 d4 g4 e8 c2c2 e2g2 >c4 d2e2 d4 c2<b2 a8 f2a2 >c2<a2 g2f2 e2d2 c12 r4',
-            'o4 e1g1e1g1 e1g1e1g1 c1e1c1e1 c1e1c1e1 f1a1f1a1 f1a1f1a1 d1g1d1g1 d1g1d1g1',
-            'o3 c2c2>c2<c2 <a2a2>a2<a2 f2f2>f2<f2 g2g2>g2<g2',
-            'k2h2 s2h2 k2k2 s2s2',
-        ),
-    }
-)

@@ -4,7 +4,7 @@
 #define R32(a) (*(volatile u32 *)(0x04000000 + (a)))
 #define VRAM 0x06000000
 #define AL __attribute__((aligned(4))) // la DMA 32 bits exige des adresses multiples de 4
-MEM_RAPIDE u16 palette[512];
+AL u16 palette[512];
 s32 fondu;
 MEM_RAPIDE u32 ecran_ui[4800];
 u8 ui_change;
@@ -15,7 +15,7 @@ u8 lumiere;
 MEM_RAPIDE Sprite sprites[NB_SPRITES];
 u16 touches;
 MEM_RAPIDE static u16 palout[512];
-MEM_RAPIDE static u16 oam[512];
+AL static u16 oam[512];
 __attribute__((used)) static const char save_id[] __attribute__((aligned(4))) = "SRAM_V113\0\0";
 extern void isr(void);
 
@@ -40,40 +40,37 @@ void console_init(void) {
     R16(0x0C) = 2 | (29 << 8);
     R16(0x0E) = 3 | (28 << 8);
     *(volatile u32 *)0x03007FFC = (u32)isr;
-    R16(4) = 8;
-    R16(0x200) = 1;
-    R16(0x208) = 1;
     R16(0x84) = 0x80;
-    R16(0x80) = 0xFF77;
-    R16(0x82) = 2;
-    R16(0x70) = 0x40;
-    static const u16 wav[8] = {0x2301, 0x6745, 0xAB89, 0xEFCD, 0xDCFE, 0x98BA, 0x5476, 0x1032};
-    for (int i = 0; i < 8; i++) R16(0x90 + i * 2) = wav[i];
-    R16(0x70) = 0x80;
+    R16(0x80) = 0;
+    R16(0x82) = 0x0B04; // la voie A au volume maximum, des deux côtés, au rythme de l'horloge 0
+    R16(0x88) = 0x4200;
+    R16(0x100) = 65536 - 924; // 16777216 / 924 = 18157 échantillons par seconde
+    R16(4) = 0x28 | (2 << 8); // interruptions : fin de l'écran, et ligne 2
+    R16(0x200) = 5;
+    R16(0x208) = 1;
+    __asm__ volatile("swi 5" ::: "r0", "r1", "r2", "r3", "memory");
+    R16(0x102) = 0x80;
 }
 
-void joue_note(u32 c, u32 hz, u32 v, u32 dec) {
-    u32 env = (v << 12) | (dec << 8);
-    if (c == 3) {
-        R16(0x78) = env;
-        R16(0x7C) = 0x8000 | hz;
-        return;
+// Le son : la DMA envoie seule les échantillons au haut-parleur, 304 par image exactement. Pendant qu'une moitié du
+// tampon joue, on prépare l'autre. crt0.s appelle cette fonction à chaque interruption.
+#define PAR_IMAGE 304
+static AL s8
+    tampon_son[PAR_IMAGE * 3]; // le dernier tiers reste muet, au cas où la relance arriverait en retard
+static u8 moitie;
+
+__attribute__((used)) void interruption(u32 causes) {
+    if (causes & 1) { // l'écran vient de finir : on change de moitié
+        moitie ^= 1;
+        if (!moitie) {
+            R32(0xC4) = 0;
+            R32(0xBC) = (u32)tampon_son;
+            R32(0xC0) = 0x040000A0;
+            R32(0xC4) = 0xB6400000;
+        }
     }
-    if (c == 2) {
-        R16(0x72) = v > 8 ? 0x2000 : v ? 0x4000 : 0;
-        if (v && hz > 32) R16(0x74) = 0x8000 | (2048 - (65536 / hz));
-        return;
-    }
-    if (hz < 64) hz = 64;
-    u32 f = 2048 - 131072 / hz;
-    if (!c) {
-        R16(0x60) = 0;
-        R16(0x62) = env | 0x80;
-        R16(0x64) = 0x8000 | f;
-    } else {
-        R16(0x68) = env | 0x40;
-        R16(0x6C) = 0x8000 | f;
-    }
+    if (causes & 4)
+        son_console(tampon_son + (moitie ? 0 : PAR_IMAGE)); // l'écran commence : on calcule la suite
 }
 
 RAPIDE static u32 mixc(u32 c, s32 f) {

@@ -492,9 +492,10 @@ static void dessine_fleches(int allumee) {
 
 // Joue la note d'une flèche, qui s'illumine.
 static void note(int d, int duree) {
-    static const u16 NOTES[4][3] = {{392, 14, 0}, {784, 14, 0}, {523, 14, 0}, {659, 14, 0}};
+    static const u8 NOTES[4] = {55, 67, 60, 64};
     dessine_fleches(d);
-    joue_son(NOTES[d]);
+    joue_bruit(INS_CHOEUR, NOTES[d], 16, 116, 0);
+    joue_bruit(INS_CELESTA, NOTES[d] + 12, 20, 80, 0);
     for (int i = 0; i < duree; i++) image_monde();
     dessine_fleches(-1);
     for (int i = 0; i < 5; i++) image_monde();

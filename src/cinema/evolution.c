@@ -5,7 +5,7 @@ static void evolue(Echo *m) {
     int a = m->espece, b = a + 1;
     en_combat = 1;
     fondu = 16;
-    joue_musique(SONG_PHARE);
+    joue_musique(SONG_EVEIL);
     pose_tableau(TAB_MOTS, 0);
     efface_ecran();
     vue.force = vue.but = 6;

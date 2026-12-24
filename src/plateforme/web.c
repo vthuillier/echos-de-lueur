@@ -2,7 +2,6 @@
 #include "hal.h"
 #define EXP(n) __attribute__((export_name(#n)))
 __attribute__((import_module("env"), import_name("frame"))) void js_frame(void);
-__attribute__((import_module("env"), import_name("note"))) void js_note(u32, u32, u32, u32);
 __attribute__((import_module("env"), import_name("save"))) void js_save(const void *, u32);
 __attribute__((import_module("env"), import_name("load"))) void js_load(void *, u32);
 u16 palette[512];
@@ -33,8 +32,6 @@ void charge_decor(const u32 *s, u32 n) { memcpy(bgt, s, n * 4); }
 void charge_decor_en(u32 t, const u32 *s, u32 n) { memcpy(bgt + t * 8, s, n * 4); }
 
 void charge_sprites(u32 t, const u32 *s, u32 n) { memcpy(obt + t * 8, s, n * 4); }
-
-void joue_note(u32 c, u32 h, u32 v, u32 d) { js_note(c, h, v, d); }
 
 void ecrit_sauvegarde(const void *p, u32 n) { js_save(p, n); }
 

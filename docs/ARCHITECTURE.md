@@ -3,7 +3,7 @@
 ## L'idée en une minute
 
 Le jeu est écrit en C, une seule fois. Il croit tourner sur une petite console imaginaire, décrite dans
-`src/plateforme/hal.h` : un écran de 240x160, des plans de décor, des sprites, dix boutons, quatre voies de son.
+`src/plateforme/hal.h` : un écran de 240x160, des plans de décor, des sprites, dix boutons, un haut-parleur.
 Deux fichiers font exister cette console :
 
 - `src/plateforme/gba.c` la branche sur la vraie Game Boy Advance ;
@@ -23,7 +23,7 @@ Les dessins, cartes, dialogues de passants, Échos et musiques sont décrits en 
 |---|---|
 | `src/main.c` | Point d'entrée. Liste tous les fichiers, dans l'ordre où les lire. |
 | `src/jeu.h` | Les structures : Écho, Espèce, Capacité, Carte, Partie... À lire en premier. |
-| `src/moteur/` | Temps, son, langue, dessin, étincelles, dialogues, clavier. |
+| `src/moteur/` | Son (`son.c`), bruitages, temps, langue, dessin, étincelles, dialogues, clavier. |
 | `src/combat/` | Règles, affichage, attaques, parole, Échos nés d'un mot, progression, déroulement. |
 | `src/monde/` | Cartes, ciel, déplacements, rencontres, boucle principale. |
 | `src/cinema/` | Les cinématiques : le projecteur (gestes de base), les films, les évolutions. |
@@ -38,10 +38,10 @@ Les dessins, cartes, dialogues de passants, Échos et musiques sont décrits en 
 
 | Script | Contenu |
 |---|---|
-| `tools/content.py` | Acte I : capacités, objets, espèces de base, dresseurs, cartes, musiques. |
+| `tools/content.py` | Acte I : capacités, objets, espèces de base, dresseurs, cartes. |
 | `tools/contenu2.py` | Acte II : la suite des mêmes listes. |
 | `tools/villes.py` | Les sept villes ajoutées, leurs habitants, et l'ordre des 24 chapitres. |
-| `tools/fin.py` | La Nuit des Lanternes : la grève, ses habitants, les deux musiques de la fin. |
+| `tools/fin.py` | La Nuit des Lanternes : la grève, ses habitants. |
 | `tools/gens.py` | Les personnages qui marchent : `marcheur(peau, cheveux, habit, ...)`. |
 | `tools/tableaux.py` | Les grandes images des cinématiques. À lancer seul pour les voir. |
 | `tools/creatures.py` | Dessin des 27 premiers Échos et des portraits. |
@@ -49,6 +49,10 @@ Les dessins, cartes, dialogues de passants, Échos et musiques sont décrits en 
 | `tools/mots.py` | Échos nés d'un mot : silhouettes, couleurs, lexique des humeurs. |
 | `tools/langue.py` | Contrôle des traductions. À lancer seul pour lister les oublis. |
 | `tools/guide.py` | Construit le guide dans `dist/guide/`. |
+| `tools/instruments.py` | Les instruments, la batterie, les bruits et les ambiances, calculés sans aucun enregistrement. |
+| `tools/partition.py` | De quoi écrire une musique : accords, chant, arpèges, nappes, basse, batterie. |
+| `tools/musique.py` | Les 44 morceaux, et le lieu où chacun se joue. |
+| `tools/ecoute.mjs` | Écrit un morceau ou un bruitage en `.wav`, sans lancer le jeu. |
 | `tools/tiles.py` | Décors et maisons. |
 | `tools/pix.py` | Le moteur de dessin utilisé par les autres. |
 
@@ -70,6 +74,9 @@ Les dessins, cartes, dialogues de passants, Échos et musiques sont décrits en 
 - **Changer une scène** : la chercher dans `src/histoire/`.
 - **Ajouter une carte** : appeler `M(...)` à la fin de `tools/contenu2.py`. Le plan se dessine avec des lettres :
   `T` arbre, `"` herbes, `~` eau, `:` chemin, `H` maison, `1` à `9` les personnages.
+- **Ajouter une musique** : une fonction dans `tools/musique.py`, son nom dans la liste du bas, ses lieux dans `LIEUX`.
+- **Écouter une musique** : `python3 build.py --test`, puis
+  `node tools/ecoute.mjs build/game-test.async.wasm . 60 m:0` écrit `m00.wav`.
 - **Ajouter un texte** : l'écrire en français, puis sa traduction dans `langues/en.json`. La construction s'arrête
   s'il en manque une (`--sans-controle` pour passer outre pendant le travail).
 - **Ajouter un texte à la page web ou au guide** : l'anglais s'écrit à côté, dans l'attribut `data-en`.

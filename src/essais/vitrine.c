@@ -20,6 +20,14 @@ static void vitrine(void) { // montre chaque menu ; les touches viennent du scri
     fondu = 0;
     int t;
     charge_carte(MAP_ENCRIER, 12, 12, 0);
+#if VITRINE == 8 // chaque musique pendant huit secondes, sur la vraie console
+    joue_ambiance(-1, 0);
+    for (int i = 0; i < NB_MORCEAUX; i++) {
+        joue_musique(i);
+        attend(480);
+    }
+    for (;;) image_suivante();
+#endif
 #if VITRINE == 7 // la fin : la grève, puis tout ce qui suit
     partie.temps = 52000;
     partie.pas = 21480;

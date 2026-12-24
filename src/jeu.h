@@ -71,10 +71,42 @@ typedef struct {
     const Sauvage *sauvages;
 } Carte;
 
+// ---- le son (voir moteur/son.c)
 typedef struct {
-    u8 tempo;
-    const u8 *voies[4];
-} Musique;
+    const s8 *ech;
+    u32 longueur, boucle; // la fin de l'échantillon se répète, sur cette longueur
+    s16 hauteur;          // sa hauteur réelle, en soixante-quatrièmes de demi-ton
+    u8 haut;              // la plus haute note qu'il sert
+} Zone;
+
+typedef struct {
+    u8 zone, montee, chute, tenue, relache; // première zone, puis l'enveloppe : voir tools/instruments.py
+    u8 vibre_force, vibre_vitesse, vibre_retard, echo;
+} Instrument;
+
+typedef struct {
+    const s8 *ech;
+    u32 longueur;
+} Frappe;
+
+typedef struct {
+    u8 instrument, volume, place, quand; // quand : 0 toujours, 1 le jour, 2 la nuit
+} Piste;
+
+typedef struct {
+    const u8 *evenements;
+    const Piste *pistes;
+    u32 boucle;           // où reprendre, une fois au bout
+    u32 tics_image;       // avance par image, 65536 par tic
+    u16 images_tic;       // l'inverse, 256 par image
+    u8 salle, se_reprend; // force de l'écho ; reprend après un combat au lieu de recommencer
+    u8 volume;            // 128 : normal
+} Morceau;
+
+typedef struct {
+    u8 retard, instrument, note, duree, volume;
+    s8 glisse;
+} Bruit;
 
 typedef struct {
     u8 espece, niveau, talent, capacites[4]; // capacité 255 : emplacement vide
