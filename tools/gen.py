@@ -3,7 +3,7 @@
 import sys, os, numpy as np
 from collections import deque
 from pix import png, rgb, rgb15, Art, iris
-import tiles as T, creatures as K, content as C, contenu2, bestiaire, mots
+import tiles as T, creatures as K, content as C, contenu2, bestiaire, mots, langue
 
 OUT = []
 w = OUT.append
@@ -763,6 +763,19 @@ BB = dict(
     phare='#5b86b8 #7ba2cc #a0c0de #cfe0ee #e0c890 #b08a5a #e8dcc0 #efe5cc #b49a6a #f5edd8 #fffaf0',
 )
 arr('u16', 'bbg_pal', [x for m in mk for x in (h(BB[m]) + [0] * 4)])
+# --- textes anglais, triés par empreinte pour une recherche rapide (src/moteur/langue.c)
+open('build/data.h', 'w').write('\n'.join(OUT) + '\n')
+TRAD, soucis = langue.controle()
+for x in soucis[:12]:
+    print('langue :', x)
+assert not soucis or '--sans-controle' in sys.argv, f'{len(soucis)} soucis de traduction : python3 tools/langue.py'
+trad = sorted((langue.empreinte(a), b) for a, b in TRAD.items()) or [(0, '')]
+w(
+    'static const struct{u32 empreinte;const char*texte;}TRADUCTIONS[]={'
+    + ','.join('{%du,%s}' % (h, cstr(t)) for h, t in trad)
+    + '};'
+)
+w(f'#define NB_TRADUCTIONS {len(trad)}')
 w('/* événements */')
 open('build/data.h', 'w').write('\n'.join(OUT) + '\n')
 open('build/evenements.h', 'w').write('\n'.join(f'static void ev_{e}(void);' for e in dict.fromkeys(evs)) + '\n')
@@ -775,7 +788,7 @@ def sheet(names, f):
     png(f, np.concatenate([np.pad(i, ((0, HH - i.shape[0]), (0, 8), (0, 0))) for i in ims], 1))
 
 
-if len(sys.argv) > 1:
+if '--planches' in sys.argv:
     sheet(['encrier', 'dunes', 'palim'], 'build/n1.png')
     sheet(['marais', 'braises', 'forge'], 'build/n2.png')
     sheet(['englouti1', 'englouti2', 'bibli1', 'bibli2', 'bibli3', 'blanc', 'arene', 'jardin'], 'build/n3.png')

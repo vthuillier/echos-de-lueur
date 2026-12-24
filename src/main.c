@@ -7,8 +7,9 @@
 #include "../evenements.h" // produit par tools/gen.py : déclare les fonctions ev_* des personnages
 #include "../data.h"       // produit par tools/gen.py : dessins, cartes, Échos, dresseurs, musiques
 
-// Moteur : le temps, le son, les dessins, les dialogues
+// Moteur : le temps, le son, la langue, les dessins, les dialogues
 #include "moteur/temps_et_son.c"
+#include "moteur/langue.c"
 #include "moteur/dessin.c"
 #include "moteur/dialogue.c"
 #include "moteur/clavier.c"

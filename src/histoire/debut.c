@@ -65,6 +65,11 @@ static void ecran_titre(int saved) {
     } while (!(touches_neuves & (T_A | T_START)));
     joue_son(SON_OK);
     cache_sprites(0, 2);
+    if (!saved) { // au tout premier lancement, dans quelle langue jouer ?
+        static const char *const L[] = {"Français", "English"};
+        partie.options = choisit(78, 58, 84, L, 2, !!EN_ANGLAIS, 0) ? OPT_ANGLAIS : 0;
+    }
+    langue_connue = 1;
     if (saved) {
         static const char *const O[] = {"Continuer", "Nouvelle partie"};
         int r = choisit(68, 58, 104, O, 2, 0, 0);

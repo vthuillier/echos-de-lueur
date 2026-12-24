@@ -31,7 +31,12 @@ static int humeur_du_mot(const char *mot) {
 }
 
 // Le nom à afficher : le mot, ou l'espèce.
-static const char *nom_de(const Echo *m) { return NE_D_UN_MOT(m) ? m->mot : ESPECES[m->espece].nom; }
+static const char *nom_de(const Echo *m) {
+    static u8 k;
+    if (!NE_D_UN_MOT(m)) return ESPECES[m->espece].nom;
+    k = (k + 1) & 3; // copié à part : un mot du joueur ne se traduit pas
+    return memcpy(mots_affiches[k], m->mot, sizeof m->mot);
+}
 
 // Valeur de base k (0 PV, 1 attaque, 2 défense, 3 vitesse). Un mot la déplace de 15 points au plus.
 static int base_de(const Echo *m, int k) {

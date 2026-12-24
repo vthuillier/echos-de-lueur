@@ -23,15 +23,16 @@ Les dessins, cartes, dialogues de passants, Échos et musiques sont décrits en 
 |---|---|
 | `src/main.c` | Point d'entrée. Liste tous les fichiers, dans l'ordre où les lire. |
 | `src/jeu.h` | Les structures : Écho, Espèce, Capacité, Carte, Partie... À lire en premier. |
-| `src/moteur/` | Temps, son, dessin, dialogues, clavier. |
-| `src/combat/` | Règles, affichage, attaques, parole, progression, déroulement. |
+| `src/moteur/` | Temps, son, langue, dessin, dialogues, clavier. |
+| `src/combat/` | Règles, affichage, attaques, parole, Échos nés d'un mot, progression, déroulement. |
 | `src/monde/` | Cartes, ciel, déplacements, rencontres, boucle principale. |
 | `src/histoire/` | Les scènes. Une fonction `ev_*` par personnage. |
 | `src/claude/` | Le menu de Claude : aide, conseils, triche. |
-| `src/annexe/` | Médailles, annonces, club, promesses, mots, souvenirs. |
+| `src/annexe/` | Médailles, annonces, club, promesses, souvenirs. |
 | `src/menus/` | Un fichier par écran. |
 | `src/essais/` | Le robot qui teste le jeu. Absent du jeu livré. |
-| `langues/en.json` | Traduction anglaise : texte français, texte anglais. |
+| `langues/en.json` | Traduction anglaise du jeu : texte français, texte anglais. |
+| `langues/guide.json` | Traduction des textes propres au guide. |
 | `web/` | La page autour du jeu, et le guide. |
 
 | Script | Contenu |
@@ -40,6 +41,9 @@ Les dessins, cartes, dialogues de passants, Échos et musiques sont décrits en 
 | `tools/contenu2.py` | Acte II : la suite des mêmes listes. |
 | `tools/creatures.py` | Dessin des 27 premiers Échos et des portraits. |
 | `tools/bestiaire.py` | Les 134 autres Échos. |
+| `tools/mots.py` | Échos nés d'un mot : silhouettes, couleurs, lexique des humeurs. |
+| `tools/langue.py` | Contrôle des traductions. À lancer seul pour lister les oublis. |
+| `tools/guide.py` | Construit le guide dans `dist/guide/`. |
 | `tools/tiles.py` | Décors et personnages qui marchent. |
 | `tools/pix.py` | Le moteur de dessin utilisé par les autres. |
 
@@ -57,8 +61,9 @@ Les dessins, cartes, dialogues de passants, Échos et musiques sont décrits en 
 - **Changer une scène** : la chercher dans `src/histoire/`.
 - **Ajouter une carte** : appeler `M(...)` à la fin de `tools/contenu2.py`. Le plan se dessine avec des lettres :
   `T` arbre, `"` herbes, `~` eau, `:` chemin, `H` maison, `1` à `9` les personnages.
-- **Ajouter un texte** : l'écrire en français, puis sa traduction dans `langues/en.json`. La construction signale
-  les oublis.
+- **Ajouter un texte** : l'écrire en français, puis sa traduction dans `langues/en.json`. La construction s'arrête
+  s'il en manque une (`--sans-controle` pour passer outre pendant le travail).
+- **Ajouter un texte à la page web ou au guide** : l'anglais s'écrit à côté, dans l'attribut `data-en`.
 
 ## À ne jamais faire
 

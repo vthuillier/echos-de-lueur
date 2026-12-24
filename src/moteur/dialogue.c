@@ -30,7 +30,7 @@ static void dit_et_garde(const char *s, int hold) {
     if (!nm[barre]) barre = 0;
     if (barre) {
         for (int i = 0; i < 14; i++)
-            if (commence_par(nm, NOMS_PORTRAITS[i], barre)) f = i;
+            if (commence_par(nm, traduit(NOMS_PORTRAITS[i]), barre)) f = i;
         s = nm + barre + 1;
     }
     if (!en_combat) rectangle(0, 30, 240, 82, 0);

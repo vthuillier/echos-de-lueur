@@ -46,8 +46,8 @@ static int choisit_approche(void) {
     int c = 0;
     for (;;) {
         for (int i = 0; i < 4; i++) {
-            int x = 10 + (i & 1) * 112, y = 131 + (i >> 1) * 13;
-            rectangle(x, y, 108, 13, i == c ? ORANGE : CREME);
+            int x = 10 + (i & 1) * 112, y = 130 + (i >> 1) * 13;
+            rectangle(x, y, 108, 12, i == c ? ORANGE : CREME);
             ecrit(x + 6, y, O[i], i == c ? BLANC : ENCRE);
         }
         do images_combat(1);

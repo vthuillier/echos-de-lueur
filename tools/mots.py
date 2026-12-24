@@ -75,7 +75,7 @@ def morceaux(**o):
     r += [_visage(*v, **o) for v in VISAGES]
     for k in ORNEMENTS:
         a = _art()
-        deco(a, k, X, Y - R + 2, 0.95)
+        deco(a, k, X, Y - R + 3, 0.66)
         r.append(a.render(**o))
     for k in DOS:
         a = _art()

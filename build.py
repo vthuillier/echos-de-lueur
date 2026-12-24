@@ -106,7 +106,7 @@ if __name__ == "__main__":
     installe_outils()
     for dossier in ("build", "dist"):
         os.makedirs(dossier, exist_ok=True)
-    lance(PYTHON, "tools/gen.py")
+    lance(PYTHON, "tools/gen.py", *(a for a in sys.argv if a == "--sans-controle"))
     prepare_sources()
     construit_gba()
     construit_web()

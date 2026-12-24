@@ -782,9 +782,7 @@ M(
     'chaum1',
     'Chez Noé',
     rows=HOUSE,
-    npc={
-        '1': ev('vieux', 2, 'promesse_secret')
-    },
+    npc={'1': ev('vieux', 2, 'promesse_secret')},
     **I,
 )
 M('chaum2', 'Maison du port', rows=HOUSE, npc={'1': ev('vieux', 2, 'wheel')}, **I)

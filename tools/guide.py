@@ -5,6 +5,11 @@ import numpy as np
 from pix import iris
 import tiles as T, creatures as K, content as C, contenu2, bestiaire
 
+# Anglais : les noms viennent du jeu, les textes propres au guide de langues/guide.json.
+JEU = json.loads(pathlib.Path('langues/en.json').read_text('utf-8'))
+GUIDE = json.loads(pathlib.Path('langues/guide.json').read_text('utf-8'))
+EN = JEU | GUIDE
+
 D = pathlib.Path('dist/guide')
 D.mkdir(parents=True, exist_ok=True)
 
@@ -59,7 +64,7 @@ atlas('marche.png', [rgba(T.LOOKS[k][0][i], T.LOOKS[k][1]) for i in (1, 2) for k
 where = {}
 for k, m in C.MAPS.items():
     for a, lo, hi, w in m['wild']:
-        where.setdefault(a, {})[m['name'].split(',')[0]] = 1
+        where.setdefault(a, {})[m['name'].split(',')[0]] = EN[m['name']].split(',')[0]
 SPOT = {
     'Aubéole': 'Jardin des Lettres, tout au nord',
     'Tempêtrice': 'Crête du Doute, après le tournoi',
@@ -71,6 +76,7 @@ SPOT = {
     'Ouiroir': 'Tour Miroir, après le tournoi',
 }
 E = []
+ANGLAIS = []  # nom, description, lieu
 for i, s in enumerate(C.SPECIES):
     prev = C.SPECIES[i - 1] if i and C.SPECIES[i - 1][6] else None
     ou = SPOT.get(s[0]) or (
@@ -78,6 +84,8 @@ for i, s in enumerate(C.SPECIES):
         if i in (0, 3, 6)
         else ', '.join(where.get(s[0], {})) or (f'Évolution de {prev[0]}' if prev else '')
     )
+    lieu = EN[ou] if ou in EN else ', '.join(where[s[0]].values()) if s[0] in where else f'Evolves from {EN[prev[0]]}'
+    ANGLAIS.append([EN[s[0]], EN[s[9]], lieu])
     E.append(dict(n=s[0], t=s[1], s=list(s[2:6]), e=s[6], d=s[9], o=ou, p=1 if prev else 0))
 assert all(e['o'] for e in E), [e['n'] for e in E if not e['o']]
 GENS = [
@@ -155,13 +163,20 @@ port = None
 if '--cartes' in sys.argv or True:
     import subprocess
 esc = html.escape
+
+
+def bi(balise, texte):
+    """Un élément dans les deux langues ; la page échange le contenu et data-en."""
+    return f'<{balise} data-en="{esc(EN[texte])}">{esc(texte)}</{balise}>'
+
+
 gens = ''.join(
-    f'<li><span class="pic" style="--i:{i}"></span><div><h3>{esc(n)}</h3><b>{esc(r)}</b><p>{esc(d)}</p></div>'
+    f'<li><span class="pic" style="--i:{i}"></span><div>{bi("h3", n)}{bi("b", r)}{bi("p", d)}</div>'
     + (f'<i class="walk" style="--i:{w}"></i>' if w else '')
     + '</li>'
     for i, w, n, d, r in GENS
 )
-chap = lambda a, b: ''.join(f'<li><h3>{esc(t)}</h3><p>{esc(x)}</p></li>' for t, x in CH[a:b])
+chap = lambda a, b: ''.join(f'<li>{bi("h3", t)}{bi("p", x)}</li>' for t, x in CH[a:b])
 EQ = [
     ('Pokémon', 'Écho', 'Né d’un mot sincère. 161 à trouver.'),
     ('Poké Ball', 'Diapason', 'Trois qualités : simple, d’or, étoilé.'),
@@ -174,7 +189,7 @@ EQ = [
     ('PP', 'Souffle', '10 points, 3 reviennent par tour, plein à chaque combat.'),
     ('Ligue', 'Quatre Vents', 'Cinq duels, à la fin.'),
 ]
-eq = ''.join(f'<li><s>{esc(a)}</s><strong>{esc(b)}</strong><span>{esc(c)}</span></li>' for a, b, c in EQ)
+eq = ''.join(f'<li>{bi("s", a)}{bi("strong", b)}{bi("span", c)}</li>' for a, b, c in EQ)
 tpl = pathlib.Path('web/guide.html').read_text('utf-8')
 for k, v in (
     ('GENS', gens),
@@ -182,7 +197,9 @@ for k, v in (
     ('CH2', chap(8, 16)),
     ('EQ', eq),
     ('DATA', json.dumps(E, ensure_ascii=False, separators=(',', ':')).replace('},{', '},\n{')),
+    ('DATA_EN', json.dumps(ANGLAIS, ensure_ascii=False, separators=(',', ':')).replace('],[', '],\n[')),
     ('NT', json.dumps(C.TYPES, ensure_ascii=False)),
+    ('NT_EN', json.dumps([EN[t] for t in C.TYPES], ensure_ascii=False)),
 ):
     tpl = tpl.replace(f'<!--{k}-->' if f'<!--{k}-->' in tpl else f'/*{k}*/', v)
 (D / 'index.html').write_text(tpl, 'utf-8')

@@ -18,6 +18,49 @@ static void vitrine(void) { // montre chaque menu ; les touches viennent du scri
     fondu = 0;
     int t;
     charge_carte(MAP_ENCRIER, 12, 12, 0);
+#if VITRINE == 4 // mots, parole, promesses, souvenirs
+    static const char *const M[] = {"Amour",   "Lune",  "Brouette", "Orage",  "Silence",
+                                    "Bonjour", "Idée",  "Chocolat", "Zut",    "Papa",
+                                    "Cascade", "Neige", "Dragon",   "Patate", "Courage"};
+    charge_carte(MAP_PORT, 18, 8, 0);
+    for (int p = 0; p < 2; p++) {
+        en_combat = 1;
+        charge_combat();
+        efface_ecran();
+        rectangle(0, 0, 240, 160, p ? CLAIR : NUIT);
+        for (int i = 0; i < 6; i++) {
+            Echo m = echo_du_mot(M[p * 6 + i], 20);
+            int x = 8 + (i % 3) * 78, y = 2 + (i / 3) * 78;
+            charge_dessin(i * 64, &m, VUE_FACE);
+            memcpy(palette + 256 + i * 16, couleurs_de(&m), 32);
+            place_sprite(i, x, y, i * 64, 3, i, 0);
+            ecrit(x + 8, y + 64, m.mot, p ? ENCRE : BLANC);
+        }
+        attend(60);
+    }
+    en_combat = 0;
+    partie.equipe[0] = echo_du_mot("Amour", 30);
+    partie.equipe[1] = echo_du_mot("Lune", 30);
+    partie.equipe[0].lieu = MAP_PHARE1 + 1;
+    partie.equipe[0].niveau_origine = 12;
+    partie.equipe[0].souvenirs = 0x7FF;
+    for (int p = 0; p < 6; p++) partie.promesse[p] = p;
+    partie.promesse[0] = 1;
+    menu_promesses();
+    menu_souvenirs(&partie.equipe[0]);
+    menu_equipe(0);
+    charge_carte(MAP_PORT, 18, 8, 0);
+    fondu = 0;
+    recharge_monde();
+    dessine_monde();
+    menu_start();
+    Echo w = nouvel_echo(9, 25);
+    partie.misc |= MISC_PARLER;
+    leve(FL_TUTO1);
+    combat(0, &w);
+    char mot[10];
+    saisie("Quel mot ?", mot, 9);
+#endif
 #if VITRINE == 3
     memset(partie.iris, 85, 32);
     partie.equipe[2].iris = 1;

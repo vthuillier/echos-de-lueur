@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>Échos de Lueur</title>
-<meta name="claude:search" content="Échos de Lueur, un jeu de rôle original en pixels, en français, où l'on accorde de petites créatures et où l'on rallume un phare avec Claude. On explore des villages, on combat au tour par tour, au clavier, à la manette ou au doigt. Console portable dessinée sur une mer de nuit.">
+<meta name="claude:search" content="Échos de Lueur, un jeu de rôle original en pixels, en français et en anglais, où l'on accorde de petites créatures et où l'on rallume un phare avec Claude. On explore des villages, on combat au tour par tour, au clavier, à la manette ou au doigt. Console portable dessinée sur une mer de nuit.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#13233f">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&display=swap');
@@ -28,23 +28,29 @@ p{margin:6px 0;max-width:68ch}#err{color:var(--gold)}
 @media(max-width:720px){main{justify-content:flex-start}#gba{grid-template-columns:1fr 1fr;border-radius:26px 26px 60px 60px;padding:12px 12px 22px;gap:18px 8px}#scr{grid-column:1/-1;order:-1;padding:8px 8px 14px}#mid{order:5}}
 @media(max-height:480px) and (orientation:landscape){h1,details{display:none}main{padding-block:4px}#gba{width:100%;border-radius:30px;padding:8px 14px;gap:6px 14px;grid-template-columns:130px minmax(0,1fr) 130px}#scr{width:min(100%,calc((100vh - 90px)*1.5));margin:auto;padding:4px}}
 </style></head><body><main>
-<h1>Échos de Lueur</h1>
-<div id="gba"><div id="pad" role="group" aria-label="Croix directionnelle"><i></i></div>
-<div id="scr"><canvas id="c" width="240" height="160" aria-label="Écran du jeu"></canvas></div>
+<h1 data-en="Echoes of Glimmer">Échos de Lueur</h1>
+<div id="gba"><div id="pad" role="group" aria-label="Croix directionnelle" data-en-label="Direction pad"><i></i></div>
+<div id="scr"><canvas id="c" width="240" height="160" aria-label="Écran du jeu" data-en-label="Game screen"></canvas></div>
 <div id="ab"><button id="B">B</button><button id="A">A</button></div>
-<div id="mid"><button id="start">Start</button><button id="fast" aria-pressed="false">Vitesse x1</button><button id="full">Plein écran</button></div></div>
+<div id="mid"><button id="start">Start</button><button id="fast" aria-pressed="false"><span data-en="Speed">Vitesse</span> <span id="x">x1</span></button><button id="full" data-en="Full screen">Plein écran</button></div></div>
 <p id="err" role="status"></p>
-<details><summary>Commandes et sauvegarde</summary>
-<p>Clavier : flèches, <b>X</b> ou espace pour A, <b>C</b> ou Maj pour B (courir), <b>Entrée</b> pour Start, <b>Tab</b> maintenu pour accélérer. Une manette marche aussi. Dans le jeu : Start, puis « Sauver ».</p>
-<p>La sauvegarde reste dans ce navigateur. Pour continuer sur un autre appareil, copie ce code et charge-le là-bas.</p>
-<textarea id="code" aria-label="Code de sauvegarde" spellcheck="false"></textarea>
-<div class="row"><button id="exp">Copier ma sauvegarde</button><button id="imp">Charger ce code</button><button id="fic">Enregistrer dans un fichier</button><label class="btn">Ouvrir un fichier<input id="ouv" type="file" accept=".sav,.txt"></label><span id="st" role="status"></span></div>
-<div class="row"><label>Volume <input id="vol" type="range" min="0" max="100" value="60"></label><label id="vibl"><input id="vib" type="checkbox"> Vibrer aux boutons</label></div>
-<p>Le fichier .sav (à sortir du zip s'il y en a un) marche aussi dans mGBA et sur cartouche, à côté de la ROM et avec le même nom.</p></details>
+<details><summary data-en="Controls and saving">Commandes et sauvegarde</summary>
+<p data-en="Keyboard: arrows, &lt;b>X&lt;/b> or space for A, &lt;b>C&lt;/b> or Shift for B (run), &lt;b>Enter&lt;/b> for Start, hold &lt;b>Tab&lt;/b> to speed up. A gamepad works too. In the game: Start, then “Save”. The language is in Start, Options.">Clavier : flèches, <b>X</b> ou espace pour A, <b>C</b> ou Maj pour B (courir), <b>Entrée</b> pour Start, <b>Tab</b> maintenu pour accélérer. Une manette marche aussi. Dans le jeu : Start, puis « Sauver ». La langue est dans Start, Options.</p>
+<p data-en="Your save stays in this browser. To continue on another device, copy this code and load it there.">La sauvegarde reste dans ce navigateur. Pour continuer sur un autre appareil, copie ce code et charge-le là-bas.</p>
+<textarea id="code" aria-label="Code de sauvegarde" data-en-label="Save code" spellcheck="false"></textarea>
+<div class="row"><button id="exp" data-en="Copy my save">Copier ma sauvegarde</button><button id="imp" data-en="Load this code">Charger ce code</button><button id="fic" data-en="Save to a file">Enregistrer dans un fichier</button><label class="btn"><span data-en="Open a file">Ouvrir un fichier</span><input id="ouv" type="file" accept=".sav,.txt"></label><span id="st" role="status"></span></div>
+<div class="row"><label>Volume <input id="vol" type="range" min="0" max="100" value="60"></label><label id="vibl"><input id="vib" type="checkbox"> <span data-en="Vibrate on buttons">Vibrer aux boutons</span></label></div>
+<p data-en="The .sav file (unzip it first if it comes in a zip) also works in mGBA and on a cartridge, next to the ROM and with the same name.">Le fichier .sav (à sortir du zip s'il y en a un) marche aussi dans mGBA et sur cartouche, à côté de la ROM et avec le même nom.</p></details>
 </main>
 <script id="w" type="text/plain">/*WASM*/</script>
 <script>{
-const $=i=>document.getElementById(i),KEY='echos-de-lueur',store={get(){try{return localStorage.getItem(KEY)}catch{return store.m}},set(v){store.m=v;try{localStorage.setItem(KEY,v)}catch{$('err').textContent='Ce navigateur bloque la sauvegarde : garde ton code avant de fermer.'}}};
+// --- langue : la page suit celle du jeu. data-en porte l'anglais de chaque texte.
+let en=!/^fr/i.test(navigator.language);const t=(fr,a)=>en?a:fr;
+function langue(v){en=!!v;document.documentElement.lang=en?'en':'fr';document.title=t('Échos de Lueur','Echoes of Glimmer');
+  for(const e of document.querySelectorAll('[data-en]')){e.dataset.fr??=e.innerHTML;e.innerHTML=en?e.dataset.en:e.dataset.fr}
+  for(const e of document.querySelectorAll('[data-en-label]')){e.dataset.frLabel??=e.ariaLabel;e.ariaLabel=en?e.dataset.enLabel:e.dataset.frLabel}}
+langue(en);
+const $=i=>document.getElementById(i),KEY='echos-de-lueur',store={get(){try{return localStorage.getItem(KEY)}catch{return store.m}},set(v){store.m=v;try{localStorage.setItem(KEY,v)}catch{$('err').textContent=t('Ce navigateur bloque la sauvegarde : garde ton code avant de fermer.','This browser blocks saving: keep your code before closing.')}}};
 const b64=u=>btoa(String.fromCharCode(...u)),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 // --- son : les quatre voies de la console
 let ac,ch=[];const pref={get(k,d){try{return localStorage.getItem(KEY+k)??d}catch{return d}},set(k,v){try{localStorage.setItem(KEY+k,v)}catch{}}},gain=()=>(+$('vol').value/100)**2*.45;$('vol').value=pref.get('-vol',60);
@@ -58,9 +64,9 @@ let ex,ap,st=0,img,px,keys=0,pads=0;const ctx=$('c').getContext('2d');
 const env={frame(){if(st==2){ex.asyncify_stop_rewind();st=0;return}st=1;ex.asyncify_start_unwind(ap)},note,save(p,n){store.set(b64(new Uint8Array(ex.memory.buffer,p,n)))},load(p,n){const d=new Uint8Array(ex.memory.buffer,p,n);d.fill(0);try{const s=store.get();if(s)d.set(un(s).subarray(0,n))}catch{}}};
 function tick(){ex.input(keys|pads);st=2;ex.asyncify_start_rewind(ap);ex.main();ex.asyncify_stop_unwind()}
 function draw(){img.data.set(new Uint8Array(ex.memory.buffer,ex.fb(),153600));ctx.putImageData(img,0,0)}
-let last=0,acc=0,turbo=false,held=false;function loop(t){requestAnimationFrame(loop);pad();const v=turbo||held?3:1;acc=Math.min(acc+(t-last)*v,70*v);last=t;let d=0;while(acc>=16.6){tick();acc-=16.667;d=1}if(d)draw()}
+let lg=-1,last=0,acc=0,turbo=false,held=false;function loop(t){requestAnimationFrame(loop);pad();const v=turbo||held?3:1;acc=Math.min(acc+(t-last)*v,70*v);last=t;let d=0;while(acc>=16.6){tick();acc-=16.667;d=1}if(d)draw();const l=ex.langue();if(l>=0&&l!=lg)langue(lg=l)}
 function pad(){pads=0;for(const g of navigator.getGamepads?.()||[]){if(!g)continue;const b=i=>g.buttons[i]?.pressed,x=g.axes[0]||0,y=g.axes[1]||0;pads|=(b(0)?1:0)|(b(1)||b(2)?2:0)|(b(9)?8:0)|(b(15)||x>.5?16:0)|(b(14)||x<-.5?32:0)|(b(12)||y<-.5?64:0)|(b(13)||y>.5?128:0)}}
-WebAssembly.instantiate(un($('w').textContent.trim()),{env}).then(m=>{ex=m.instance.exports;ap=ex.astack();new Uint32Array(ex.memory.buffer,ap,2).set([ap+8,ap+65536]);img=ctx.createImageData(240,160);ex.main();ex.asyncify_stop_unwind();requestAnimationFrame(t=>{last=t;loop(t)})}).catch(e=>{$('err').textContent='Le jeu ne démarre pas ici : '+e.message});
+WebAssembly.instantiate(un($('w').textContent.trim()),{env}).then(m=>{ex=m.instance.exports;ap=ex.astack();new Uint32Array(ex.memory.buffer,ap,2).set([ap+8,ap+65536]);img=ctx.createImageData(240,160);ex.main();ex.asyncify_stop_unwind();requestAnimationFrame(t=>{last=t;loop(t)})}).catch(e=>{$('err').textContent=t('Le jeu ne démarre pas ici : ','The game cannot start here: ')+e.message});
 // --- commandes
 const K={ArrowRight:16,ArrowLeft:32,ArrowUp:64,ArrowDown:128,KeyX:1,Space:1,KeyC:2,ShiftLeft:2,ShiftRight:2,Enter:8};
 const typing=e=>/TEXTAREA|SUMMARY/.test(e.target.tagName)||(e.target.tagName=='BUTTON'&&/Space|Enter/.test(e.code));
@@ -73,19 +79,19 @@ for(const[id,k]of[['A',1],['B',2],['start',8]]){const b=$(id),up=()=>{keys&=~k;b
 p.addEventListener('pointerdown',e=>{audio();id=e.pointerId;p.setPointerCapture(id);mv(e)});p.addEventListener('pointermove',mv);p.addEventListener('pointerup',up);p.addEventListener('pointercancel',up)}
 $('gba').addEventListener('contextmenu',e=>e.preventDefault());
 $('vol').oninput=e=>{audio();if(audio.out)audio.out.gain.value=gain();pref.set('-vol',e.target.value)};
-$('fast').onclick=e=>{turbo=!turbo;e.target.textContent='Vitesse x'+(turbo?3:1);e.target.setAttribute('aria-pressed',turbo);e.target.blur()};
-$('full').onclick=e=>{e.target.blur();(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.())?.catch?.(()=>{$('err').textContent='Plein écran indisponible ici.'})};
+$('fast').onclick=e=>{turbo=!turbo;const b=$('fast');$('x').textContent='x'+(turbo?3:1);b.setAttribute('aria-pressed',turbo);b.blur()};
+$('full').onclick=e=>{e.target.blur();(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.())?.catch?.(()=>{$('err').textContent=t('Plein écran indisponible ici.','Full screen is not available here.')})};
 // Page hébergée : l'enregistrement passe par l'hôte, qui refuse .sav ; on range donc le .sav dans un zip sans compression.
 let dl;window.claude?.use?.('downloads').then(v=>dl=v,()=>{});
 const zip=(name,d)=>{let c=~0;for(const b of d){c^=b;for(let k=0;k<8;k++)c=c>>>1^(c&1?0xEDB88320:0)}c=~c>>>0;const n=new TextEncoder().encode(name),N=n.length,o=new Uint8Array(98+2*N+d.length),v=new DataView(o.buffer),L=30+N+d.length;
   const h=q=>{v.setUint16(q,20,true);v.setUint16(q+8,0x5C21,true);v.setUint32(q+10,c,true);v.setUint32(q+14,d.length,true);v.setUint32(q+18,d.length,true);v.setUint16(q+22,N,true)};
   v.setUint32(0,0x04034b50,true);h(4);o.set(n,30);o.set(d,30+N);v.setUint32(L,0x02014b50,true);v.setUint16(L+4,20,true);h(L+6);o.set(n,L+46);
   const E=L+46+N;v.setUint32(E,0x06054b50,true);v.setUint16(E+8,1,true);v.setUint16(E+10,1,true);v.setUint32(E+12,46+N,true);v.setUint32(E+16,L,true);return o};
-$('fic').onclick=async()=>{const s=store.get();if(!s){$('st').textContent='Aucune sauvegarde pour l\'instant.';return}const d=new Uint8Array(32768);d.set(un(s));if(window.claude){if(!dl){$('st').textContent='Enregistrement indisponible ici : copie le code à la place.';return}
-  try{await dl.save({filename:'echos-de-lueur.zip',data:zip('echos-de-lueur.sav',d)});$('st').textContent='Enregistré : le .sav est dans le zip.'}catch(e){$('st').textContent=e?.code=='declined'?'Enregistrement annulé.':'Enregistrement impossible ici : copie le code à la place.'}return}
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d]));a.download='echos-de-lueur.sav';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);$('st').textContent='Fichier prêt.'};
+$('fic').onclick=async()=>{const s=store.get();if(!s){$('st').textContent=t('Aucune sauvegarde pour l\'instant.','No save yet.');return}const d=new Uint8Array(32768);d.set(un(s));if(window.claude){if(!dl){$('st').textContent=t('Enregistrement indisponible ici : copie le code à la place.','Saving a file is not available here: copy the code instead.');return}
+  try{await dl.save({filename:'echos-de-lueur.zip',data:zip('echos-de-lueur.sav',d)});$('st').textContent=t('Enregistré : le .sav est dans le zip.','Saved: the .sav is in the zip.')}catch(e){$('st').textContent=e?.code=='declined'?t('Enregistrement annulé.','Saving cancelled.'):t('Enregistrement impossible ici : copie le code à la place.','Cannot save a file here: copy the code instead.')}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d]));a.download='echos-de-lueur.sav';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);$('st').textContent=t('Fichier prêt.','File ready.')};
 const good=u=>u.length>=300&&u[3]==0x4C&&u[2]==0x55&&u[1]==0x45&&u[0]>=0x31&&u[0]<=0x34;
-$('ouv').onchange=async e=>{const f=e.target.files[0];if(!f)return;const u=new Uint8Array(await f.arrayBuffer()).slice(0,32768);if(!good(u)){$('st').textContent='Ce fichier n\'est pas une sauvegarde du jeu.';return}let n=u.length;while(n>6000&&!u[n-1])n--;store.set(b64(u.subarray(0,n)));location.reload()};
-$('exp').onclick=()=>{const s=store.get();if(!s){$('st').textContent='Aucune sauvegarde pour l\'instant.';return}$('code').value=s;navigator.clipboard?.writeText(s).then(()=>$('st').textContent='Copié.',()=>{$('code').select();$('st').textContent='Sélectionné : copie-le à la main.'})};
-$('imp').onclick=()=>{try{const s=$('code').value.trim();if(!good(un(s)))throw 0;store.set(s);location.reload()}catch{$('st').textContent='Ce code n\'est pas valide.'}};
+$('ouv').onchange=async e=>{const f=e.target.files[0];if(!f)return;const u=new Uint8Array(await f.arrayBuffer()).slice(0,32768);if(!good(u)){$('st').textContent=t('Ce fichier n\'est pas une sauvegarde du jeu.','This file is not a save of this game.');return}let n=u.length;while(n>6000&&!u[n-1])n--;store.set(b64(u.subarray(0,n)));location.reload()};
+$('exp').onclick=()=>{const s=store.get();if(!s){$('st').textContent=t('Aucune sauvegarde pour l\'instant.','No save yet.');return}$('code').value=s;navigator.clipboard?.writeText(s).then(()=>$('st').textContent=t('Copié.','Copied.'),()=>{$('code').select();$('st').textContent=t('Sélectionné : copie-le à la main.','Selected: copy it by hand.')})};
+$('imp').onclick=()=>{try{const s=$('code').value.trim();if(!good(un(s)))throw 0;store.set(s);location.reload()}catch{$('st').textContent=t('Ce code n\'est pas valide.','This code is not valid.')}};
 }</script></body></html>

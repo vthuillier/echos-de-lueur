@@ -1,10 +1,12 @@
 # Échos de Lueur
 
+(English: [README.md](README.md))
+
 Jeu de rôle original : 161 Échos, 42 cartes, 16 chapitres en deux actes, un tournoi, des Échos rares, 4 difficultés.
+En français et en anglais : le choix se fait au premier lancement, puis dans START, Options, Langue.
 
 - `dist/index.html` : version web, un seul fichier. S'ouvre dans un navigateur sur téléphone, Windows, Mac ou Linux.
 - `dist/echos-de-lueur.gba` : ROM pour Game Boy Advance, GBA SP, et émulateurs (mGBA). Pas pour Game Boy ou Game Boy Color d'origine.
-
 - `dist/guide/index.html` : guide illustré (personnages, histoire, règles, 161 Échos).
 
 ## Jouer
@@ -18,10 +20,16 @@ Jeu de rôle original : 161 Échos, 42 cartes, 16 chapitres en deux actes, un to
 - Défi : adversaires plus forts et plus malins, les grands dresseurs se soignent. Les Quatre Vents se passent d'une traite.
 - Tempête : comme Défi, en plus dur, et sans sac pendant les duels.
 
+## Quatre idées propres au jeu
+- **Naître d'un mot** : après la première Lueur, Isidore (phare de Port-Question) laisse écrire un mot par jour. Un Écho en naît. Le même mot donne toujours le même Écho.
+- **Parler** : face à un Écho sauvage, observer ce qu'il fait, puis écouter, rassurer, questionner ou plaisanter. Convaincu, il rejoint l'équipe sans combat.
+- **Promesses** : six habitants demandent ta parole. Tenue, avouée ou niée, elle change ta réputation et les prix du Marché.
+- **Souvenirs** : un Écho retient ses moments forts. Équipe, Souvenirs : chacun peut devenir une capacité.
+
 ## À côté de l'histoire
 - Jour et nuit (vingt minutes par jour), météo, Échos plus fréquents selon l'heure.
 - Échos irisés : une rencontre sur 128.
-- Petites annonces dans les Haltes, club de duels en bas de la Tour Miroir, revanches (ces deux derniers après l'acte I), 27 médailles.
+- Petites annonces dans les Haltes, club de duels en bas de la Tour Miroir, revanches (ces deux derniers après l'acte I), 32 médailles.
 - Carnet : A affiche les lieux. Refuge : résumé, tri, relâcher.
 - Options : texte rapide, animations, course par défaut, musique, sauvegarde automatique (active après une première sauvegarde manuelle).
 - Version web : vitesse x3 (bouton, ou Tab maintenu), volume, vibration, sauvegarde en fichier .sav échangeable avec mGBA.
@@ -31,14 +39,10 @@ START, Claude, « Tricher ? ». Claude réussit environ 4 fois sur 10. Ses erreu
 
 ## Construire
 `python3 build.py` (Python 3 et Node nécessaires ; le reste s'installe dans `.toolchain/`).
-`python3 build.py --test` puis `node tools/run_web.mjs build/game-test.async.wasm 400000 build` : un robot joue toute l'histoire.
-Ajouter `-DNATUREL -DBOTDIFF=0` (à 3) : le robot s'entraîne seul, sans niveau offert, dans la difficulté choisie.
-`python3 build.py --test -DANNEXES` : vérifie ce que l'histoire ne traverse pas (rencontres rares, objets, évolutions, capacités, cartes, duels).
 `.toolchain/venv/bin/python tools/guide.py` : refait le guide depuis `web/guide.html`, après `build.py`.
 
-## Modifier
-- `tools/content.py` : capacités, premiers Échos, cartes et dresseurs de l'acte I, musiques.
-- `tools/contenu2.py` : acte II, cartes, dresseurs, chapitres, répartition sauvage.
-- `tools/bestiaire.py` : dessins, noms et textes des 134 Échos ajoutés. `tools/creatures.py` : les 27 premiers et les portraits.
-- `src/story.c`, `src/acte2.c` : dialogues et scènes.
-- Ajouter drapeaux, dresseurs, cartes et Échos à la fin des listes : les sauvegardes dépendent de l'ordre.
+## Comprendre et modifier le code
+Tout est dans [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) : où trouver quoi, recettes, essais.
+
+## Dépôt Git
+Ce dépôt utilise SHA-256. Un dépôt distant doit être créé en SHA-256 lui aussi, sinon l'envoi est refusé.

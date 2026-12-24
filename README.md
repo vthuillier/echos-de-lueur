@@ -1,0 +1,29 @@
+# Echoes of Glimmer
+
+(Français : [LISEZMOI.md](LISEZMOI.md))
+
+An original creature-collecting RPG: 161 Echoes, 42 maps, 16 chapters in two acts, a tournament, rare Echoes and 4 difficulty levels.
+Playable in English and French: choose at first launch, or later in START, Options, Language.
+
+- `dist/index.html`: web version, a single file. Opens in a browser on phones, Windows, Mac and Linux.
+- `dist/echos-de-lueur.gba`: ROM for Game Boy Advance, GBA SP and emulators (mGBA). Not for the original Game Boy or Game Boy Color.
+- `dist/guide/index.html`: illustrated guide, in both languages.
+
+## Playing
+- mGBA: File, Load ROM. Save in the game with START, Save.
+- GBA SP: copy the ROM to a GBA flash cartridge. Save type: SRAM, 32 KB.
+- Web: arrows, X (A), C (B), Enter (Start), hold Tab to speed up. Gamepads and touch work too.
+
+## Four ideas of its own
+- **Born from a word**: after the first Glimmer, Isidore lets you write one word a day in the Port Question lighthouse. An Echo is born from it. The same word always gives the same Echo.
+- **Talk**: watch what a wild Echo does, then listen, reassure, ask or joke. Once convinced, it joins you without a battle.
+- **Promises**: six people ask for your word. Keeping it, owning up or lying changes your reputation and the Market prices.
+- **Memories**: an Echo remembers its great moments. In Team, Memories, each one can become a move.
+
+## Building
+`python3 build.py` (needs Python 3 and Node; everything else is installed in `.toolchain/`).
+
+The code and its comments are in French. Start with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+The English texts are in `langues/en.json`; the build fails if one is missing.
+
+This repository uses SHA-256 object names. A remote must be created with SHA-256 too, or the push is refused.

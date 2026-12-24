@@ -72,6 +72,7 @@ static int largeur_lettre(u8 c) { return font_rows[c * 12] + (font_rows[c * 12] 
 
 static int largeur_texte(const char *s) {
     int w = 0;
+    s = traduit(s);
     while (*s) w += largeur_lettre(*s++);
     return w;
 }
@@ -98,6 +99,7 @@ RAPIDE static int lettre(int x, int y, u8 c, u32 col) {
 }
 
 static int ecrit(int x, int y, const char *s, u32 c) {
+    s = traduit(s);
     while (*s) x += lettre(x, y, *s++, c);
     return x;
 }
@@ -122,7 +124,6 @@ static char *ajoute_nombre(char *o, int n) {
     return o;
 }
 
-static char tampons[4][512];
 static u8 tampon;
 
 // Remplace %s, %d et @ (nom du joueur). Le résultat vit jusqu'au quatrième appel suivant.
@@ -130,11 +131,12 @@ static const char *formate(const char *f, ...) { // %s, %d, et @ pour le nom du 
     char *o = tampons[tampon = (tampon + 1) & 3], *b = o;
     __builtin_va_list a;
     __builtin_va_start(a, f);
+    f = traduit(f);
     for (; *f; f++) {
         if (*f == '%') {
             f++;
             if (*f == 's') {
-                const char *s = __builtin_va_arg(a, const char *);
+                const char *s = traduit(__builtin_va_arg(a, const char *));
                 while (*s) *o++ = *s++;
             } else if (*f == 'd')
                 o = ajoute_nombre(o, __builtin_va_arg(a, int));
@@ -152,6 +154,7 @@ static const char *formate(const char *f, ...) { // %s, %d, et @ pour le nom du 
 
 // Écrit un texte en passant à la ligne tout seul. lh : hauteur d'une ligne.
 static void ecrit_lignes(int x, int y, int w, const char *s, u32 c, int lh) {
+    s = traduit(s);
     int X = x;
     while (*s) {
         const char *e = s;

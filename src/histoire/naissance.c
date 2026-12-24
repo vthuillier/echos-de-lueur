@@ -23,7 +23,7 @@ static void scene_naissance(Echo *m) {
     en_combat = 1;
     charge_combat();
     efface_ecran();
-    ecrit_au_centre(120, 60, m->mot, BLANC);
+    ecrit_au_centre(120, 60, nom_de(m), BLANC);
     joue_musique(SONG_PHARE);
     fondu_vers(0);
     attend(70);
@@ -36,7 +36,7 @@ static void scene_naissance(Echo *m) {
     place_sprite(4, 88, 34, 320, 3, 0, 1);
     fondu_vers(0);
     cri_de(m);
-    dit(formate("Le mot tremble, puis ouvre les yeux. %s est né !", m->mot));
+    dit(formate("Le mot tremble, puis ouvre les yeux. %s est né !", nom_de(m)));
     dit(formate("Son humeur : %s. Le même mot donnera toujours le même Écho, dans tous les jeux du monde.",
                 HUMEURS[ESPECES[m->espece].type]));
     int place = accueille(*m);

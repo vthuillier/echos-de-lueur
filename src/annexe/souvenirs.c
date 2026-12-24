@@ -100,7 +100,7 @@ static void menu_souvenirs(Echo *m) {
         int n = 0;
         for (int s = 0; s < NB_SOUVENIRS; s++)
             if (m->souvenirs >> s & 1) id[n++] = s;
-        fond_menu(formate("Souvenirs de %s", nom_de(m)));
+        fond_menu(formate("Souvenirs : %s", nom_de(m)));
         if (m->lieu)
             ecrit(10, 21, formate("%s, niveau %d.", CARTES[m->lieu - 1].nom, m->niveau_origine), CLAIR);
         else
