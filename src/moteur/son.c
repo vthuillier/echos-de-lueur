@@ -361,7 +361,7 @@ RAPIDE static void sort_le_son(s8 *sortie) {
     }
 }
 
-// Appelée par l'interruption de l'écran : prépare le son de l'image suivante.
+// Appelée par la console, avec un peu d'avance : prépare le son d'une image.
 void son_console(s8 *sortie) {
     static u16 ou;
     un_battement();

@@ -53,25 +53,37 @@ void console_init(void) {
     R16(0x102) = 0x80;
 }
 
-// Le son : la DMA envoie seule les échantillons au haut-parleur, 304 par image exactement. Pendant qu'une moitié du
-// tampon joue, on prépare l'autre. crt0.s appelle cette fonction à chaque interruption.
+// Le son : la DMA envoie seule les échantillons au haut-parleur, 304 par image exactement. Le tampon contient huit
+// images de son et se rejoue en boucle. On garde deux images d'avance : un émulateur peu précis peut prendre du retard
+// ou oublier une interruption sans que la musique hache. crt0.s appelle « interruption » à chaque interruption.
 #define PAR_IMAGE 304
+#define IMAGES_SON 8
+#define AVANCE 2
 static AL s8
-    tampon_son[PAR_IMAGE * 3]; // le dernier tiers reste muet, au cas où la relance arriverait en retard
-static u8 moitie;
+    tampon_son[PAR_IMAGE * (IMAGES_SON + 1)]; // la dernière image répète la première : relance en retard
+static u8 image_jouee = IMAGES_SON - 1, images_pretes; // prêtes : celle qui joue comprise
+
+static void prepare_son(void) {
+    u32 n = (image_jouee + images_pretes) % IMAGES_SON;
+    son_console(tampon_son + n * PAR_IMAGE);
+    if (!n) memcpy(tampon_son + IMAGES_SON * PAR_IMAGE, tampon_son, PAR_IMAGE);
+    images_pretes++;
+}
 
 __attribute__((used)) void interruption(u32 causes) {
-    if (causes & 1) { // l'écran vient de finir : on change de moitié
-        moitie ^= 1;
-        if (!moitie) {
+    if (causes & 1) { // l'écran vient de finir : l'image de son suivante commence
+        image_jouee = (image_jouee + 1) % IMAGES_SON;
+        if (!image_jouee) {
             R32(0xC4) = 0;
             R32(0xBC) = (u32)tampon_son;
             R32(0xC0) = 0x040000A0;
             R32(0xC4) = 0xB6400000;
         }
+        if (images_pretes) images_pretes--;
+        if (images_pretes < 2) prepare_son(); // l'autre interruption n'est pas venue : on n'attend plus
     }
-    if (causes & 4)
-        son_console(tampon_son + (moitie ? 0 : PAR_IMAGE)); // l'écran commence : on calcule la suite
+    if (causes & 4) // l'écran commence : le moment tranquille pour calculer la suite
+        while (images_pretes <= AVANCE) prepare_son();
 }
 
 RAPIDE static u32 mixc(u32 c, s32 f) {
