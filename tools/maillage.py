@@ -5,15 +5,18 @@ la nuit) et un os (la partie du corps qui le fait bouger).
 """
 
 import numpy as np
+from scipy import ndimage, sparse
+from scipy.sparse.linalg import spsolve
 from scipy.spatial import Delaunay, QhullError
 
 
 class Volume:
     def __init__(s):
         s.p, s.n, s.c, s.o, s.f = [], [], [], [], []
+        s.fin = []  # pour chaque groupe de triangles : 1 s'il est posé sur une surface, donc sans contour
         s.nb = 0
 
-    def pose(s, p, f, couleur, n=None, os=0, lueur=0, ombre=0.0):
+    def pose(s, p, f, couleur, n=None, os=0, lueur=0, ombre=0.0, fin=0):
         """p : sommets, f : triangles (sens direct vu du dehors). Sans normales, elles sont lissées."""
         p, f = np.asarray(p, float), np.asarray(f, int).reshape(-1, 3)
         if n is None:
@@ -26,6 +29,7 @@ class Volume:
             c[:, :3] *= (1 - ombre * (1 - t))[:, None]
         c[:, 3] = lueur * 255
         s.p.append(p), s.n.append(n), s.c.append(c), s.o.append(np.full(len(p), os)), s.f.append(f + s.nb)
+        s.fin.append(fin)
         s.nb += len(p)
         return s
 
@@ -33,6 +37,7 @@ class Volume:
         for p, n, c, o in zip(v.p, v.n, v.c, v.o):
             s.p.append(p * k + (dx, dy, dz)), s.n.append(n), s.c.append(c), s.o.append(o)
         s.f += [f + s.nb for f in v.f]
+        s.fin += v.fin
         s.nb += v.nb
         return s
 
@@ -109,7 +114,10 @@ class Volume:
         return s.pose(pts, [(0, i, i + 1) for i in range(1, len(pts) - 1)], c, n, **o)
 
     def tableaux(s):
-        return tuple(np.concatenate(x) if x else np.zeros((0, 3)) for x in (s.p, s.n, s.c, s.o, s.f))
+        """Sommets, normales, couleurs, os, triangles, et combien de ceux-ci, au début, ont un contour."""
+        f = [x for x, d in zip(s.f, s.fin) if not d] + [x for x, d in zip(s.f, s.fin) if d]
+        epais = sum(len(x) for x, d in zip(s.f, s.fin) if not d)
+        return (*(np.concatenate(x) for x in (s.p, s.n, s.c, s.o, f)), epais)
 
 
 def tourne_z(degres):
@@ -137,6 +145,50 @@ def dedans(poly, q):
         if y1 != y2:
             m ^= ((y1 > q[:, 1]) != (y2 > q[:, 1])) & (q[:, 0] < (x2 - x1) * (q[:, 1] - y1) / (y2 - y1) + x1)
     return m
+
+
+class Gonfle:
+    """Une forme gonflée comme un ballon. Un disque donne une sphère exacte ; le reste est aussi lisse.
+
+    On résout l'équation d'une membrane tendue sur le contour et poussée par-dessous : la hauteur est la racine de
+    la solution, et la normale s'en déduit sans facettes, même au bord.
+    """
+
+    def __init__(s, poly, epaisseur=1.0, fin=44):
+        poly = np.asarray(poly, float)
+        s.ep = epaisseur
+        s.o = poly.min(0)
+        s.h = max(np.ptp(poly[:, 0]), np.ptp(poly[:, 1])) / fin
+        s.o = s.o - 2 * s.h
+        nx, ny = (int(v) + 5 for v in np.ptp(poly, axis=0) / s.h)
+        gy, gx = np.mgrid[0:ny, 0:nx]
+        q = s.o + np.stack([gx.ravel(), gy.ravel()], 1) * s.h
+        m = dedans(poly, q)
+        rang = np.full(len(q), -1)
+        rang[m] = np.arange(m.sum())
+        s.u = np.zeros((ny, nx))
+        if m.sum():
+            i = np.nonzero(m)[0]
+            L, C = [np.arange(len(i))], [np.arange(len(i))]
+            V = [np.full(len(i), 4.0)]
+            for d in (1, -1, nx, -nx):
+                k = rang[i + d]
+                bon = k >= 0
+                L.append(np.nonzero(bon)[0]), C.append(k[bon]), V.append(np.full(bon.sum(), -1.0))
+            A = sparse.csc_matrix((np.concatenate(V), (np.concatenate(L), np.concatenate(C))), (len(i),) * 2)
+            s.u.ravel()[i] = spsolve(A, np.full(len(i), 4 * s.h**2))
+        s.gy, s.gx = np.gradient(s.u, s.h)
+
+    def _lit(s, a, q):
+        c = (q - s.o) / s.h
+        return ndimage.map_coordinates(a, [c[:, 1], c[:, 0]], order=1, mode='nearest')
+
+    def hauteur(s, q):
+        return s.ep * np.sqrt(np.maximum(0, s._lit(s.u, q)))
+
+    def normale(s, q, z):
+        n = np.stack([-s._lit(s.gx, q) * s.ep**2, -s._lit(s.gy, q) * s.ep**2, 2 * z], 1)
+        return n / (np.linalg.norm(n, axis=1)[:, None] + 1e-9)
 
 
 def au_bord(poly, q):
@@ -173,11 +225,17 @@ def remplit(poly, pas):
         for x in np.arange(x0 + pas / 4, x1, pas)
     ]
     g = np.array(g).reshape(-1, 2)
+    t = np.roll(bord, -1, 0) - np.roll(bord, 1, 0)
+    t /= np.linalg.norm(t, axis=1)[:, None] + 1e-9
+    sens = 1 if np.sum(bord[:, 0] * np.roll(bord[:, 1], -1) - np.roll(bord[:, 0], -1) * bord[:, 1]) > 0 else -1
+    anneau = bord + np.stack([-t[:, 1], t[:, 0]], 1) * sens * pas * 0.28  # la forme s'arrondit près du bord
+    anneau = anneau[dedans(bord, anneau)]
+    anneau = anneau[au_bord(bord, anneau) > pas * 0.2] if len(anneau) else anneau
     if len(g):
         g = g[dedans(bord, g)]
     if len(g):
-        g = g[au_bord(bord, g) > pas * 0.45]
-    q = np.concatenate([bord, g])
+        g = g[au_bord(bord, g) > pas * 0.75]
+    q = np.concatenate([bord, anneau, g])
     if len(q) < 3:
         return q, np.zeros((0, 3), int), len(bord)
     try:  # un léger tremblement évite les points alignés

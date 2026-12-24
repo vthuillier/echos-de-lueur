@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 typedef struct { short x, y, z, vide; signed char n[4]; unsigned char c[4]; } Sommet;
-typedef struct { unsigned sommets, nb_sommets, indices, nb_indices; } Modele;
+typedef struct { unsigned sommets, nb_sommets, indices, nb_indices, nb_contour; } Modele;
 int main(int c, char **v) {
     FILE *f = fopen(v[1], "rb");
     fseek(f, 0, 2); long t = ftell(f); rewind(f);
@@ -22,7 +22,7 @@ int main(int c, char **v) {
         for (unsigned i = 0; i < m->nb_sommets; i++) { if (S[i].y > haut) haut = S[i].y; float r = hypotf(S[i].x, S[i].z); if (r > large) large = r; }
         float e = T * .88f / fmaxf(haut, 2 * large) ; int ox = k % col * T, oy = k / col * T;
         for (int passe = 0; passe < 2; passe++)
-        for (unsigned i = 0; i < m->nb_indices; i += 3) {
+        for (unsigned i = 0; i < (passe ? m->nb_indices : m->nb_contour); i += 3) {
             float P[3][3], L[3]; unsigned char *C[3];
             for (int j = 0; j < 3; j++) {
                 Sommet *s = &S[I[i + j]]; float g = passe ? 0 : 4.5f;

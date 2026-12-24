@@ -8,7 +8,7 @@ Deux cartes de hauteur, devant et derrière, retiennent la surface déjà constr
 import numpy as np
 from scipy import ndimage
 
-from maillage import Volume, au_bord, dedans, remplit
+from maillage import Gonfle, Volume, dedans, remplit
 
 G = 128  # finesse des cartes de hauteur, pour 64 pixels
 _y, _x = np.mgrid[0:G, 0:G]
@@ -38,14 +38,6 @@ def contour(forme):
     return np.concatenate([pts + n * w, bout, (pts - n * w)[::-1], debut])
 
 
-def bosse(poly, q, epaisseur=1.0):
-    """Demi-épaisseur d'une forme gonflée en chaque point : ronde au milieu, nulle au bord."""
-    d = au_bord(poly, q)
-    D = max(1e-3, d.max())
-    t = np.clip(d / D, 0, 1)
-    return D * epaisseur * np.sqrt(np.maximum(0, 1 - (1 - t) ** 2))
-
-
 class Relief:
     """La surface déjà construite, d'un côté."""
 
@@ -59,6 +51,12 @@ class Relief:
         i = ndimage.distance_transform_edt(~plein, return_distances=False, return_indices=True)
         z = ndimage.gaussian_filter(s.z[tuple(i)], 1.0)
         return ndimage.map_coordinates(z, [q[:, 1] * G / 64 - 0.5, q[:, 0] * G / 64 - 0.5], order=1, mode='nearest')
+
+    def normale(s, q):
+        h = 1.2
+        a, b = (s.lit(q + d) - s.lit(q - d) for d in (np.array([h, 0]), np.array([0, h])))
+        n = np.stack([-a / (2 * h), -b / (2 * h), np.ones(len(q))], 1)
+        return n / np.linalg.norm(n, axis=1)[:, None]
 
     def monte(s, masque, z):
         s.z.ravel()[masque] = np.fmax(s.z.ravel()[masque], z)
@@ -86,18 +84,23 @@ def echo(art):
             if not len(t):
                 continue
             plat = o.get('flat') or isinstance(c, int) or aire > 260
-            relief = lambda q: 0.0 if plat else bosse(poly, q, 0.75 if genre == 'p' else 0.45)
-            z = r.lit(q) + 0.35 + relief(q)
-            p = monde(q, z * sens)
-            v.pose(p, t[:, ::-1] if sens > 0 else t, rgb)
+            g = None if plat else Gonfle(poly, 0.8 if genre == 'p' else 0.5, 24)
+            relief = lambda q: g.hauteur(q) if g else 0.0
+            n = r.normale(q)
+            z = r.lit(q) + 0.3 / np.maximum(0.35, n[:, 2]) + relief(q)
+            if g:
+                n = n + g.normale(q, g.hauteur(q) + 0.3) * (1, 1, 0)
+                n /= np.linalg.norm(n, axis=1)[:, None]
+            v.pose(monde(q, z * sens), t[:, ::-1] if sens > 0 else t, rgb, n * (1, -1, sens), fin=1)
             if len(m):
-                r.monte(m, r.lit(GRILLE[m]) + 0.35 + relief(GRILLE[m]))
+                r.monte(m, r.lit(GRILLE[m]) + 0.3 + relief(GRILLE[m]))
             continue
         # un vrai volume : le même gonflement devant et derrière
         rond = genre == 'e' and max(d[2], d[3]) < 1.7 * min(d[2], d[3])
         gros = aire > 500
-        ep = 0.88 if rond else 0.8 if gros else 0.62 if genre != 'l' else 1.0
-        b = bosse(poly, GRILLE[m], ep) if len(m) else np.zeros(0)
+        ep = 0.92 if rond else 0.82 if gros else 0.6 if genre != 'l' else 0.8
+        g = Gonfle(poly, ep)
+        b = g.hauteur(GRILLE[m]) if len(m) else np.zeros(0)
         centre = 0.0
         if len(m):
             dessous = devant.z.ravel()[m]
@@ -115,12 +118,14 @@ def echo(art):
             q, t, n = remplit(poly, pas)
             if not len(t):
                 continue
-            z = bosse(poly, q, ep)
+            z = g.hauteur(q)
             z[:n] = 0
+            nn = g.normale(q, z)
             k = len(q)
             miroir = np.where(np.arange(k) < n, np.arange(k), np.arange(k) + k)
             p = np.concatenate([monde(q, centre + z), monde(q, centre - z)])
-            v.pose(p, np.concatenate([t[:, ::-1], miroir[t]]), rgb, ombre=0.16)
+            nn = np.concatenate([nn * (1, -1, 1), nn * (1, -1, -1)])
+            v.pose(p, np.concatenate([t[:, ::-1], miroir[t]]), rgb, nn, ombre=0.16)
         if len(m):
             devant.monte(m, centre + b)
             derriere.monte(m, b - centre)

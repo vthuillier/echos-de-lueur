@@ -9,9 +9,9 @@ ECHELLE = 256  # une case de la carte
 
 def ecrit(chemin, volumes):
     tete, corps = [], b''
-    debut = 4 + 16 * len(volumes)
+    debut = 4 + 20 * len(volumes)
     for v in volumes:
-        p, n, c, o, f = v.tableaux()
+        p, n, c, o, f, epais = v.tableaux()
         assert len(p) < 65536, len(p)
         s = np.zeros(len(p), dtype=[('p', '<i2', 4), ('n', 'i1', 4), ('c', 'u1', 4)])
         s['p'][:, :3] = np.clip(np.round(p * ECHELLE), -32767, 32767)
@@ -20,7 +20,7 @@ def ecrit(chemin, volumes):
         s['c'] = np.clip(c, 0, 255)
         i = f.astype('<u2').tobytes()
         i += b'\0' * (-len(i) % 4)
-        tete.append(struct.pack('<4I', debut + len(corps), len(p), debut + len(corps) + s.nbytes, f.size))
+        tete.append(struct.pack('<5I', debut + len(corps), len(p), debut + len(corps) + s.nbytes, f.size, epais * 3))
         corps += s.tobytes() + i
     open(chemin, 'wb').write(struct.pack('<I', len(volumes)) + b''.join(tete) + corps)
     return debut + len(corps)
