@@ -14,6 +14,7 @@ enum {
     S_CHAMPION,
     S_MOT,
     S_PROMESSE,
+    S_FEU,
     NB_SOUVENIRS
 };
 
@@ -27,7 +28,8 @@ static const char *const SOUVENIRS[NB_SOUVENIRS] = {"Une victoire à bout de for
                                                     "Une voix très ancienne.",
                                                     "Le jour des grands champions.",
                                                     "Le mot qui l'a fait naître.",
-                                                    "Une promesse que tu as tenue."};
+                                                    "Une promesse que tu as tenue.",
+                                                    "Un feu, et vous tous autour."};
 
 static int est_souvenir(int k) { return k >= CAP_SOUVENIR && k < CAP_SOUVENIR + NB_SOUVENIRS; }
 

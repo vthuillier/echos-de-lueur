@@ -100,7 +100,10 @@ static void menu_guide(void) {
     }
 }
 
-static void menu_histoire(void) { // relire les chapitres déjà commencés
+static int menu_veillees(void); // histoire/veillees.c
+
+// Relire les chapitres déjà commencés. Rend 1 si une veillée a été vécue entre-temps.
+static int menu_histoire(void) {
     int c = partie.chapitre ? partie.chapitre - 1 : 0;
     for (;;) {
         fond_menu("Notre histoire");
@@ -110,17 +113,18 @@ static void menu_histoire(void) { // relire les chapitres déjà commencés
         ecrit_au_centre(120, 50, CHAPITRES[c].nom, ENCRE);
         rectangle(90, 68, 60, 1, ORANGE);
         ecrit_lignes(20, 78, 200, CHAPITRES[c].resume, ENCRE, 14);
-        ecrit(8, 143, "Haut, bas : chapitre   B : retour", CLAIR);
+        ecrit(8, 143, "A : nos veillées   B : retour", CLAIR);
         do image_suivante();
         while (!touches_neuves);
         joue_son(SON_BOUGE);
         if (touches_neuves & (T_HAUT | T_GAUCHE) && c) c--;
         if (touches_neuves & (T_BAS | T_DROITE) && c + 1 < partie.chapitre) c++;
-        if (touches_neuves & (T_B | T_A)) {
+        if (touches_neuves & T_A && menu_veillees()) return 1;
+        if (touches_neuves & T_B) {
             efface_ecran();
             recharge_monde();
             dessine_monde();
-            return;
+            return 0;
         }
     }
 }

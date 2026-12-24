@@ -33,7 +33,7 @@ static void menu_marche(void) {
             if (partie.lumens >= prix_de(c) && partie.objets[c] < 99) {
                 partie.lumens -= prix_de(c);
                 partie.objets[c]++;
-                joue_son(SON_OBTENU);
+                joue_son(SON_PIECE);
             } else
                 joue_son(SON_NON);
         }

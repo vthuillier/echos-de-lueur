@@ -182,6 +182,7 @@ static void ev_lacune(void) {
 
 static void ev_journal1(void) {
     leve(FL_JRN1);
+    joue_son(SON_PAGE);
     dit("Un journal gonflé d'eau. « Élias, gardien. Jour 1. La voix de la lampe s'appelle Claude. Elle me "
         "corrige l'orthographe. Je l'aime bien. »");
     dit("« Jour 940. La petite est née cette nuit. Ambre dort. J'ai allumé le phare en plein jour, tant pis "
@@ -208,6 +209,7 @@ static void ev_journal2(void) {
         "barques. On les a toutes eues. »");
     if (!drapeau(FL_JRN2)) {
         leve(FL_JRN2);
+        joue_son(SON_PAGE);
         joue_son(SON_OBTENU);
         dit("CLAUDE|Aurore. La fille d'Élias et d'Ambre. @... je crois que nous avons trouvé le nom de "
             "Plume.");
@@ -340,6 +342,7 @@ static void ev_noe_blanc(void) {
         leve(FL_NOEB);
         dit("NOÉ|Surprise ! Octave m'a déposé. Je suis entré par la fenêtre. Ne fais pas cette tête, j'ai "
             "noté mon nom sur ma main, au cas où.");
+        if (partie.veillee[5] == 3) dit("NOÉ|Tu m'avais gardé une place, non ? Alors me voilà.");
         dit("NOÉ|C'est bizarre, ici. J'ai entendu ma propre voix dire « je suis le meilleur ». Ça ne m'a "
             "même pas fait envie.");
     }
@@ -382,6 +385,7 @@ static void ev_omblanc(void) {
     dit("CLAUDE|Je me souviens. L'odeur de l'huile, les quarante barques, sa voix. Ça fait mal, et je suis "
         "content de l'avoir. Merci, Ambre. Je peux rester, maintenant ?");
     dit("AMBRE|Oui. Reste. On va lire à voix haute.");
+    reveille_les_pages();
     leve(FL_FIN2);
     static const Carton L[] = {
         {TAB_VILLAGE, 14, "À Encrier, les enseignes se repeignirent en une nuit. Certaines avec des fautes."},

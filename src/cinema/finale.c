@@ -20,7 +20,9 @@ static void mot_s_envole(const char *mot, int x, int couleur) {
 
 // Chacun confie un mot à la nuit. Le tien part en dernier, et toutes les lanternes le suivent.
 static void film_lanternes(const char *mot) {
-    static const struct {
+    int nom = partie.veillee[10]; // le nom que tu lui as rendu, un soir (histoire/veillees.c)
+
+    const struct {
         const char *recit, *mot;
         u8 x;
     } GENS[] = {{"Isidore écrivit le plus long, bien sûr.", "pourquoi", 42},
@@ -28,7 +30,10 @@ static void film_lanternes(const char *mot) {
                 {"Noé demanda comment ça s'écrivait. À voix haute, devant tout le monde.", "de l'aide", 76},
                 {"Vesper et Baptiste écrivirent le même, sans s'être concertés.", "parlons", 160},
                 {"Céleste en choisit un qui ne rimait avec rien.", "fausse note", 88},
-                {"Aurore écrivit son nom. En entier. Deux fois.", "Aurore", 178},
+                {nom == 2   ? "Plume écrivit son nom. Celui qu'elle avait gagné. Deux fois."
+                 : nom == 3 ? "Aurore écrivit ses deux noms, côte à côte. Il y avait la place."
+                            : "Aurore écrivit son nom. En entier. Deux fois.",
+                 nom == 2 ? "Plume" : "Aurore", 178},
                 {"Ambre garda le sien longtemps dans la main. Puis elle ouvrit les doigts.", "Élias", 122}};
 
     commence_film();
@@ -71,9 +76,15 @@ static void film_archipel(void) {
     int tenues = 0;
     for (int p = 0; p < 6; p++) tenues += partie.promesse[p] == 3; // 3 : TENUE (annexe/promesses.c)
 
+    // le vers laissé aux caravanes, un soir
+    static const char *const VERS[3] = {
+        "Un vers était de toi. « Le sable oublie, pas nous. » On le chantait tout doucement.",
+        "Un vers était de toi. « À plusieurs, c'est moins loin. » Il tombait juste sur le pas.",
+        "Un vers était de toi. « J'ai du sable partout. » Les enfants le hurlaient."};
+
     const struct {
         u8 tableau, y;
-        const char *a, *b;
+        const char *a, *b, *c;
     } VILLES[] = {
         {TAB_MOULIN, 0, "À Moulin-Soufflé, on arrêta les ailes une minute, pour mieux voir.",
          "À l'école de Maîtresse Craie, il a fallu ajouter vingt chaises."},
@@ -83,13 +94,18 @@ static void film_archipel(void) {
          "Chez Honorine, il y a trois bols sur la table. Baptiste prend le troisième."},
         {TAB_VILLAGE, 14, "À Brumeval, on compta les lanternes jusqu'à s'endormir.",
          tenues >= 4 ? "On y dit de toi : « quand c'est oui, c'est oui »."
-                     : "On y raconte tes erreurs avec tendresse. Il y en a de très bonnes."},
+                     : "On y raconte tes erreurs avec tendresse. Il y en a de très bonnes.",
+         drapeau(FL_LILA2)
+             ? "Lila demanda où vont les lanternes, quand elles ont fini. On fut dix à répondre."
+             : 0},
         {TAB_DESERT, 0, "À Mille-Tentes, Shéra trouva enfin la fin de sa chanson.",
-         "Elle parle d'une lanterne qui posait des questions."},
+         "Elle parle d'une lanterne qui posait des questions.",
+         partie.veillee[6] ? VERS[partie.veillee[6] - 1] : 0},
         {TAB_BLANC, 30, "Omblanc ouvrit un oeil. Il ne portait plus rien. Il se rendormit.",
          partie.paix ? "Les Échos que tu as convaincus sans un coup dormaient tout contre lui."
                      : "Quelqu'un lui avait laissé un livre ouvert, à la bonne page."},
-        {TAB_VAGUE, 0, "Et en mer, quarante barques allumèrent leur lampe.", "Aucune ne manquait."}};
+        {TAB_VAGUE, 0, "Et en mer, quarante barques allumèrent leur lampe.", "Aucune ne manquait.",
+         drapeau(FL_PB_LU) ? "Au bout du quai, Ambre lisait cinq pages à voix haute. Sans trembler." : 0}};
 
     commence_film();
     for (int i = 0; i < 7 && !film_passe; i++) {
@@ -101,6 +117,7 @@ static void film_archipel(void) {
         recit(VILLES[i].a);
         vue.allumees = 0xFFFF;
         recit(VILLES[i].b);
+        if (VILLES[i].c) recit(VILLES[i].c);
     }
     montre_tableau(TAB_PHARE, 84, 2);
     travelling(0, 0, 500);

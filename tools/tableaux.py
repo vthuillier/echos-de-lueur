@@ -924,7 +924,71 @@ def aube():
     )
 
 
-TABLEAUX = [phare, lampe, mots, village, miroir, vague, blanc, arene, rive, bateau, moulin, hiver, desert, mine, lanternes, aube]
+def feu():
+    """Un feu de camp sous les étoiles, dans une clairière. Les gens et les Échos sont des sprites, posés par le jeu."""
+    a, b, c = Plan(160), Plan(160), Plan(160)
+    fx, fy = 158, 104  # le pied du feu
+    a.degrade(0, 96, [1, 2, 3, 4, 5])
+    etoiles(a, 74, 110, 7, 8, 91)
+    d = np.abs((a.y - 30) * 1.0 + (a.x - 128) * 0.35 + 9 * np.sin(a.x / 23))  # une voie lactée
+    r = np.random.RandomState(92)
+    a.ou((a.y < 78) & (d < 13) & (r.rand(160, L) > 0.93 + d / 260), 9)
+    a.ovale(44, 24, 9, 9, 7).ovale(48, 21, 8, 8, 2)
+    a.poly([(0, 100), (0, 74), (34, 62), (70, 76), (112, 58), (160, 76), (206, 60), (256, 78), (256, 100)], 6)
+    # la colline de devant dépasse les flammes : une flamme éteinte prend sa couleur, et disparaît
+    a.poly([(0, 104), (0, 86), (60, 78), (112, 80), (140, 70), (166, 66), (190, 71), (222, 82), (256, 88), (256, 104)], 10)
+    a.rect(0, 96, L, 64, 10)
+
+    def sapin(x, y, h, w, clair):
+        b.rect(x - 1, y - 8, 3, 10, 1)
+        for k in range(4):
+            yy, ww = y - 5 - k * h * 0.2, w * (1 - k * 0.21)
+            b.poly([(x - ww, yy), (x, yy - h * 0.38), (x + ww, yy)], 3)
+            cote = 1 if x < fx else -1  # le côté tourné vers le feu prend la lumière
+            b.poly([(x + cote * ww * 0.35, yy), (x, yy - h * 0.38), (x + cote * ww, yy)], clair)
+
+    for x, y, h, w in ((22, 98, 56, 15), (62, 95, 42, 11), (232, 97, 60, 16), (206, 93, 38, 10), (96, 92, 30, 8), (250, 99, 44, 12)):
+        sapin(x, y, h, w, 4)
+    # la clairière
+    b.poly([(0, 160), (0, 95), (50, 91), (120, 93), (200, 91), (256, 96), (256, 160)], 5)
+    d = np.hypot((b.x - fx) / 1.9, (b.y - fy - 4)) + (b.t - 0.5) * 9
+    sol = b.i == 5
+    b.ou(sol & (d < 46), 6).ou(sol & (d < 30), 7).ou(sol & (d < 15), 8)
+    r = np.random.RandomState(93)
+    for _ in range(150):  # l'herbe
+        x, y = r.randint(2, L - 3), r.randint(97, 158)
+        n = b.i[y, x]
+        if n in (5, 6, 7):
+            b.i[y - 2 : y + 1, x] = n - 1 if n > 5 else 9
+            b.i[y - 1, x + 1] = n - 1 if n > 5 else 9
+    # deux flammes, l'une penchée à gauche (couleur 10), l'autre à droite (11) ; 13 brûle toujours
+    formes = []
+    for dx, h in ((-4, 28), (4, 31)):
+        f = Plan(160)
+        f.poly([(fx - 9, fy - 2), (fx - 10, fy - 9), (fx - 6 + dx, fy - 16), (fx + dx, fy - h), (fx + 5 + dx, fy - 15), (fx + 10, fy - 8), (fx + 9, fy - 2)], 1)
+        formes.append(f.i > 0)
+    b.ou(formes[0], 10).ou(formes[1], 11).ou(formes[0] & formes[1], 13).ou((formes[0] | formes[1]) & (b.y > 91), 13)
+    b.poly([(fx - 9, fy - 2), (fx - 11, fy - 8), (fx - 8, fy - 17), (fx - 4, fy - 12), (fx, fy - 23), (fx + 4, fy - 13), (fx + 7, fy - 18), (fx + 11, fy - 8), (fx + 9, fy - 2)], 13)
+    b.poly([(fx - 7, fy - 2), (fx - 7, fy - 8), (fx - 2, fy - 18), (fx + 3, fy - 13), (fx + 7, fy - 8), (fx + 7, fy - 2)], 13)
+    b.poly([(fx - 5, fy - 2), (fx - 4, fy - 7), (fx, fy - 13), (fx + 4, fy - 7), (fx + 5, fy - 2)], 14).ovale(fx, fy - 4, 2.6, 3.4, 15)
+    b.trait([(fx - 13, fy + 2), (fx + 11, fy - 3)], 2.2, 1).trait([(fx + 13, fy + 2), (fx - 11, fy - 3)], 2.2, 1)
+    b.trait([(fx - 12, fy + 1), (fx + 10, fy - 4)], 0.8, 8).trait([(fx + 12, fy + 1), (fx - 6, fy - 2)], 0.8, 8)
+    for x, y in ((-18, 1), (-14, 5), (-6, 7), (3, 7), (11, 6), (17, 2)):  # les pierres
+        b.ovale(fx + x, fy + y, 4, 3, 1).ovale(fx + x, fy + y - 1, 3, 2, 9).ovale(fx + x, fy + y - 1.6, 1.8, 0.8, 8)
+    anneaux(c, fx, fy - 6, 14, 9, 0.62)
+    return dict(
+        nom='FEU',
+        plans=[a, b, c],
+        pals=[
+            pal('#070b26', '#0d1438', '#16204e', '#223064', '#33447c', '#101a3c', '#fff6d8', '#7c88c4', '#46548e', '#0b1230'),
+            pal('#1d1220', '#0b1230', '#0d2230', '#1c3a3c', '#142c34', '#2c4636', '#5c5a34', '#a07038', '#37465a',
+                '#ff8a2c', '#ff8a2c', '#0b1230', '#ff8a2c', '#ffc648', '#fff2b8'),
+            None,
+        ],
+    )
+
+
+TABLEAUX = [phare, lampe, mots, village, miroir, vague, blanc, arene, rive, bateau, moulin, hiver, desert, mine, lanternes, aube, feu]
 
 
 def apercu(t, cy=0, lum=None):
@@ -961,6 +1025,7 @@ if __name__ == '__main__':
         'DESERT': (0, {k: J for k in range(1, 15)}),
         'LANTERNES': (96, {k: '#ffb850' for k in range(1, 15)}),
         'AUBE': (0, {k: '#a08040' for k in (2, 9, 11, 13)}),
+        'FEU': (0, {k: '#%02x%02x%02x' % (190 - k * 13, 110 - k * 7, 44 - k * 3) for k in range(1, 15)}),
         'MINE': (0, {k: '#60e0e0' for k in range(1, 13, 2)}),
     }
     ims = []

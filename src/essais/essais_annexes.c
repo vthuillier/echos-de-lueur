@@ -523,6 +523,48 @@ static void essais_annexes(void) {
         a += m->souvenirs == (1 << S_AUBE | 1 << S_DEFAITE);
         STEP(30, a == 4);
     }
+    { // la route : veillées, brouillons, pages blanches, question de Lila
+        partie_riche();
+        charge_carte(MAP_SENTIER, 8, 8, 0);
+        fondu = 0;
+        int a = 0;
+        for (int i = 0; i < NB_VEILLEES; i++) {
+            t_choix = i % 3 + 1;
+            partie.equipe[0].pv = 1;
+            veillee(i);
+            a += partie.veillee[i] == i % 3 + 1 && partie.equipe[0].pv > 1 && heure() < 60;
+        }
+        t_choix = 1;
+        film_feux();
+        a += veillees_vecues() == NB_VEILLEES && partie.equipe[5].souvenirs >> S_FEU & 1;
+        octet_drapeau(FL_NOE3) &= ~(1 << (FL_NOE3 & 7));
+        for (int m = 0; m < NB_CARTES; m++)
+            for (int i = 0; i < CARTES[m].nb_personnages; i++) {
+                void (*f)(void) = CARTES[m].personnages[i].action;
+                if (f != ev_brouillon && f != ev_page_blanche) continue;
+                charge_carte(m, CARTES[m].personnages[i].x, CARTES[m].personnages[i].y + 1, 1);
+                fondu = 0;
+                f();
+                a += !entites[i + 2].actif;
+            }
+        rend_brouillons();
+        a += partie.reputation == 1 && drapeau(FL_LN_RENDU) && drapeau(FL_PB_LU);
+        ev_lila();
+        for (int k = 0; k < NB_REPONSES; k++) {
+            int m = REPONSES[k].carte, i = 0;
+            while (CARTES[m].personnages[i].voix < 0) i++;
+            charge_carte(m, CARTES[m].personnages[i].x, CARTES[m].personnages[i].y + 1, 1);
+            fondu = 0;
+            active_personnage(i + 2);
+            a += reponses_trouvees() == k + 1;
+        }
+        ev_lila();
+        a += partie.mots_nes == 1 && medaille_meritee(32) && medaille_meritee(33) && medaille_meritee(34) &&
+             medaille_meritee(35);
+        t_choix = 0;
+        bilan[61] = a;
+        STEP(31, a == NB_VEILLEES + 1 + 9 + 1 + NB_REPONSES + 1);
+    }
 #endif
     bilan[10] = 0xF1F1F1F1;
     for (;;) image_suivante();

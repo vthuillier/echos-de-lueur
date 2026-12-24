@@ -84,7 +84,7 @@ static void boucle_monde(void) {
             franchit();
             continue;
         }
-        if (reperage()) continue;
+        if (reperage() || propose_veillee()) continue;
         rencontre();
     }
 }

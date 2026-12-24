@@ -157,6 +157,15 @@ typedef struct {
     u16 promesse_jour, jour_mot, mots_nes, paix;
     u32 mensonge_pas; // nombre de pas auquel un mensonge se saura, 0 sinon
     s8 reputation;
+    u8 vide[3];
+    // ajouté en version 6
+    u8 drapeau_suite[8]; // drapeaux 192 à 255
+    u8 veillee[16];      // réponse donnée à chaque veillée, plus 1 (histoire/veillees.c)
+    u8 lettre[4];        // brouillons de Noé : 1 rangé sans le lire, 2 lu (histoire/trouvailles.c)
+    u16 reponses;        // un bit par ville qui a répondu à la question de Lila (annexe/question.c)
+    u8 reserve[14];
+    u32 veillee_pas; // pas avant lequel on ne propose plus de s'arrêter
+    u32 sommeil; // secondes dormies au coin du feu : elles comptent pour l'heure, pas pour le temps de jeu
 } Partie;
 
 typedef struct {
@@ -175,12 +184,15 @@ typedef struct {
 } PartieV3; // versions 2 (jusqu'à options) et 3
 
 static Partie partie;
+#define TAILLE_V5 __builtin_offsetof(Partie, drapeau_suite)           // les versions 4 et 5 s'arrêtaient là
 #define TAILLE_V2 ((__builtin_offsetof(PartieV3, options) + 3) & ~3u) // taille d'une sauvegarde de version 2
 
 enum { OPT_FAST = 1, OPT_NOANIM = 2, OPT_NOAUTO = 4, OPT_RUN = 8, OPT_MUTE = 16, OPT_ANGLAIS = 32 };
 
 enum { MISC_NUIT = 1 };
 
-#define drapeau(f) ((partie.drapeau[(f) >> 3] >> ((f) & 7)) & 1)
-#define leve(f) (partie.drapeau[(f) >> 3] |= 1 << ((f) & 7))
-#define DRAPEAU_DRESSEUR(t) (128 + (t)) // 0-127 histoire, 128-191 dresseurs battus
+// 0-127 histoire, 128-191 dresseurs battus, 192-255 suite de l'histoire
+#define octet_drapeau(f) (*((f) < 192 ? &partie.drapeau[(f) >> 3] : &partie.drapeau_suite[((f) - 192) >> 3]))
+#define drapeau(f) ((octet_drapeau(f) >> ((f) & 7)) & 1)
+#define leve(f) (octet_drapeau(f) |= 1 << ((f) & 7))
+#define DRAPEAU_DRESSEUR(t) (128 + (t))

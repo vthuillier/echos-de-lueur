@@ -26,6 +26,7 @@ C.MOVES += [
     ('Quatre Vents', 7, 105, 95, 5, 0),
     ("Mot d'origine", 7, 80, 100, 3, 'DEFUP'),
     ('Parole tenue', 7, 80, 100, 3, 'DRAIN'),
+    ('Coin du feu', 7, 0, 100, 2, 'HEAL'),
 ]
 C.CAPACITE_SOUVENIR = [m[0] for m in C.MOVES].index('Dernier fil')
 C.MI.update({m[0]: i for i, m in enumerate(C.MOVES)})

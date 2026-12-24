@@ -21,6 +21,10 @@ Playable in English and French: choose at first launch, or later in START, Optio
 - **Promises**: six people ask for your word. Keeping it, owning up or lying changes your reputation and the Market prices.
 - **Memories**: an Echo remembers its great moments. In Team, Memories, each one can become a move.
 
+## Along the way
+- **Evenings by the fire**: twelve nights, one question from Claude each time. Your answers come back at the very end.
+- **Lila's question**, Noah's four drafts and five blank pages: small quests that change a few scenes of the story.
+
 ## Building
 `python3 build.py` (needs Python 3 and Node; everything else is installed in `.toolchain/`).
 

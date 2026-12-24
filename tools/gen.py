@@ -3,7 +3,7 @@
 import sys, os, numpy as np
 from collections import deque
 from pix import png, rgb, rgb15, Art, iris
-import tiles as T, creatures as K, content as C, contenu2, villes, fin, bestiaire, mots, langue, tableaux, lumieres, decors
+import tiles as T, creatures as K, content as C, contenu2, villes, fin, route, bestiaire, mots, langue, tableaux, lumieres, decors
 import instruments, musique, partition
 
 OUT = []
@@ -71,7 +71,7 @@ clin_d_oeil('clin_face', K.PEOPLE, PP)
 clin_d_oeil('clin_echo', K.SPECIES + bestiaire.ARTS, SP)
 arr('u16', 'face_pal', [rgb15(c) for a in PP for c in a.pal])
 # --- personnages : 9 images de 16x32 (mêmes tuiles pour tous les objets)
-looks = list(T.LOOKS) + ['item', 'livre', 'statue', 'claude', 'fuite', 'lampion', 'souche']
+looks = list(T.LOOKS) + ['item', 'livre', 'statue', 'claude', 'fuite', 'lampion', 'souche', 'feuille']
 LI = {k: i for i, k in enumerate(looks)}
 g = []
 pl = []
@@ -616,12 +616,18 @@ evs = []
 voix = []  # paroles qui changent avec l'histoire : (drapeau, texte), la dernière atteinte gagne
 
 
+def numero(n):
+    """Numéro d'un drapeau : 128 à 191 sont pris par les dresseurs battus."""
+    i = flags.index(n)
+    return i if i < 128 else i + 64
+
+
 def fl(n):
     if not n:
         return 0
     if n not in flags:
         flags.append(n)
-    return flags.index(n)
+    return numero(n)
 
 
 for k, m in C.MAPS.items():
@@ -784,8 +790,8 @@ w(
 )
 arr('u32', 'halo_gfx', [x for im in lumieres.halos() for x in t8(im)])
 arr('u16', 'halo_pal', [rgb15(c) for c in lumieres.couleurs()])
-w('enum{' + ','.join('FL_' + f for f in flags) + f'}};')
-assert len(flags) <= 128 and len(C.TRAINERS) <= 64 and len(C.SPECIES) < 255 and len(C.MAPS) <= 128
+w('enum{' + ','.join(f'FL_{f}={numero(f)}' for f in flags) + '};')
+assert len(flags) <= 192 and len(C.TRAINERS) <= 64 and len(C.SPECIES) < 255 and len(C.MAPS) <= 128
 print('drapeaux', len(flags))
 # points d'arrivée : quai (@) et porte des Haltes
 sp_ = []
@@ -795,7 +801,7 @@ for k, m in C.MAPS.items():
 arr('u8', 'ARRIVEES', sp_)
 w(
     'typedef struct{const char*nom,*resume;u8 carte,drapeau;}Chapitre;static const Chapitre CHAPITRES[]={'
-    + ','.join('{%s,%s,%d,%d}' % (cstr(a), cstr(d), MK.index(b), flags.index(c)) for a, b, c, d in C.CHAPTERS)
+    + ','.join('{%s,%s,%d,%d}' % (cstr(a), cstr(d), MK.index(b), numero(c)) for a, b, c, d in C.CHAPTERS)
     + f'}};\n#define NB_CHAPITRES {len(C.CHAPTERS)}'
 )
 # tout Écho doit pouvoir être obtenu

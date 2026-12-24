@@ -33,14 +33,14 @@ static void scene_naissance(Echo *m) {
     en_combat = 0;
     if (place) {
         partie.mots_nes++;
-        partie.jour_mot = partie.temps / 1200 + 1;
+        partie.jour_mot = jour() + 1;
     }
     retour_au_monde();
 }
 
 // Isidore propose d'écrire un mot, une fois par jour de jeu.
 static void propose_mot(void) {
-    if (partie.jour_mot == partie.temps / 1200 + 1) {
+    if (partie.jour_mot == jour() + 1) {
         dit("ISIDORE|Un mot par jour, pas davantage. Un mot, ça se mâche. Reviens demain.");
         return;
     }

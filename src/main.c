@@ -58,6 +58,7 @@
 
 // Histoire, Claude, et ce qu'on fait à côté
 #include "histoire/outils.c"
+#include "histoire/trouvailles.c"
 #include "histoire/villes1.c"
 #include "histoire/acte1.c"
 #include "histoire/generique.c"
@@ -67,9 +68,11 @@
 #include "annexe/promesses.c"
 #include "histoire/villes2.c"
 #include "histoire/acte2.c"
+#include "histoire/veillees.c"
 #include "histoire/finale.c"
 #include "annexe/medailles.c"
 #include "histoire/naissance.c"
+#include "annexe/question.c"
 #include "menus/options.c"
 #include "annexe/annonces.c"
 #include "annexe/club.c"

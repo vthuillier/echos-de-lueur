@@ -60,7 +60,11 @@ static const Medaille MEDAILLES[] = {{"Premier pas", "Choisir un partenaire."},
                                      {"Sans un coup", "Convaincre un Écho en lui parlant."},
                                      {"Grande oreille", "Convaincre 20 Échos en leur parlant."},
                                      {"Parole d'or", "Tenir les 6 promesses."},
-                                     {"Longue mémoire", "Un Écho avec 5 souvenirs."}};
+                                     {"Longue mémoire", "Un Écho avec 5 souvenirs."},
+                                     {"Douze feux", "Vivre toutes les veillées."},
+                                     {"Dix réponses", "Rapporter à Lila ce qu'elle cherche."},
+                                     {"Cinq pages", "Réveiller les pages d'Élias."},
+                                     {"Facteur", "Retrouver les 4 brouillons de Noé."}};
 #define NB_MEDAILLES (int)(sizeof MEDAILLES / sizeof *MEDAILLES)
 
 // La condition de la médaille i est-elle remplie ?
@@ -102,6 +106,10 @@ static int medaille_meritee(int i) {
         case 30:
             for (int p = 0; p < NB_PROMESSES; p++) n += partie.promesse[p] == TENUE;
             return n == NB_PROMESSES;
+        case 32: return veillees_vecues() == NB_VEILLEES;
+        case 33: return drapeau(FL_LILA2);
+        case 34: return drapeau(FL_PB_LU);
+        case 35: return drapeau(FL_LN1) && drapeau(FL_LN2) && drapeau(FL_LN3) && drapeau(FL_LN4);
         default:
             for (int k = 0; k < partie.nb_equipe; k++) {
                 u16 v = partie.equipe[k].souvenirs;

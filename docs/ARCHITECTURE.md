@@ -24,12 +24,12 @@ Les dessins, cartes, dialogues de passants, Échos et musiques sont décrits en 
 | `src/main.c` | Point d'entrée. Liste tous les fichiers, dans l'ordre où les lire. |
 | `src/jeu.h` | Les structures : Écho, Espèce, Capacité, Carte, Partie... À lire en premier. |
 | `src/moteur/` | Son (`son.c`), bruitages, temps, langue, dessin, étincelles, dialogues, clavier. |
-| `src/combat/` | Règles, affichage, attaques, parole, Échos nés d'un mot, progression, déroulement. |
-| `src/monde/` | Cartes, ciel, déplacements, rencontres, boucle principale. |
+| `src/combat/` | Règles, décor, affichage, attaques, parole, Échos nés d'un mot, progression, déroulement. |
+| `src/monde/` | Cartes, ciel, lumières, déplacements, rencontres, boucle principale. |
 | `src/cinema/` | Les cinématiques : le projecteur (gestes de base), les films, les évolutions. |
-| `src/histoire/` | Les scènes. Une fonction `ev_*` par personnage. `villes1.c` et `villes2.c` : les villes de chaque acte. |
+| `src/histoire/` | Les scènes. Une fonction `ev_*` par personnage. `villes1.c` et `villes2.c` : les villes de chaque acte. `veillees.c` : les douze soirs au coin du feu. `trouvailles.c` : les brouillons de Noé et les pages d'Élias. |
 | `src/claude/` | Le menu de Claude : aide, conseils, triche. |
-| `src/annexe/` | Médailles, annonces, club, promesses, souvenirs. |
+| `src/annexe/` | Médailles, annonces, club, promesses, souvenirs, la question de Lila. |
 | `src/menus/` | Un fichier par écran. |
 | `src/essais/` | Le robot qui teste le jeu. Absent du jeu livré. |
 | `langues/en.json` | Traduction anglaise du jeu : texte français, texte anglais. |
@@ -42,6 +42,7 @@ Les dessins, cartes, dialogues de passants, Échos et musiques sont décrits en 
 | `tools/contenu2.py` | Acte II : la suite des mêmes listes. |
 | `tools/villes.py` | Les sept villes ajoutées, leurs habitants, et l'ordre des 24 chapitres. |
 | `tools/fin.py` | La Nuit des Lanternes : la grève, ses habitants. |
+| `tools/route.py` | Ce qu'on trouve en plus le long de la route : brouillons, pages blanches, Lila. |
 | `tools/gens.py` | Les personnages qui marchent : `marcheur(peau, cheveux, habit, ...)`. |
 | `tools/tableaux.py` | Les grandes images des cinématiques. À lancer seul pour les voir. |
 | `tools/creatures.py` | Dessin des 27 premiers Échos et des portraits. |
@@ -53,7 +54,9 @@ Les dessins, cartes, dialogues de passants, Échos et musiques sont décrits en 
 | `tools/partition.py` | De quoi écrire une musique : accords, chant, arpèges, nappes, basse, batterie. |
 | `tools/musique.py` | Les 44 morceaux, et le lieu où chacun se joue. |
 | `tools/ecoute.mjs` | Écrit un morceau ou un bruitage en `.wav`, sans lancer le jeu. |
-| `tools/tiles.py` | Décors et maisons. |
+| `tools/tiles.py` | Décors, maisons et meubles des cartes. |
+| `tools/decors.py` | Les quinze décors de combat. |
+| `tools/lumieres.py` | Halos des lampes et ombres des nuages. |
 | `tools/pix.py` | Le moteur de dessin utilisé par les autres. |
 
 ## Trois choses à savoir en lisant le C
@@ -72,6 +75,9 @@ Les dessins, cartes, dialogues de passants, Échos et musiques sont décrits en 
 - **Ajouter une cinématique** : une fonction dans `src/cinema/scenes.c`, écrite comme une suite de gestes
   (`montre_tableau`, `travelling`, `recit`, `joue`). Le mode d'emploi est en tête de `src/cinema/projecteur.c`.
 - **Changer une scène** : la chercher dans `src/histoire/`.
+- **Ajouter une veillée** : une entrée à la fin de `VEILLEES` dans `src/histoire/veillees.c` : le drapeau qui la permet,
+  l'invité, deux répliques, une question, trois réponses, et ce que Claude en dira à la fin. Seize au plus.
+- **Poser un objet ou quelqu'un sur une carte existante** : `pose(carte, x, y, ...)` dans `tools/route.py`.
 - **Ajouter une carte** : appeler `M(...)` à la fin de `tools/contenu2.py`. Le plan se dessine avec des lettres :
   `T` arbre, `"` herbes, `~` eau, `:` chemin, `H` maison, `1` à `9` les personnages.
 - **Ajouter une musique** : une fonction dans `tools/musique.py`, son nom dans la liste du bas, ses lieux dans `LIEUX`.
@@ -81,11 +87,18 @@ Les dessins, cartes, dialogues de passants, Échos et musiques sont décrits en 
   s'il en manque une (`--sans-controle` pour passer outre pendant le travail).
 - **Ajouter un texte à la page web ou au guide** : l'anglais s'écrit à côté, dans l'attribut `data-en`.
 
+## Les décors
+
+Chaque ambiance (`MOOD_*`) a son propre jeu de tuiles, 1024 au plus. `gen.py` affiche combien chacun en utilise. Deux
+cartes de même ambiance partagent donc leurs dessins, et une forêt ne coûte rien à une maison.
+
 ## À ne jamais faire
 
 Les sauvegardes retiennent des numéros. Dans les listes d'espèces, de capacités, d'objets, de dresseurs, de cartes et
 de drapeaux : **ajouter à la fin, ne jamais réordonner ni supprimer**. Si la structure `Partie` change, augmenter la
 version et écrire la conversion dans `src/sauvegarde.c`.
+
+Les drapeaux 0 à 127 et 192 à 255 servent à l'histoire, 128 à 191 aux dresseurs battus. `gen.py` les numérote seul.
 
 ## Essais
 
@@ -93,7 +106,7 @@ version et écrire la conversion dans `src/sauvegarde.c`.
     python3 build.py --test -DNATUREL -DBOTDIFF=2  idem, en s'entraînant comme un joueur (difficulté 0 à 3)
     python3 build.py --test -DANNEXES              tout ce qui est hors de l'histoire
     python3 build.py --test -DVITRINE              fait défiler les écrans
-    python3 build.py --test -DVITRINE=5            toutes les cinématiques (6 : celles des villes, et les portraits ; 7 : la fin)
+    python3 build.py --test -DVITRINE=5            toutes les cinématiques (6 : celles des villes, et les portraits ; 7 : la fin ; 10 : les veillées)
     node tools/run_web.mjs build/game-test.async.wasm 300000 /tmp    lance un essai sans navigateur
 
 Ajouter `-DANGLAIS` à un essai le joue en anglais.

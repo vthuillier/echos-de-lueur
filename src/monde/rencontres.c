@@ -57,6 +57,7 @@ static void saute_le_seuil(void) {
 }
 
 static void decouvre_lieu(void);
+static void pose_question(void); // annexe/question.c
 
 // Passe la porte sur laquelle se trouve le héros.
 static void franchit(void) {
@@ -138,6 +139,7 @@ static void active_personnage(int i) {
         for (const Voix *v = VOIX + n->voix; v->texte; v++)
             if (!v->drapeau || drapeau(v->drapeau)) t = v->texte;
         dit(t);
+        pose_question();
         return;
     }
     if (n->action)

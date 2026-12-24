@@ -34,6 +34,15 @@ static void essais_de_base(void) { // sauvegarde, accord, Refuge et évolution ;
         !drapeau(FL_OASIS) && partie.chapitre == 1 && partie.difficulte == 1)
         ok |= 16; // ancienne partie convertie
     memset(&partie, 0, sizeof partie);
+    partie.lumens = 55;
+    partie.magie = VERSION(5);
+    partie.controle = somme(&partie, TAILLE_V5);
+    memset(partie.veillee, 7, 16); // ce qui suivait une vieille partie dans la mémoire ne compte pas
+    ecrit_sauvegarde(&partie, sizeof partie);
+    if (!charge_partie() || partie.lumens != 55 || partie.veillee[0]) ok &= ~16;
+    leve(FL_LILA2);
+    if (!drapeau(FL_LILA2) || drapeau(DRAPEAU_DRESSEUR(0))) ok &= ~16;
+    memset(&partie, 0, sizeof partie);
     partie.difficulte = 1;
     partie.equipe[0] = nouvel_echo(0, 14);
     partie.nb_equipe = 1;

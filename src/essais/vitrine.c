@@ -39,6 +39,24 @@ static void vitrine(void) { // montre chaque menu ; les touches viennent du scri
             for (int k = 0; k < 120; k++) image_monde();
         }
 #endif
+#if VITRINE == 10 // les veillées, puis ce qu'on trouve en route
+    fondu = 16;
+    leve(FL_MOULIN);
+    leve(FL_L1);
+    leve(FL_DIGUE);
+    charge_carte(MAP_SENTIER, 8, 8, 0);
+    veillee(0);
+    veillee(2);
+    veillee(4);
+    veillee(9);
+    menu_histoire();
+    film_pages();
+    leve(FL_LILA);
+    partie.reponses = 0x3FF;
+    charge_carte(MAP_BRUMEVAL, 18, 10, 1);
+    ev_lila();
+    boucle_monde();
+#endif
 #if VITRINE == 7 // la fin : la grève, puis tout ce qui suit
     partie.temps = 52000;
     partie.pas = 21480;
@@ -48,6 +66,9 @@ static void vitrine(void) { // montre chaque menu ; les touches viennent du scri
     partie.sort_miroir = 1;
     for (int i = 0; i < 6; i++) partie.equipe[i].lieu = 3 + i * 7, partie.promesse[i] = TENUE;
     partie.equipe[2] = echo_du_mot("Brouette", 40);
+    for (int i = 0; i < NB_VEILLEES; i++) partie.veillee[i] = i % 3 + 1;
+    leve(FL_LILA2);
+    leve(FL_PB_LU);
     leve(FL_PARLE);
     leve(FL_FETE);
     fondu = 16;

@@ -470,4 +470,5 @@ LOOKS = {
     'enfant': marcheur('#f0c49c', '#e0a050', '#58b0c8', '#7a5a3a', '#e8604c', pointes, rayures),
     'ombre': marcheur('#e4e4f4', '#c4c8e4', '#d4d8ee', '#a8aed0', '#ffffff', long, robe),
     'ombre2': marcheur('#e4e4f4', '#b4bcdc', '#c8d0ec', '#a8aed0', '#ffffff', court, manteau),
+    'lila': marcheur('#c98a5e', '#4a2f5a', '#b78ae8', '#5a4a8a', '#ffe08a', tresses, robe, fleur),
 }

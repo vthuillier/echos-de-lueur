@@ -25,6 +25,8 @@ IGNORES = {
     'français',
     'Français',
     'PartieV3 et Partie divergent',  # message du compilateur
+    'ces drapeaux doivent se suivre',
+    'trop de veillées',
     'langue',  # nom d'une fonction pour la page web
 }
 

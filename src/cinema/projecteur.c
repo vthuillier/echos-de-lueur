@@ -97,7 +97,7 @@ static void vit_village(void) {
 
 static void eclair(void) {
     vue.orage = 14;
-    joue_son(SON_CHOC);
+    joue_son(SON_TONNERRE);
 }
 
 static void vit_miroir(void) {
@@ -214,9 +214,25 @@ static void vit_aube(void) {
     ecart_x[1] = vue.leve;
 }
 
+// Un feu de camp : deux flammes se relaient, une petite entre les deux. vue.leve : s'il neige.
+static void vit_feu(void) {
+    const u16 *p = couleurs_tableau() + 16;
+    int phase = vue.t / 7 % 4, souffle = sinus(vue.t * 5) / 60 + sinus(vue.t * 13) / 90;
+    for (int k = 0; k < 14; k++) {
+        int f = (vue.force + souffle) * (14 - k) / 22;
+        eclaire(k + 1, RVB(255, 150, 60), f > 0 ? f : 0);
+    }
+    palette[16 + 10] = p[phase == 0 ? 13 : 2]; // une flamme éteinte a la couleur de la colline, derrière
+    palette[16 + 11] = p[phase == 2 ? 13 : 2];
+    if (vue.t % 11 == 0 && vue.force > 5)
+        etincelle(E_LUCIOLE, 144 + hasard(14), 84, (int)hasard(7) - 3, -9 - (int)hasard(8), 0, 70);
+    if (vue.leve && vue.t % 9 == 0)
+        etincelle(E_FLOCON, hasard(256) - 8, 12, (int)hasard(7) - 3, 5 + hasard(5), 0, 120);
+}
+
 static void (*const VIES[])(void) = {vit_phare,  vit_lampe, vit_mots,      vit_village, vit_miroir, vit_vague,
                                      vit_blanc,  vit_arene, vit_rive,      vit_bateau,  vit_moulin, vit_hiver,
-                                     vit_desert, vit_mine,  vit_lanternes, vit_aube};
+                                     vit_desert, vit_mine,  vit_lanternes, vit_aube,    vit_feu};
 
 // Adoucit un mouvement : lent au départ et à l'arrivée. Rend de 0 à 256.
 static int adouci(int i, int n) {

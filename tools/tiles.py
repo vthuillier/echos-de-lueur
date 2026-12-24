@@ -187,6 +187,11 @@ def small(kind):
         a.p([(7, 10), (9, 10), (9, 23), (7, 23)], 'C').b([(8, 1), (13, 5), (13, 10), (8, 14), (3, 10), (3, 5)], 'A')
         a.e(8, 7.5, 2.4, 3, 'B', noline=1)
         return a
+    if kind == 'feuille':  # une feuille pliée, sous un caillou
+        a = Art('#f4efe0', '#98a0b4', '#c9bfa4', w=16, h=16)
+        a.p([(3, 5), (13, 3), (14, 13), (4, 15)], 'A', flat=1).p([(8, 4), (13, 3), (13.5, 8), (8.5, 9)], 'C', flat=1)
+        a.e(5, 12, 3, 2.4, 'B')
+        return a
     if kind == 'souche':  # une vieille souche au creux de laquelle on parle
         a = Art('#9a6a42', '#e2bf7e', '#5dbb62', w=16, h=16)
         a.p([(2, 6), (14, 6), (15, 15), (1, 15)], 'A').e(8, 6, 6, 3, 'B').e(8, 6, 2.6, 1.3, 1, noline=1)

@@ -145,7 +145,7 @@ static void film_lueur(int rang, const char *nom) {
 // Première vue de la Tour Miroir, quand Vesper emmène Noé.
 static void film_tour_miroir(void) {
     commence_film();
-    joue_musique(SONG_BOSS);
+    joue_musique(SONG_TENSION);
     montre_tableau(TAB_MIROIR, 96, 0);
     if (!film_passe) {
         vue.couleur = RVB(150, 180, 255);
@@ -224,7 +224,7 @@ static void film_traversee(const char *destination) {
 // Le dernier soir d'Élias : quarante barques, une vague, et une lampe qui reste allumée.
 static void film_quarante_barques(void) {
     commence_film();
-    joue_musique(SONG_BLANC);
+    joue_musique(SONG_TENSION);
     montre_tableau(TAB_VAGUE, 0, 0);
     if (!film_passe) vue.allumees = 1 << 13;
     recit("Ce soir-là, quarante barques étaient en mer.");
@@ -241,13 +241,14 @@ static void film_quarante_barques(void) {
     recit("Au large, la mer s'était levée.");
     for (int k = 0; k < 13 && !film_passe; k++) { // les barques rentrent une à une
         vue.allumees &= ~(1 << k);
+        if (k % 3 == 0) joue_son(SON_PLOUF);
         joue(8);
     }
     recit("« Trente-neuf. Quarante. On les a toutes eues. »");
     for (int i = 0; i < 90 && !film_passe; i++) {
         vue.leve = 44 + adouci(i, 90) * 100 / 256;
         vue.bouge_x = i & 2 ? 2 : -2;
-        if (i == 70) vue.allumees = 0, joue_son(SON_COUP);
+        if (i == 70) vue.allumees = 0, joue_son(SON_TONNERRE);
         image_suivante();
     }
     if (!film_passe) fondu_vers(-16);
@@ -406,7 +407,7 @@ static void film_digue(void) {
 // Vesper et Lucien, onze ans plus tôt.
 static void film_hiver(void) {
     commence_film();
-    joue_musique(SONG_BLANC);
+    joue_musique(SONG_MEMOIRE);
     montre_tableau(TAB_HIVER, 0, 16);
     travelling(0, 0, 200);
     recit("Vesper avait neuf ans, et Lucien six. Cet hiver-là, il toussait.");
@@ -467,7 +468,7 @@ static void film_quarante_lampes(void) {
     recit("On n'avait pas sorti les barques depuis dix ans. Les rames, elles, se rappelaient.");
     for (int k = 0; k < 13 && !film_passe; k++) {
         vue.allumees |= 1 << k;
-        joue_son(SON_BOUGE);
+        joue_son(k % 4 ? SON_BOUGE : SON_PLOUF);
         joue(12);
     }
     recit("Quarante lampes glissèrent sur l'eau, jusqu'au phare couché dans le marais.");

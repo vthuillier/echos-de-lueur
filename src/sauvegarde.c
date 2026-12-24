@@ -13,7 +13,7 @@ static u32 somme(const void *v, u32 n) {
 
 // Écrit la partie.
 static void sauvegarde(void) {
-    partie.magie = VERSION(5);
+    partie.magie = VERSION(6);
     partie.controle = somme(&partie, sizeof partie);
     ecrit_sauvegarde(&partie, sizeof partie);
 }
@@ -105,9 +105,11 @@ static void rattrape_histoire(void) {
 // Relit la partie, quelle que soit sa version. Rend 0 s'il n'y en a pas de valable.
 static int charge_partie(void) {
     lit_sauvegarde(&partie, sizeof partie);
-    int juste = partie.controle == somme(&partie, sizeof partie); // la 4 et la 5 ont la même forme
-    if (partie.magie == VERSION(5) && juste) return 1;
-    if ((partie.magie == VERSION(4) && juste) || charge_version3() || charge_version1()) {
+    if (partie.magie == VERSION(6) && partie.controle == somme(&partie, sizeof partie)) return 1;
+    int suite = partie.controle == somme(&partie, TAILLE_V5); // la 4 et la 5 ont la même forme
+    if (suite) memset((u8 *)&partie + TAILLE_V5, 0, sizeof partie - TAILLE_V5);
+    if (partie.magie == VERSION(5) && suite) return 1;
+    if ((partie.magie == VERSION(4) && suite) || charge_version3() || charge_version1()) {
         rattrape_histoire();
         return 1;
     }

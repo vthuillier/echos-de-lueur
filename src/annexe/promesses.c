@@ -131,7 +131,7 @@ static void promesse_combat(int resultat) {
 static void suit_promesses(void) {
     if (partie.promesse[P_NUIT] == PROMISE) {
         if (partie.carte == MAP_PORT) avance_promesse(P_NUIT);
-        if (fait_nuit() || partie.temps / 1200 != partie.promesse_jour) {
+        if (fait_nuit() || jour() != partie.promesse_jour) {
             rompt(P_NUIT);
             HEROS.anim = 0;
             dit("La nuit est là. Au village, un marin regarde le chemin. Tu avais promis.");
@@ -169,7 +169,7 @@ static void fait_promettre(int p) {
     }
     partie.promesse[p] = PROMISE;
     partie.promesse_fait[p] = 0;
-    partie.promesse_jour = p == P_NUIT ? partie.temps / 1200 : partie.promesse_jour;
+    partie.promesse_jour = p == P_NUIT ? jour() : partie.promesse_jour;
     if (p == P_REPOS)
         for (int i = 0; i < partie.nb_equipe; i++) partie.equipe[i].au_repos = i == 0;
     joue_son(SON_OBTENU);

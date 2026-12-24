@@ -29,6 +29,7 @@ static void derniere_question(void) {
 // Rejoue la fin en entier. mot : celui que le joueur a confié à la nuit.
 static void grande_fin(const char *mot) {
     film_lanternes(mot);
+    film_feux();
     film_archipel();
     film_generique();
     if (scene_vivante) { // l'aube est encore à l'écran

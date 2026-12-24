@@ -53,7 +53,7 @@ static void menu_claude(void) {
                                       : formate("CLAUDE|Et ton annonce : %s", texte_annonce()));
         }
         if (r == 1) menu_guide();
-        if (r == 2) menu_histoire();
+        if (r == 2 && menu_histoire()) return;
         if (r == 3 && menu_voyage()) return;
         if (r == 5) choix_difficulte();
         if (r == 4) {

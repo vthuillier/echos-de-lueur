@@ -209,17 +209,20 @@ static void ev_gate_port(void) {
 
 static void ev_livre1(void) {
     leve(FL_LIV1);
+    joue_son(SON_PAGE);
     dit("« Traité des marées », page 12. La mer monte deux fois par jour environ. C'est surtout la Lune qui "
         "la tire.");
 }
 
 static void ev_livre2(void) {
     leve(FL_LIV2);
+    joue_son(SON_PAGE);
     dit("« Vie des Échos », page 3. Un Écho naît d'un mot sincère. Un mot creux n'en fait naître aucun.");
 }
 
 static void ev_livre3(void) {
     leve(FL_LIV3);
+    joue_son(SON_PAGE);
     dit("« Carnet du gardien », dernière page. À la question la plus difficile, j'ai répondu : je ne sais "
         "pas, cherchons. Ce fut ma meilleure réponse.");
 }
@@ -383,7 +386,7 @@ static void ev_noe_cave(void) {
     if (!duel(TR_NOE2)) return;
     dit("NOÉ|Impossible... Il avait dit que je gagnerais. Il l'a dit trois fois !");
     bandes_vers(14, 7);
-    joue_musique(SONG_BOSS);
+    joue_musique(SONG_TENSION);
     Entite *v = entre_personnage(LK_VESPER, HEROS.x + 5, HEROS.y, 2);
     regarde(40, 0, 40);
     dit("VESPER|Et il te le dira encore, autant de fois que tu voudras.");
@@ -520,6 +523,7 @@ static void ev_noe_final(void) {
     dit("CLAUDE|Tu gardes ton meilleur Écho trop longtemps en réserve. Et c'était le plus beau combat que "
         "j'aie vu.");
     dit("NOÉ|Ha ! Les deux à la fois. Tu vois, là, je te crois. Monte, @.");
+    rend_brouillons();
     soigne_tout();
     joue_son(SON_SOIN);
     dit("NOÉ|Ah, et j'ai soigné ton équipe. Il paraît qu'il y a quelqu'un là-haut.");

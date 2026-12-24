@@ -71,7 +71,9 @@ static void charge_particules(void) {
             for (int y = 0; y < 11; y++)
                 for (int x = 0; x < 11; x++) {
                     int d = (x - 5) * (x - 5) + (y - 5) * (y - 5);
-                    int c = i == E_FUMEE                        ? (d < 5 ? 2 : d < 12 ? 1 : 0)
+                    int c = i == E_FUMEE                        ? (d < 5    ? 2
+                                                                   : d < 12 ? 1
+                                                                            : 0)
                             : d < 6                             ? 2
                             : d < 17 || (d < 30 && (x ^ y) & 1) ? TEINTE[i - E_ORBE]
                                                                 : 0;

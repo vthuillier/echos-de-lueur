@@ -2,8 +2,16 @@
 
 static u8 teinte_r = 32, teinte_v = 32, teinte_b = 32;
 
+// L'heure du monde, en secondes. Une journée en dure 1200.
+static u32 horloge(void) { return partie.temps + partie.sommeil; }
+
+static int jour(void) { return horloge() / 1200; }
+
 // Sur la grève des lanternes, il fait toujours nuit.
-static int heure(void) { return partie.carte == MAP_GREVE ? 900 : partie.temps % 1200; }
+static int heure(void) { return partie.carte == MAP_GREVE ? 900 : horloge() % 1200; }
+
+// Dort jusqu'au petit jour.
+static void dort(void) { partie.sommeil += 1200 - horloge() % 1200; }
 
 // Vrai la nuit.
 static int fait_nuit(void) {
@@ -21,8 +29,8 @@ RAPIDE static u16 teinte(u16 c) {
 }
 
 static int pleut(void) {
-    return (carte->ambiance == MOOD_MARSH && partie.temps / 200 % 3) ||
-           (carte->ambiance == MOOD_DAY && (partie.temps / 240 + partie.carte * 3) % 6 == 5);
+    return (carte->ambiance == MOOD_MARSH && horloge() / 200 % 3) ||
+           (carte->ambiance == MOOD_DAY && (horloge() / 240 + partie.carte * 3) % 6 == 5);
 }
 
 static void ciel(int force) {

@@ -28,9 +28,11 @@ En français et en anglais : le choix se fait au premier lancement, puis dans ST
 - **Souvenirs** : un Écho retient ses moments forts. Équipe, Souvenirs : chacun peut devenir une capacité.
 
 ## À côté de l'histoire
+- Veillées : douze soirs au coin du feu, une question de Claude à chaque fois. Les réponses reviennent à la fin. Une soirée manquée se rattrape par START, Claude, Notre histoire.
+- La question de Lila (Brumeval, au bord de l'eau), les quatre brouillons de Noé, les cinq pages blanches.
 - Jour et nuit (vingt minutes par jour), météo, Échos plus fréquents selon l'heure.
 - Échos irisés : une rencontre sur 128.
-- Petites annonces dans les Haltes, club de duels en bas de la Tour Miroir, revanches (ces deux derniers après l'acte I), 32 médailles.
+- Petites annonces dans les Haltes, club de duels en bas de la Tour Miroir, revanches (ces deux derniers après l'acte I), 36 médailles.
 - Carnet : A affiche les lieux. Refuge : résumé, tri, relâcher.
 - Options : texte rapide, animations, course par défaut, musique, sauvegarde automatique (active après une première sauvegarde manuelle).
 - Version web : vitesse x3 (bouton, ou Tab maintenu), volume, vibration, sauvegarde en fichier .sav échangeable avec mGBA.
