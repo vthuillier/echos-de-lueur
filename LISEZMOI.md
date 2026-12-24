@@ -8,11 +8,14 @@ En français et en anglais : le choix se fait au premier lancement, puis dans ST
 
 - `dist/index.html` : version web, un seul fichier. S'ouvre dans un navigateur sur téléphone, Windows, Mac ou Linux.
 - `dist/echos-de-lueur.gba` : ROM pour Game Boy Advance, GBA SP, et émulateurs (mGBA). Pas pour Game Boy ou Game Boy Color d'origine.
+- `dist/echos-de-lueur.3dsx` : version Nintendo 3DS, en relief. Pour une console avec Luma3DS, ou l'émulateur Azahar.
 - `dist/guide/index.html` : guide illustré (personnages, histoire, règles, 161 Échos).
 
 ## Jouer
 - mGBA : Fichier, Charger la ROM. La sauvegarde du jeu se fait par START, Sauver.
 - GBA SP : copier la ROM sur une cartouche flash GBA. Type de sauvegarde : SRAM 32 Ko.
+- 3DS : copier le `.3dsx` dans le dossier `3ds` de la carte SD, puis le lancer depuis le Homebrew Launcher. Le curseur 3D règle le relief, X change la taille de l'image. Pour le son, il faut une fois pour toutes `dspfirm.cdc` : L + Bas + SELECT, Miscellaneous options, Dump DSP firmware.
+- 3DS, sauvegarde : `3ds/echos-de-lueur/echos-de-lueur.sav`, le même format que mGBA. On peut y copier sa partie GBA.
 - Les parties des versions précédentes sont converties au chargement.
 
 ## Difficultés (modifiables en parlant à Claude dans le menu START)

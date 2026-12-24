@@ -10,8 +10,10 @@
 // Sur la console, tout cela tourne pendant une interruption : la musique ne ralentit jamais, même si le jeu peine.
 // Le reste du jeu ne touche donc aux voix qu'à travers joue_musique, joue_ambiance, joue_son et joue_bruit.
 
-#ifdef __arm__
+#ifdef PETITE_CONSOLE
 #define NB_VOIX 12
+#elif defined __3DS__
+#define NB_VOIX 24
 #else
 #define NB_VOIX 40
 #endif
@@ -299,7 +301,7 @@ static u32 force_de(const Note *v) {
     return (f * orchestre.niveau >> 8) * MORCEAUX[orchestre.numero].volume >> 7;
 }
 
-#ifdef __arm__
+#ifdef PETITE_CONSOLE
 // ---- le mélangeur de la console : 304 échantillons mono de 8 bits par image
 #define PAR_IMAGE 304
 #define SALLE 2048
@@ -385,8 +387,12 @@ void son_console(s8 *sortie) {
     sort_le_son(sortie);
 }
 #else
-// ---- le mélangeur du navigateur : stéréo, à la cadence de l'ordinateur
+// ---- le mélangeur du navigateur et de la 3DS : stéréo, à la cadence de la machine
+#ifdef __wasm__
 #define EXPORTE(n) __attribute__((export_name(#n)))
+#else
+#define EXPORTE(n)
+#endif
 #define MAX_SON 2048
 #define MAX_RETARD 3800
 static float sortie[2][MAX_SON], envoi[MAX_SON];

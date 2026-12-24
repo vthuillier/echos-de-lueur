@@ -363,7 +363,7 @@ def tables():
 
     ins, zones = [], {}
     for console in (1, 0):
-        L.append('#ifdef __arm__' if console else '#else')
+        L.append('#ifdef PETITE_CONSOLE' if console else '#else')
         Z = zones[console] = []
         for nom, i in I.items():
             for j, (x, boucle, vraie) in enumerate(i['zones']):
@@ -388,7 +388,7 @@ def tables():
         x = huit_bits(x)
         son('amb_' + nom, x, x[0])
         amb.append('{amb_%s,%d}' % (nom, len(x)))
-    L.append(f'#ifdef __arm__\nstatic const Zone ZONES[]={{{",".join(zones[1])}}};')
+    L.append(f'#ifdef PETITE_CONSOLE\nstatic const Zone ZONES[]={{{",".join(zones[1])}}};')
     L.append(f'#else\nstatic const Zone ZONES[]={{{",".join(zones[0])}}};\n#endif')
     L.append(f'static const Instrument INSTRUMENTS[]={{{",".join(ins)}}};')
     L.append(f'static const Frappe BATTERIE[]={{{",".join(kit)}}};')

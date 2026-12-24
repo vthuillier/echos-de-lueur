@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Construit le jeu : la ROM Game Boy Advance et la page web.
+"""Construit le jeu : la ROM Game Boy Advance, la page web, et la version Nintendo 3DS.
 
     python3 build.py                 construit dist/echos-de-lueur.gba et dist/index.html
+    python3 build.py --3ds           construit seulement dist/echos-de-lueur.3dsx
     python3 build.py --test          construit la version jouée par le robot (build/test.gba et .wasm)
     python3 build.py --test -DNOM    idem, avec une option de compilation (voir docs/ARCHITECTURE.md)
 
 Au premier lancement, les outils (zig, numpy, binaryen, gbafix) sont installés dans .toolchain/.
-Rien n'est installé dans le système.
+Rien n'est installé dans le système. La version 3DS demande en plus devkitARM : celui de la machine s'il y en a un
+(variable DEVKITPRO), sinon l'image Docker devkitpro/devkitarm.
 """
 
 import base64
@@ -25,6 +27,7 @@ GBAFIX = OUTILS / "gbafix"
 GBAFIX_SOURCE = "https://raw.githubusercontent.com/devkitPro/gba-tools/master/src/gbafix.c"
 
 ESSAI = "--test" in sys.argv
+TROIS_DS = "--3ds" in sys.argv
 DEFINITIONS = [a for a in sys.argv if a.startswith("-D")] + (["-DTEST"] if ESSAI else [])
 OPTIONS_C = [
     "-std=gnu11", "-O2", "-g0", "-ffreestanding", "-fno-sanitize=all", "-fno-stack-protector",
@@ -101,6 +104,34 @@ def construit_gba():
     print("ROM", rom.stat().st_size // 1024, "Ko")
 
 
+def construit_3ds():
+    nom = f"build/n3ds{'-test' if ESSAI else ''}"
+    sortie = nom + ".3dsx" if ESSAI else "dist/echos-de-lueur.3dsx"
+    lance(PYTHON, "tools/icone.py", "build/icone.png")
+    gcc = " ".join(["$DEVKITPRO/devkitARM/bin/arm-none-eabi-gcc -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft",
+                    "-I$DEVKITPRO/libctru/include -D__3DS__ -std=gnu11 -O2 -g -ffunction-sections -Wno-multichar -Wno-attributes",
+                    *DEFINITIONS])  # fmt: skip
+    etapes = f"""set -e
+        export PATH=$DEVKITPRO/tools/bin:$DEVKITPRO/devkitARM/bin:$PATH
+        picasso -o build/n3ds.shbin src/plateforme/n3ds.v.pica
+        bin2s -a 4 -H build/n3ds_shbin.h build/n3ds.shbin > build/n3ds_shbin.s
+        {gcc} -c -o {nom}-jeu.o {SRC}/main.c & jeu=$!
+        {gcc} -Wall -Wextra -Ibuild -c -o {nom}-console.o src/plateforme/n3ds.c
+        {gcc} -c -o build/n3ds_shbin.o build/n3ds_shbin.s
+        wait $jeu
+        {gcc} -specs=3dsx.specs -Wl,--gc-sections -o {nom}.elf {nom}-jeu.o {nom}-console.o build/n3ds_shbin.o \\
+            -L$DEVKITPRO/libctru/lib -lcitro3d -lctru -lm
+        smdhtool --create "Echos de Lueur" "Echoes of Glimmer" "Claumon" build/icone.png build/n3ds.smdh
+        3dsxtool {nom}.elf {sortie} --smdh=build/n3ds.smdh"""
+    if os.environ.get("DEVKITPRO"):
+        lance("sh", "-c", etapes)
+    else:
+        lance(
+            "docker", "run", "--rm", "-v", f"{RACINE}:/jeu", "-w", "/jeu", "devkitpro/devkitarm", "sh", "-c", etapes
+        )
+    print("3DS", (RACINE / sortie).stat().st_size // 1024, "Ko")
+
+
 if __name__ == "__main__":
     os.chdir(RACINE)
     installe_outils()
@@ -108,5 +139,8 @@ if __name__ == "__main__":
         os.makedirs(dossier, exist_ok=True)
     lance(PYTHON, "tools/gen.py", *(a for a in sys.argv if a == "--sans-controle"))
     prepare_sources()
-    construit_gba()
-    construit_web()
+    if TROIS_DS:
+        construit_3ds()
+    else:
+        construit_gba()
+        construit_web()

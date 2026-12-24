@@ -8,6 +8,7 @@ static void avance_etincelles(void);
 static void (*scene_vivante)(void); // ce qui bouge à chaque image, même pendant un dialogue (cinéma)
 static u8 film, film_passe;         // une cinématique est en cours ; le joueur a pressé START pour la passer
 static u8 menu_ouvert; // le fond des menus occupe les plans : à remplacer avant de montrer autre chose
+static u8 en_combat, monde_visible;
 static u32 image, graine = 0x1234567;
 static u16 touches_neuves, touches_avant;
 static u8 repetition;
@@ -29,6 +30,12 @@ static void image_suivante(void) {
         ecart_x[2] = -(s32)(image / 3);
     }
     avance_etincelles();
+#ifdef __3DS__
+    relief = menu_ouvert     ? RELIEF_MENU
+             : en_combat     ? RELIEF_COMBAT
+             : monde_visible ? RELIEF_MONDE
+                             : RELIEF_TABLEAU;
+#endif
     console_image();
     image++;
 #if defined TEST && !defined VITRINE

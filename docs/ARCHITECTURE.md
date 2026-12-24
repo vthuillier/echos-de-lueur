@@ -4,10 +4,11 @@
 
 Le jeu est écrit en C, une seule fois. Il croit tourner sur une petite console imaginaire, décrite dans
 `src/plateforme/hal.h` : un écran de 240x160, des plans de décor, des sprites, dix boutons, un haut-parleur.
-Deux fichiers font exister cette console :
+Trois fichiers font exister cette console :
 
 - `src/plateforme/gba.c` la branche sur la vraie Game Boy Advance ;
-- `src/plateforme/web.c` la dessine dans une image, que `web/index.html` affiche.
+- `src/plateforme/web.c` la dessine dans une image, que `web/index.html` affiche ;
+- `src/plateforme/n3ds.c` la dessine avec la puce graphique de la Nintendo 3DS, une fois par œil.
 
 Rien d'autre dans `src/` ne sait sur quelle machine il tourne.
 
@@ -91,6 +92,18 @@ Les dessins, cartes, dialogues de passants, Échos et musiques sont décrits en 
 
 Chaque ambiance (`MOOD_*`) a son propre jeu de tuiles, 1024 au plus. `gen.py` affiche combien chacun en utilise. Deux
 cartes de même ambiance partagent donc leurs dessins, et une forêt ne coûte rien à une maison.
+
+## La 3DS
+
+`python3 build.py --3ds` construit `dist/echos-de-lueur.3dsx`. Il faut devkitARM (variable `DEVKITPRO`), ou Docker. Avec
+Colima : `colima start claumon`, puis `DOCKER_CONTEXT=colima-claumon python3 build.py --3ds`.
+
+- **Régler le relief** : le tableau `RELIEFS` de `n3ds.c` donne la profondeur du haut et du bas de chaque plan, pour la
+  carte, les combats, les menus et les cinématiques. L'interface reste à zéro, au niveau de l'écran.
+- **Le son** est celui du navigateur, avec 24 voix. `PETITE_CONSOLE` désigne la GBA seule, qui a son propre mélangeur.
+- **Essayer sans console** : `tools/essai_3ds.c` fait tourner le jeu dans le noyau libretro d'Azahar et prend des images.
+  Son rendu logiciel ne montre que l'œil gauche, un pixel trop bas. Avec `--test`, L et R y montrent chaque œil, et
+  l'écran du bas donne le temps de calcul.
 
 ## À ne jamais faire
 

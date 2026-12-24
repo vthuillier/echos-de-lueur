@@ -8,11 +8,14 @@ Playable in English and French: choose at first launch, or later in START, Optio
 
 - `dist/index.html`: web version, a single file. Opens in a browser on phones, Windows, Mac and Linux.
 - `dist/echos-de-lueur.gba`: ROM for Game Boy Advance, GBA SP and emulators (mGBA). Not for the original Game Boy or Game Boy Color.
+- `dist/echos-de-lueur.3dsx`: Nintendo 3DS version, in stereoscopic 3D. For a console with Luma3DS, or the Azahar emulator.
 - `dist/guide/index.html`: illustrated guide, in both languages.
 
 ## Playing
 - mGBA: File, Load ROM. Save in the game with START, Save.
 - GBA SP: copy the ROM to a GBA flash cartridge. Save type: SRAM, 32 KB.
+- 3DS: copy the `.3dsx` to the `3ds` folder of the SD card, then start it from the Homebrew Launcher. The 3D slider sets the depth, X changes the picture size. Sound needs `dspfirm.cdc`, once: L + Down + SELECT, Miscellaneous options, Dump DSP firmware.
+- 3DS save: `3ds/echos-de-lueur/echos-de-lueur.sav`, same format as mGBA. You can copy your GBA save there.
 - Web: arrows, X (A), C (B), Enter (Start), hold Tab to speed up. Gamepads and touch work too.
 
 ## Four ideas of its own
@@ -27,6 +30,7 @@ Playable in English and French: choose at first launch, or later in START, Optio
 
 ## Building
 `python3 build.py` (needs Python 3 and Node; everything else is installed in `.toolchain/`).
+`python3 build.py --3ds` builds the 3DS version (needs devkitARM, or Docker).
 
 The code and its comments are in French. Start with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 The English texts are in `langues/en.json`; the build fails if one is missing.

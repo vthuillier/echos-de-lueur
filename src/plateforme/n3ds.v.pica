@@ -1,0 +1,24 @@
+; Place un sommet, décalé selon sa profondeur et l'œil qui regarde.
+.fvec projection[4]
+.fvec cadre     ; décalage x, décalage y, agrandissement, écart de l'œil
+.constf un(1.0, 1.0, 1.0, 1.0)
+.constf zero(0.0, 0.0, 0.0, 0.0)
+.out position position
+.out image texcoord0
+.in sommet      ; x, y, profondeur
+.in dessin      ; u, v
+.proc main
+    mov r0, zero
+    mov r0.w, un.x
+    mov r1.xy, sommet.xy
+    mul r1.z, cadre.w, sommet.z
+    add r1.x, r1.x, r1.z
+    mul r1.xy, cadre.zz, r1.xy
+    add r0.xy, cadre.xy, r1.xy
+    dp4 position.x, projection[0], r0
+    dp4 position.y, projection[1], r0
+    dp4 position.z, projection[2], r0
+    dp4 position.w, projection[3], r0
+    mov image, dessin
+    end
+.end

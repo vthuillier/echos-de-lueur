@@ -1,13 +1,18 @@
-// Couche matérielle commune : la GBA et le web présentent la même "console" au jeu.
+// Couche matérielle commune : la GBA, le web et la 3DS présentent la même "console" au jeu.
 #pragma once
 // RAPIDE : fonction copiée dans la mémoire rapide de la GBA (32 Ko internes) et compilée en ARM 32 bits.
-#ifdef __arm__
+// La 3DS a aussi un processeur ARM, mais assez rapide pour s'en passer.
+#if defined __arm__ && !defined __3DS__
+#define PETITE_CONSOLE // la GBA : on y compte chaque cycle
 #define RAPIDE __attribute__((section(".iwram"), target("arm"), noinline))
 #define MEM_RAPIDE __attribute__((section(".iwbss"), aligned(4)))
 #else
 #define RAPIDE
 #define MEM_RAPIDE
 #endif
+#ifdef __3DS__
+#include <3ds/types.h>
+#else
 typedef unsigned char u8;
 typedef signed char s8;
 typedef unsigned short u16;
@@ -15,6 +20,7 @@ typedef short s16;
 typedef unsigned int u32;
 typedef int s32;
 typedef unsigned long long u64;
+#endif
 
 enum {
     T_A = 1,
@@ -50,6 +56,11 @@ extern s8
     voile; // sprites transparents. 1 à 16 : leurs couleurs s'ajoutent au décor. -1 à -16 : ils l'assombrissent
 extern Sprite sprites[NB_SPRITES];
 extern u16 touches;
+#ifdef __3DS__
+enum { RELIEF_TABLEAU, RELIEF_MONDE, RELIEF_COMBAT, RELIEF_MENU };
+
+extern u8 relief; // ce qu'on regarde : la 3DS en déduit la profondeur de chaque plan
+#endif
 void console_init(void);
 void console_image(void); // affiche puis attend l'image suivante
 void charge_decor(const u32 *src, u32 words);

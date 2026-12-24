@@ -154,7 +154,7 @@ static void bruit_de_pas(int herbe, int ambiance, int court) {
     joue_bruit(PERCUSSION, f, 1, (herbe ? 54 : f == BAT_PAS ? 26 : 38) + court * 12, 0);
 }
 
-#if defined TEST && !defined __arm__
+#if defined TEST && !defined PETITE_CONSOLE
 // Pour tools/ecoute.mjs : un bruitage tout de suite. À partir de 100, les cris ; à partir de 1000, les ambiances.
 EXPORTE(ecoute_bruit) void ecoute_bruit(int n) {
     const Bruit *const B[] = {SON_OK,         SON_BOUGE,      SON_NON,        SON_PORTE,      SON_PIECE,
