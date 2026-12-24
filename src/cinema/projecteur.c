@@ -267,6 +267,7 @@ static void pose_tableau(int tableau, int y) {
     palette_ui();
     charge_particules();
     lumiere = 16;
+    menu_ouvert = 0;
     scene_vivante = vit_tableau;
     vit_tableau();
 }

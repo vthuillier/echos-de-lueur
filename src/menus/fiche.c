@@ -2,12 +2,24 @@
 
 static int compte_bits(const u8 *p, int n);
 
-// Fond commun des menus, avec leur titre.
+// Fond commun des menus, avec leur titre. Il remplace le décor : le monde et le combat se rechargent après.
 static void fond_menu(const char *t) {
     cache_sprites(0, NB_SPRITES);
     palette_ui();
-    rectangle(0, 0, 240, 160, SOMBRE);
+    if (!menu_ouvert) {
+        charge_decor(decor_tuiles_menu, sizeof decor_tuiles_menu / 4);
+        memcpy(plans, decor_carte_menu, sizeof plans);
+        memcpy(palette, decor_pal_menu, 128);
+        decalage_x = decalage_y = 0;
+        memset(ecart_x, 0, sizeof ecart_x);
+        memset(ecart_y, 0, sizeof ecart_y);
+        lumiere = 16;
+        plans_changes = menu_ouvert = 1;
+    }
+    rectangle(0, 0, 240, 160, 0);
     rectangle(0, 0, 240, 17, ORANGE);
+    rectangle(0, 0, 240, 1, ROSE);
+    rectangle(0, 16, 240, 1, ROUGE);
     rectangle(0, 17, 240, 1, ENCRE);
     ecrit(8, 2, t, BLANC);
 }
@@ -23,8 +35,7 @@ static void icone(int i, const Echo *m, int x, int y) {
 static void resume(Echo *m) {
     fond_menu(nom_de(m));
     ecrit_a_droite(232, 2, formate("Niveau %d", m->niveau), BLANC);
-    rectangle(8, 24, 68, 68, ENCRE);
-    rectangle(9, 25, 66, 66, NUIT);
+    vignette(8, 24);
     charge_dessin(448, m, VUE_FACE);
     memcpy(palette + 256 + 15 * 16, couleurs_de(m), 32);
     place_sprite(0, 10, 26, 448, 3, 15, 0);

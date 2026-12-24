@@ -12,6 +12,7 @@ u16 plans[3][1024];
 u8 plans_changes;
 s16 decalage_x, decalage_y, ecart_x[3], ecart_y[3];
 u8 lumiere;
+s8 voile;
 Sprite sprites[NB_SPRITES];
 u16 touches;
 static u32 bgt[8192], obt[8192], fb[240 * 160];
@@ -51,7 +52,10 @@ static void bgline(int plan, s32 y, u16 *line) {
         if (!t) continue;
         for (s32 i = 0; i < 8; i++, t >>= 4) {
             s32 X = e & 1024 ? x + 7 - i : x + i;
-            if ((t & 15) && X >= 0 && X < 240) line[X] = (e >> 12) * 16 + (t & 15);
+            if ((t & 15) && X >= 0 && X < 240) {
+                line[X] = (e >> 12) * 16 + (t & 15);
+                if (line != eclaire) eclaire[X] = 0;
+            }
         }
     }
 }
@@ -70,7 +74,11 @@ static void ligne_sprites(s32 y, int prio) {
             u32 p =
                 (obt[((s->tuile + (v >> 3) * (w >> 3) + (u >> 3)) & 1023) * 8 + (v & 7)] >> ((u & 7) * 4)) &
                 15;
-            if (p) line[X] = 256 + s->pal * 16 + p, eclaire[X] = 0;
+            if (!p) continue;
+            if (s->actif == 2)
+                eclaire[X] = 256 + s->pal * 16 + p;
+            else
+                line[X] = 256 + s->pal * 16 + p, eclaire[X] = 0;
         }
     }
 }
@@ -92,6 +100,8 @@ void console_image(void) {
         }
         rgba[i] = 0xFF000000u | b << 16 | g << 8 | r;
     }
+    // Ce qui est transparent : part de la lueur, part du décor, en seizièmes.
+    s32 part = lumiere ? lumiere : voile > 0 ? voile : 0, reste = lumiere || voile > 0 ? 16 : 16 + voile;
     for (s32 y = 0; y < 160; y++) {
         memset(line, 0, 480);
         memset(eclaire, 0, 480);
@@ -113,7 +123,7 @@ void console_image(void) {
             if (eclaire[x]) {
                 u32 l = rgba[eclaire[x]], s = 0;
                 for (int k = 0; k < 24; k += 8) {
-                    u32 v = (c >> k & 255) + ((l >> k & 255) * lumiere >> 4);
+                    u32 v = ((c >> k & 255) * reste + (l >> k & 255) * part) >> 4;
                     s |= (v > 255 ? 255 : v) << k;
                 }
                 c = s | 0xFF000000u;

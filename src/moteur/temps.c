@@ -7,6 +7,7 @@ static int choix_force(const char *const *o, int n);
 static void avance_etincelles(void);
 static void (*scene_vivante)(void); // ce qui bouge à chaque image, même pendant un dialogue (cinéma)
 static u8 film, film_passe;         // une cinématique est en cours ; le joueur a pressé START pour la passer
+static u8 menu_ouvert; // le fond des menus occupe les plans : à remplacer avant de montrer autre chose
 static u32 image, graine = 0x1234567;
 static u16 touches_neuves, touches_avant;
 static u8 repetition;
@@ -22,6 +23,11 @@ static u32 hasard(u32 n) {
 // Affiche l'image, attend la suivante, puis lit les touches. Tout le jeu passe par ici.
 static void image_suivante(void) {
     if (scene_vivante) scene_vivante();
+    if (menu_ouvert) { // les flammes montent, la lumière glisse
+        ecart_x[1] = image / 6;
+        ecart_y[1] = image / 4;
+        ecart_x[2] = -(s32)(image / 3);
+    }
     avance_etincelles();
     console_image();
     image++;

@@ -20,6 +20,11 @@ RAPIDE static u16 teinte(u16 c) {
     return (r > 31 ? 31 : r) | (g > 31 ? 31 : g) << 5 | (b > 31 ? 31 : b) << 10;
 }
 
+static int pleut(void) {
+    return (carte->ambiance == MOOD_MARSH && partie.temps / 200 % 3) ||
+           (carte->ambiance == MOOD_DAY && (partie.temps / 240 + partie.carte * 3) % 6 == 5);
+}
+
 static void ciel(int force) {
     static const struct {
         u16 t;
@@ -35,14 +40,21 @@ static void ciel(int force) {
         r = K[i].r + (K[i + 1].r - K[i].r) * n / d;
         g = K[i].g + (K[i + 1].g - K[i].g) * n / d;
         b = K[i].b + (K[i + 1].b - K[i].b) * n / d;
-    }
+    } else if (carte->ambiance == MOOD_CAVE || carte->ambiance == MOOD_TOWER ||
+               carte->ambiance == MOOD_ENGLOUTI)
+        r = 20, g = 21, b = 26; // sous terre, la lanterne fait le reste
+    if (dehors() && pleut()) r = r * 13 >> 4, g = g * 14 >> 4, b = b * 15 >> 4;
     if (!force && r == teinte_r && g == teinte_v && b == teinte_b) return;
-    teinte_r = r;
-    teinte_v = g;
-    teinte_b = b;
+    if (force)
+        teinte_r = r, teinte_v = g, teinte_b = b;
+    else { // en douceur
+        teinte_r += (r > teinte_r) - (r < teinte_r);
+        teinte_v += (g > teinte_v) - (g < teinte_v);
+        teinte_b += (b > teinte_b) - (b < teinte_b);
+    }
     for (int i = 0; i < 128; i++) palette[i] = teinte(mood_pal[carte->ambiance * 128 + i]);
     palette[0] = 0;
-    if (g < 25)
+    if (dehors() && teinte_v < 25)
         for (int p = 2; p < 8; p++) palette[p * 16 + 15] = 0x2F7F; // la nuit, les fenêtres s'allument
     for (int i = 0; i < nb_entites; i++)
         if (i != 1) {
@@ -50,12 +62,6 @@ static void ciel(int force) {
                 entites[i].echo >= 0 ? mon_pal + entites[i].echo * 16 : look_pal + entites[i].apparence * 16;
             for (int k = 0; k < 16; k++) palette[256 + i * 16 + k] = teinte(s[k]);
         } // la lanterne, elle, éclaire
-}
-
-// Météo et petites choses dans l'air, selon l'endroit et l'heure
-static int pleut(void) {
-    return (carte->ambiance == MOOD_MARSH && partie.temps / 200 % 3) ||
-           (carte->ambiance == MOOD_DAY && (partie.temps / 240 + partie.carte * 3) % 6 == 5);
 }
 
 // Ce qu'on entend autour de soi, sous la musique.

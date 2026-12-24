@@ -590,19 +590,28 @@ def plaza(x, y):
     return 5 if y % 8 == 7 or xx == 15 else (7 if y % 8 == 0 or xx == 0 else 6)
 
 
-def water(x, y):
-    if (x, y) in ((3, 4), (4, 3), (5, 3), (6, 4), (11, 11), (12, 10), (13, 10), (14, 11)):
-        return 10
-    if (x, y) in ((4, 4), (5, 4), (12, 11), (13, 11)):
-        return 8
+def water(x, y, t=0):
+    """Deux vaguelettes qui s'allongent et se retirent l'une après l'autre. t : image, de 0 à 3."""
+    for ox, oy, d in ((5, 4, 0), (12, 11, 2)):
+        l = (1, 2, 3, 2)[(t + d) % 4]
+        dx, dy = (x - ox + 8) % 16 - 8, y - oy
+        if dy == -1 and -l < dx <= l - 1 or dy == 0 and dx in (-l, l):
+            return 11 if l == 3 and dx in (-1, 0) else 10
+        if dy == 0 and -l < dx < l or dy == 1 and l == 3 and abs(dx) < 2:
+            return 8
+    if (x + y * 5 + t * 4) % 16 == 0 and y in (0, 7, 8, 15):
+        return 8 if y & 7 else 10
     return 9
 
 
-def ground_px(kind, x, y, cx, cy, n):
+def ground_px(kind, x, y, cx, cy, n, t=0):
+    """Un pixel de sol. t : image de l'animation, de 0 à 3 (eau et fleurs)."""
     if kind in '.':
         return grass(x, y, cx, cy)
     if kind == ',':
         for ox, oy, c in ((3, 3, 13), (11, 5, 14), (6, 11, 15)):
+            if t > 1 and y < oy + 2:  # les têtes penchent sous le vent
+                ox += 1
             if abs(x - ox) + abs(y - oy) == 1:
                 return c
             if (x, y) == (ox, oy):
@@ -623,9 +632,10 @@ def ground_px(kind, x, y, cx, cy, n):
             return 12
         if d < 2.4:
             return 5
-        if d < 4:
-            return 11
-        return water(x, y)
+        f = d - (4, 4.8, 5.4, 4.8)[t]  # l'écume avance et recule
+        if f < 0:
+            return 11 if f > -1.6 else 10
+        return water(x, y, t)
     return 3
 
 
@@ -761,7 +771,7 @@ def lamp():
     return p.a
 
 
-def tallg():
+def tallg(t=0):
     g = np.zeros((16, 16), np.uint8)
     for ox, oy in ((0, 1), (8, 1), (4, 8), (12, 8), (-4, 8)):
         for x, y, c in [
@@ -795,7 +805,7 @@ def tallg():
             (1, 5, 3),
             (6, 5, 3),
         ]:
-            X, Y = (x + ox) % 16, y + oy
+            X, Y = (x + ox + (t > 1 and y < 3)) % 16, y + oy
             if 0 <= Y < 16:
                 g[Y, X] = c
     return g

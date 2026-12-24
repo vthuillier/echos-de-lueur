@@ -24,8 +24,7 @@ static void menu_refuge(void) {
         if (partie.nb_refuge) {
             Echo *m = &partie.refuge[c];
             int ty = ESPECES[m->espece].type;
-            rectangle(164, 24, 68, 68, ENCRE);
-            rectangle(165, 25, 66, 66, NUIT);
+            vignette(164, 24);
             charge_dessin(448, m, VUE_FACE);
             memcpy(palette + 256 + 15 * 16, couleurs_de(m), 32);
             place_sprite(0, 166, 26, 448, 3, 15, 0);

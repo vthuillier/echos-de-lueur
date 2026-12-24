@@ -20,7 +20,7 @@ enum {
 };
 
 #define PREMIERE_ETINCELLE 44 // numéro de sprite
-#define NB_ETINCELLES (NB_SPRITES - PREMIERE_ETINCELLE)
+#define NB_ETINCELLES 20
 
 typedef struct {
     s16 x, y, vx, vy; // en seizièmes de pixel

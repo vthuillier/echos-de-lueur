@@ -3,7 +3,7 @@
 import sys, os, numpy as np
 from collections import deque
 from pix import png, rgb, rgb15, Art, iris
-import tiles as T, creatures as K, content as C, contenu2, villes, fin, bestiaire, mots, langue, tableaux
+import tiles as T, creatures as K, content as C, contenu2, villes, fin, bestiaire, mots, langue, tableaux, lumieres, decors
 import instruments, musique, partition
 
 OUT = []
@@ -171,20 +171,25 @@ WARP = '<>^v'
 FURN = 'btdcpmks#'
 tset = [bytes(32)]
 tix = {tset[0]: 0}
-tarr = [[0] * 8]
+tarr = [[[0] * 8]]
 metas = {}
 mlist = []
 
 
 def tile(a):
-    """Numéro de la tuile, avec les bits 10 et 11 si une tuile retournée fait l'affaire."""
-    for bits, b in ((0, a), (1024, a[:, ::-1]), (2048, a[::-1]), (3072, a[::-1, ::-1])):
+    """Numéro de la tuile, avec les bits 10 et 11 si une tuile retournée fait l'affaire.
+
+    a : ses quatre images. Une tuile immobile a quatre images pareilles.
+    """
+    if (a == a[0]).all():
+        a = a[:1]
+    for bits, b in ((0, a), (1024, a[:, :, ::-1]), (2048, a[:, ::-1]), (3072, a[:, ::-1, ::-1])):
         k = b.tobytes()
         if k in tix:
             return tix[k] | bits
     k = a.tobytes()
     tix[k] = len(tarr)
-    tarr.append(t8(a))
+    tarr.append([t8(x) for x in a])
     return tix[k]
 
 
@@ -322,6 +327,7 @@ for mi, (key, m) in enumerate(C.MAPS.items()):
                 solid[min(y + 1, H - 1), x] = 1
     P = 16
     ln = np.zeros((3, H * P, W * P), np.uint8)
+    vif = {}  # ce qui bouge : image de 1 à 3, le même dessin que ln
     lp = np.zeros((3, H * P, W * P), np.uint8)
 
     def put(layer, im, x, y, p):
@@ -355,7 +361,17 @@ for mi, (key, m) in enumerate(C.MAPS.items()):
                     ln[0, y * P + j, x * P + i] = v
     # objets, du nord au sud
     objs = []
+    lueurs = []  # ce qui brille la nuit : x, y, 1 pour un grand halo
     for x, y, c in stamps:
+        for dx, dy, grand in {
+            'house': ((19, 20, 0), (61, 20, 0)),
+            'light': ((32, 103, 1), (32, 59, 0)),
+            'moulin': ((32, 40, 0),),
+            'tente': ((40, 12, 1),),
+            'mine': ((40, 22, 1),),
+            'tower': ((48, 94, 1), (48, 14, 0)),
+        }[STAMP[c][4]]:
+            lueurs.append((x * 16 + dx, (y + STAMP[c][2]) * 16 - dy, grand))
         n, sw, sh, p, k = STAMP[c]
         im = stamp(k)(n)
         objs.append(((y + sh) * 16, x * 16, (y + sh) * 16 - im.shape[0], im, p, sh))
@@ -363,6 +379,8 @@ for mi, (key, m) in enumerate(C.MAPS.items()):
     for y in range(H):
         for x in range(W):
             c = rows[y][x]
+            if c == '!':
+                lueurs.append((x * 16 + 8, y * 16 - 6, 1))
             if (x, y) in foot:
                 continue
             if c == 'T' and (x, y) not in done:
@@ -377,7 +395,7 @@ for mi, (key, m) in enumerate(C.MAPS.items()):
                 im = {'t': T.bush, '#': T.rock, 'S': T.sign, '!': T.lamp}.get(c)
                 if im:
                     im = im()
-                    objs.append(((y + 1) * 16, x * 16, (y + 1) * 16 - im.shape[0], im, 1, 1))
+                    objs.append(((y + 1) * 16, x * 16, (y + 1) * 16 - im.shape[0], im, 6 if c == '!' else 1, 1))
                 if c == '=':
                     objs.append(
                         (
@@ -416,6 +434,26 @@ for mi, (key, m) in enumerate(C.MAPS.items()):
         for j, i in zip(*np.where(sh)):
             if kind[j // P][i // P] != '~':
                 ln[0, j, i] = DK.get(int(ln[0, j, i]), ln[0, j, i])
+    if outdoor:
+        for t in (1, 2, 3):
+            vif[t] = np.zeros_like(ln)
+            for y in range(H):
+                for x in range(W):
+                    if kind[y][x] in '~,':
+                        k = kind[y][x]
+
+                        def same(dx, dy, x=x, y=y, k=k):
+                            X, Y = x + dx, y + dy
+                            if not (0 <= X < W and 0 <= Y < H):
+                                return True
+                            return kind[Y][X] == k and (X, Y) not in foot
+
+                        for j in range(P):
+                            for i in range(P):
+                                v = T.ground_px(k, i, j, x, y, same, t)
+                                if ln[0, y * P + j, x * P + i] != T.ground_px(k, i, j, x, y, same):
+                                    v = 0  # à l'ombre : ne bouge pas
+                                vif[t][0, y * P + j, x * P + i] = v
     objs.sort(key=lambda o: o[0])
     for b, x, y, im, p, fh in objs:
         top = b - fh * 16 - y  # partie qui dépasse au-dessus de l'emprise : devant le joueur
@@ -428,13 +466,22 @@ for mi, (key, m) in enumerate(C.MAPS.items()):
         for y in range(H):
             for x in range(W):
                 if rows[y][x] == '"':
-                    g = T.tallg()
-                    a = g.copy()
-                    a[9:] = 0
-                    b = g.copy()
-                    b[:9] = 0
-                    put(1, a, x * 16, y * 16, 1)
-                    put(2, b, x * 16, y * 16, 1)
+                    fixe = ln
+                    for t in (0, 1, 2, 3):
+                        if t:
+                            z = np.s_[1:, y * 16 : y * 16 + 16, x * 16 : x * 16 + 16]
+                            vif[t][z] = avant
+                            ln = vif[t]
+                        else:
+                            avant = ln[1:, y * 16 : y * 16 + 16, x * 16 : x * 16 + 16].copy()
+                        g = T.tallg(t)
+                        a = g.copy()
+                        a[9:] = 0
+                        b = g.copy()
+                        b[:9] = 0
+                        put(1, a, x * 16, y * 16, 1)
+                        put(2, b, x * 16, y * 16, 1)
+                        ln = fixe
     pals = moods[m['mood']]
     # un seul numéro de palette par tuile
     mp = []
@@ -445,8 +492,14 @@ for mi, (key, m) in enumerate(C.MAPS.items()):
                 for j in (0, 1):
                     for i in (0, 1):
                         Y, X = y * 16 + j * 8, x * 16 + i * 8
-                        a = ln[l, Y : Y + 8, X : X + 8].copy()
-                        b = lp[l, Y : Y + 8, X : X + 8]
+                        a = ln[l, Y : Y + 8, X : X + 8]
+                        a = np.stack([a] + [vif[t][l, Y : Y + 8, X : X + 8] if t in vif else a for t in (1, 2, 3)])
+                        for t in (1, 2, 3):
+                            if not a[t].any() or (a[t] == 0).all():
+                                a[t] = a[0]
+                            elif l == 0:
+                                a[t] = np.where(a[t] == 0, a[0], a[t])
+                        b = np.stack([lp[l, Y : Y + 8, X : X + 8]] * 4)
                         if not a.any():
                             ent.append(0)
                             continue
@@ -454,9 +507,9 @@ for mi, (key, m) in enumerate(C.MAPS.items()):
                         p = ps[ct.argmax()]
                         for q in ps:
                             if q != p:
-                                for r, s in zip(*np.where((b == q) & (a > 0))):
-                                    col = pals[q][a[r, s]]
-                                    a[r, s] = 1 + min(
+                                for f, r, s in zip(*np.where((b == q) & (a > 0))):
+                                    col = pals[q][a[f, r, s]]
+                                    a[f, r, s] = 1 + min(
                                         range(15),
                                         key=lambda z: sum((u - v) ** 2 for u, v in zip(pals[p][z + 1], col)),
                                     )
@@ -468,6 +521,7 @@ for mi, (key, m) in enumerate(C.MAPS.items()):
             mp.append(metas[e])
     m.update(
         spot=spot,
+        lueurs=lueurs,
         W=W,
         H=H,
         solid=solid,
@@ -486,9 +540,17 @@ for mi, (key, m) in enumerate(C.MAPS.items()):
             z = (ln[l] > 0) & (lp[l] == p)
             im[z] = np.array(pals[p], np.uint8)[ln[l][z]]
     m['img'] = im
-print('tuiles', len(tarr), 'métatuiles', len(mlist))
+# Les tuiles qui bougent d'abord : le jeu les remplace toutes d'un seul coup.
+ordre = sorted(range(1, len(tarr)), key=lambda i: len(tarr[i]) == 1)
+rang = {0: 0} | {i: n + 1 for n, i in enumerate(ordre)}
+mlist = [tuple(e & ~1023 | rang[e & 1023] for e in m) for m in mlist]
+tarr = [tarr[0]] + [tarr[i] for i in ordre]
+vives = [t for t in tarr if len(t) > 1]
+print('tuiles', len(tarr), 'dont animées', len(vives), 'métatuiles', len(mlist))
 assert len(tarr) <= 1024
-arr('u32', 'world_tiles', [x for t in tarr for x in t])
+arr('u32', 'world_tiles', [x for t in tarr for x in t[0]])
+arr('u32', 'tuiles_vives', [x for k in range(4) for t in vives for x in t[k]])
+w(f'#define NB_VIVES {len(vives)}')
 w('static const u16 METATUILES[][12]={' + ','.join('{' + ','.join(map(str, e)) + '}' for e in mlist) + '};')
 # --- événements
 w('enum{' + ','.join('MAP_' + k.upper() for k in MK) + f'}};\n#define NB_CARTES {len(MK)}')
@@ -654,6 +716,19 @@ w(
 w(
     'static const Voix VOIX[]={' + ','.join('{%d,%s}' % (f, cstr(t) if t else '0') for f, t in voix) + '};'
 )
+w(
+    'typedef struct{s16 x,y;u8 grand;}Lueur;'
+    + ''.join(
+        f'static const Lueur lueurs_{k}[]={{' + ','.join('{%d,%d,%d}' % l for l in m['lueurs']) + '};'
+        for k, m in C.MAPS.items()
+        if m['lueurs']
+    )
+    + 'static const struct{const Lueur*l;u8 n;}LUEURS_DE[]={'
+    + ','.join('{%s,%d}' % (f'lueurs_{k}' if m['lueurs'] else '0', len(m['lueurs'])) for k, m in C.MAPS.items())
+    + '};'
+)
+arr('u32', 'halo_gfx', [x for im in lumieres.halos() for x in t8(im)])
+arr('u16', 'halo_pal', [rgb15(c) for c in lumieres.couleurs()])
 w('enum{' + ','.join('FL_' + f for f in flags) + f'}};')
 assert len(flags) <= 128 and len(C.TRAINERS) <= 64 and len(C.SPECIES) < 255 and len(C.MAPS) <= 128
 print('drapeaux', len(flags))
@@ -685,78 +760,65 @@ print('cartes sauvages', {k: len(m['wild']) for k, m in C.MAPS.items() if m['wil
 for ligne in instruments.tables() + partition.tables(SG, musique.VOLUMES):
     w(ligne)
 # --- fond de combat : ciel, collines, deux plateformes
-bg = np.zeros((160, 240), np.uint8)
-for y in range(160):
-    for x in range(240):
-        c = 1 + min(3, y // 16) if y < 56 else (7 if (y // 5) % 2 else 8)
-        hill = 46 - 10 * np.sin(x / 38.0) - 5 * np.sin(x / 13.0 + 1)
-        if hill < y < 62:
-            c = 5
-        if y < 44:  # nuages
-            for cx, cy, r in (
-                (40, 14, 9),
-                (52, 17, 11),
-                (66, 15, 8),
-                (150, 9, 7),
-                (162, 11, 9),
-                (214, 24, 8),
-                (226, 26, 9),
-            ):
-                if ((x - cx) / r) ** 2 + ((y - cy) / (r * 0.45)) ** 2 <= 1 and c < 4:
-                    c += 1
-        for tx in range(5, 240, 11):  # lisière au loin
-            th = 8 + (tx * 7) % 9
-            ty = 60
-            if ty - th <= y < ty and abs(x - tx - (tx % 3)) <= (y - ty + th) * 0.42 + 0.4:
-                c = 6 if (x - tx) > 0 else 5
-        if y >= 60:
-            c = 6 if y < 62 else [7, 8][(y // (3 + y // 24)) % 2]
-        for cx, cy, rx, ry in ((184, 69, 48, 9), (60, 112, 66, 14)):
-            d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2
-            if d <= 1:
-                c = 11 if d < 0.62 and (d < 0.5 or (x + y) % 2) else 10
-            if d <= 0.96 and (x * 5 + y * 11) % 37 == 0:
-                c = 9
-            elif ((x - cx) / rx) ** 2 + ((y - cy - 4) / ry) ** 2 <= 1:
-                c = 9
-        if y > 66 and c in (7, 8):  # touffes
-            if (x * 7 + (y // 7) * 31) % 43 == 0 and y % 7 < 3 or (x * 7 + 7 + (y // 7) * 31) % 43 == 0 and y % 7 < 2:
-                c = 9
-        bg[y, x] = c
-bt = [[0] * 8]
-bi = {bytes(64): 0}
-bm = []
-for y in range(0, 160, 8):
-    for x in range(0, 240, 8):
-        a = bg[y : y + 8, x : x + 8]
-        k = a.tobytes()
-        if k not in bi:
-            bi[k] = len(bt)
-            bt.append(t8(a))
-        bm.append(bi[k])
-print('tuiles combat', len(bt))
-assert len(bt) <= 1024
-arr('u32', 'bbg_tiles', [x for t in bt for x in t])
-arr('u16', 'bbg_map', bm)
-h = lambda s: [rgb15((0, 0, 0))] + [rgb15(T.hexc(c)) for c in s.split()]
-BB = dict(
-    day='#8fd0f5 #a9dcf7 #c6e9fa #e2f5fc #8fce9a #5fae62 #8fd873 #9ee082 #5a9a58 #b4e58e #cdf0a4',
-    forest='#3f6f8a #4f8494 #67999c #86b0a4 #2f6660 #2a5850 #4a8a66 #549670 #2c5a4c #6caa7a #88c08c',
-    snow='#9fb8dc #b4cae6 #ccdcf0 #e4eefa #a8bcd8 #90a6c8 #dde8f5 #e8f0fa #94a8c8 #f2f7fd #ffffff',
-    dusk='#6a4a8c #96609a #d0809a #f4ab8c #6a5088 #5a5a6a #8a9a68 #96a672 #5a6250 #b0ba80 #c8d096',
-    dawn='#f4b8a0 #f8c8a8 #fcdcb8 #fff0d0 #b088a8 #6a6a90 #a0c878 #b0d488 #6a8a60 #c4e09c #dcf0b8',
-    sand='#7fc4e8 #a4d4ec #cce4ec #f0f0dc #d8a868 #c08850 #ecd090 #f2da9e #c09858 #f8e4b0 #fff2cc',
-    marsh='#4a6a70 #5e7e7c #7c9888 #a0b498 #3a5a50 #2e4a48 #587a58 #628462 #3a5444 #7a9a6c #98b480',
-    lava='#3a1c30 #5a2434 #8a3434 #c85a34 #3a2030 #2c1a28 #6a4a4c #745254 #40282e #8c6460 #b08070',
-    englouti='#12304c #1a4260 #265a78 #387890 #1a3c58 #12304c #2f6a80 #38748a #1c4a60 #4c8c9c #78b4bc',
-    bibli='#4a3a4c #5a4858 #6c5866 #84707a #4a3440 #382834 #8a6a5c #927264 #5a4038 #a88874 #ccac90',
-    blanc='#dcdcec #e4e4f2 #ececf8 #f6f6fe #d0d0e4 #c4c4dc #e8e8f4 #eeeef8 #b8b8d4 #f8f8ff #ffffff',
-    int='#c9b08c #d3bb98 #dcc7a6 #e6d3b4 #b98a62 #8a5a3c #cf9a62 #d8a66e #9a6a42 #e4bd88 #f0d0a0',
-    cave='#221c38 #2c2644 #37304f #443c5e #3a3355 #2c2644 #5a5478 #625c82 #3a3355 #7a7498 #928cb0',
-    tower='#1c1533 #2c2050 #44307a #6a48a0 #3b3266 #2e2750 #4d4478 #554c84 #2e2750 #7a6fc0 #a59ce0',
-    phare='#5b86b8 #7ba2cc #a0c0de #cfe0ee #e0c890 #b08a5a #e8dcc0 #efe5cc #b49a6a #f5edd8 #fffaf0',
+DC = {}
+MOTIFS = decors.motifs()
+
+
+def pose_decor(m, plans, P, H, horizon):
+    """Écrit un décor de trois plans : tuiles, carte et couleurs. La palette change à la ligne d'horizon."""
+    tuiles, liste, carte = {bytes(64): 0}, [[0] * 8], []
+    for k, p in enumerate(plans):
+        for y in range(0, H, 8):
+            for x in range(0, 256, 8):
+                t = p.i[y : y + 8, x : x + 8]
+                for bits, z in ((0, t), (1024, t[:, ::-1]), (2048, t[::-1]), (3072, t[::-1, ::-1])):
+                    if z.tobytes() in tuiles:
+                        n = tuiles[z.tobytes()] | bits
+                        break
+                else:
+                    n = tuiles[t.tobytes()] = len(liste)
+                    liste.append(t8(t))
+                pl = (0, 1 if y < horizon else 2, 3)[k]
+                carte.append(n | pl << 12 if n else 0)
+    DC[m] = len(liste)
+    assert len(liste) <= decors.TUILE_MOTIFS, (m, len(liste))
+    arr('u32', 'decor_tuiles_' + m, [x for t in liste for x in t])
+    arr('u16', 'decor_carte_' + m, carte)
+    arr('u16', 'decor_pal_' + m, [rgb15(c) for q in P for c in q])
+
+
+for m in mk:  # un décor de combat par ambiance
+    pose_decor(m, *decors.DECORS[m](), decors.H, decors.SOL)
+pose_decor('menu', *decors.fond_de_menu(), 256, 256)
+print('décors de combat', DC)
+w(
+    'typedef struct{const u32*tuiles;const u16*carte,*couleurs;u16 mots;u8 derive_ciel,derive_lumiere;}Decor;'
+    'static const Decor DECORS[]={'
+    + ','.join(
+        '{decor_tuiles_%s,decor_carte_%s,decor_pal_%s,sizeof decor_tuiles_%s/4,%d,%d}'
+        % (m, m, m, m, *decors.DERIVE.get(m, (0, 0)))
+        for m in mk
+    )
+    + '};'
 )
-arr('u16', 'bbg_pal', [x for m in mk for x in (h(BB[m]) + [0] * 4)])
+# formes de lumière des capacités : un quart de l'image, retourné trois fois par le jeu
+liste, carte, debuts = [], [], [0]
+for p in MOTIFS:
+    tuiles = {bytes(64): 0}
+    for y in range(0, 128, 8):
+        for x in range(0, 128, 8):
+            t = p[y : y + 8, x : x + 8]
+            if t.tobytes() not in tuiles:
+                tuiles[t.tobytes()] = decors.TUILE_MOTIFS + len(liste) - debuts[-1]
+                liste.append(t8(t))
+            carte.append(tuiles[t.tobytes()])
+    debuts.append(len(liste))
+print('tuiles des motifs', debuts)
+assert all(b - a <= 1024 - decors.TUILE_MOTIFS for a, b in zip(debuts, debuts[1:]))
+arr('u16', 'motif_debuts', debuts)
+arr('u32', 'motif_tuiles', [x for t in liste for x in t])
+arr('u16', 'motif_carte', carte)
+w(f'#define TUILE_MOTIFS {decors.TUILE_MOTIFS}')
 # --- tableaux des cinématiques
 TB = [f() for f in tableaux.TABLEAUX]
 for t in TB:

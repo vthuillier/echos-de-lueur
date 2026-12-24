@@ -62,14 +62,41 @@ static void efface_ecran(void) {
     rectangle(0, 160 - bande_bas, 240, bande_bas, NUIT);
 }
 
-// Boîte à bord rouge et fond crème.
+// Boîte à bord corail et fond crème, éclairée d'en haut. Les grandes ont un clou doré à chaque coin.
 static void cadre(int x, int y, int w, int h) {
-    rectangle(x + 1, y, w - 2, h, ENCRE);
-    rectangle(x, y + 1, w, h - 2, ENCRE);
+    rectangle(x + 2, y, w - 4, h, ENCRE);
+    rectangle(x, y + 2, w, h - 4, ENCRE);
+    rectangle(x + 1, y + 1, w - 2, h - 2, ENCRE);
     rectangle(x + 2, y + 1, w - 4, h - 2, ORANGE);
     rectangle(x + 1, y + 2, w - 2, h - 4, ORANGE);
-    rectangle(x + 3, y + 3, w - 6, h - 6, ENCRE);
+    rectangle(x + 2, y + 1, w - 4, 1, ROSE);
+    rectangle(x + 1, y + 2, 1, h - 5, ROSE);
+    rectangle(x + 4, y + 3, w - 8, h - 6, ENCRE);
+    rectangle(x + 3, y + 4, w - 6, h - 8, ENCRE);
     rectangle(x + 4, y + 4, w - 8, h - 8, CREME);
+    rectangle(x + 4, y + 4, w - 8, 1, CLAIR);
+    rectangle(x + 4, y + 4, 1, h - 8, CLAIR);
+    if (w < 60 || h < 40) return;
+    for (int i = 0; i < 4; i++) {
+        int X = i & 1 ? x + w - 5 : x + 2, Y = i & 2 ? y + h - 5 : y + 2;
+        rectangle(X, Y, 3, 3, ENCRE);
+        rectangle(X + 1, Y, 1, 3, JAUNE);
+        rectangle(X, Y + 1, 3, 1, JAUNE);
+        rectangle(X + 1, Y + 1, 1, 1, BLANC);
+    }
+}
+
+// Cadre sombre de 68x68 pour le portrait d'un Écho : un cône de lumière et une petite scène.
+static void vignette(int x, int y) {
+    rectangle(x, y, 68, 68, ENCRE);
+    rectangle(x + 1, y + 1, 66, 66, ORANGE);
+    rectangle(x + 1, y + 1, 66, 1, ROSE);
+    rectangle(x + 2, y + 2, 64, 64, NUIT);
+    for (int j = 0; j < 54; j++) rectangle(x + 24 - j / 3, y + 2 + j, 20 + j / 3 * 2, 1, SOMBRE);
+    for (int j = 0; j < 12; j++) {
+        static const u8 L[12] = {10, 16, 20, 23, 25, 26, 26, 25, 23, 20, 16, 10};
+        rectangle(x + 34 - L[j], y + 52 + j, 2 * L[j], 1, j < 2 ? GRIS : BLEU);
+    }
 }
 
 static int largeur_lettre(u8 c) { return font_rows[c * 12] + (font_rows[c * 12] ? 1 : 0); }

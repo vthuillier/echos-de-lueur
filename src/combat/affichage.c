@@ -8,7 +8,6 @@ typedef struct {
     int pv_affiches;
 } Camp;
 
-static u16 teinte(u16 c);
 static Camp allie, adverse;
 static const Dresseur *dresseur;
 static void affiche_confiance(void);
@@ -75,9 +74,9 @@ static void affiche_etats(void) {
 static void dessine_camps(void) {
     int j = secoue ? ((image & 2) ? 3 : -3) : 0;
     place_sprite(4, adverse.x + (secoue == 1 ? j : 0), adverse.y + ((image >> 5) & 1),
-                 320 + adverse.tuile * 64, 3, adverse.tuile, 1);
+                 320 + adverse.tuile * 64, 3, adverse.tuile, 2);
     place_sprite(5, allie.x + (secoue == 2 ? j : 0), allie.y + ((image >> 5) & 1 ? 0 : 1),
-                 320 + allie.tuile * 64, 3, allie.tuile, 1);
+                 320 + allie.tuile * 64, 3, allie.tuile, 2);
     if (secoue && image & 4) sprites[secoue == 1 ? 4 : 5].actif = 0; // celui qui est touché clignote
 }
 
@@ -94,6 +93,7 @@ static void images_combat(int n) {
     while (n--) {
         dessine_camps();
         cligne_echo();
+        anime_decor();
         image_suivante();
     }
 }
@@ -139,6 +139,7 @@ static void anime_pv(Camp *s) {
 }
 
 static void redessine_combat(void) {
+    if (menu_ouvert) charge_decor_de_combat();
     efface_ecran();
     affiche_etats();
     cadre(0, 112, 240, 48);
@@ -146,20 +147,7 @@ static void redessine_combat(void) {
 
 // Prépare l'écran de combat : décor, couleurs, particules.
 static void charge_combat(void) {
-    charge_decor(bbg_tiles, sizeof bbg_tiles / 4);
-    memset(plans, 0, sizeof plans);
-    for (int y = 0; y < 32; y++)
-        for (int x = 0; x < 32; x++)
-            plans[0][y * 32 + x] = bbg_map[(y < 20   ? y
-                                            : y < 26 ? 19
-                                                     : 0) *
-                                               30 +
-                                           (x < 30    ? x
-                                            : x == 30 ? 29
-                                                      : 0)]; // bords répétés : le décor peut trembler
-    for (int i = 0; i < 16; i++) palette[i] = teinte(bbg_pal[CARTES[partie.carte].ambiance * 16 + i]);
-    decalage_x = decalage_y = 0;
-    plans_changes = 1;
+    charge_decor_de_combat();
     cache_sprites(0, NB_SPRITES);
     palette_ui();
     charge_sprites(512, type_gfx, sizeof type_gfx / 4);

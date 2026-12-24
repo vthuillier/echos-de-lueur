@@ -17,9 +17,14 @@
 #include "moteur/dialogue.c"
 #include "moteur/clavier.c"
 
+// Qui est où, et le ciel : le décor des combats en dépend
+#include "monde/entites.c"
+#include "monde/ciel.c"
+
 // Combat : des règles jusqu'au déroulement complet d'un duel
 #include "combat/mots.c"
 #include "combat/regles.c"
+#include "combat/decor.c"
 #include "combat/affichage.c"
 #include "combat/effets.c"
 #include "combat/progression.c"
@@ -37,9 +42,8 @@
 #include "menus/refuge.c"
 #include "sauvegarde.c"
 
-// Monde : cartes, ciel, déplacements, rencontres
-#include "monde/entites.c"
-#include "monde/ciel.c"
+// Monde : lumières, cartes, déplacements, rencontres
+#include "monde/lumieres.c"
 #include "monde/affichage.c"
 #include "monde/deplacements.c"
 #include "monde/rencontres.c"

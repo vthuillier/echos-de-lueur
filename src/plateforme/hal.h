@@ -32,10 +32,11 @@ enum {
 typedef struct {
     s16 x, y;
     u16 tuile;
-    u8 taille, pal, miroir, priorite, actif;
-} Sprite; // size 0:16x16 1:16x32 2:32x32 3:64x64
+    u8 taille, pal, miroir, priorite;
+    u8 actif; // 0 caché, 1 normal, 2 transparent : une lueur ou une ombre, selon « voile »
+} Sprite;     // taille 0:16x16 1:16x32 2:32x32 3:64x64
 
-#define NB_SPRITES 64
+#define NB_SPRITES 80
 extern u16 palette[512];   // 0-255 décor, 256-511 sprites
 extern s32 fondu;          // 0 normal, 16 noir, -16 blanc
 extern u32 ecran_ui[4800]; // calque interface 240x160, 4 bits par pixel, en tuiles
@@ -45,6 +46,8 @@ extern u8 plans_changes;
 extern s16 decalage_x, decalage_y;
 extern s16 ecart_x[3], ecart_y[3]; // glissement propre à chaque plan, en plus du décalage commun
 extern u8 lumiere; // 0 : plan 2 normal. 1 à 16 : ses couleurs s'ajoutent à ce qu'il y a derrière
+extern s8
+    voile; // sprites transparents. 1 à 16 : leurs couleurs s'ajoutent au décor. -1 à -16 : ils l'assombrissent
 extern Sprite sprites[NB_SPRITES];
 extern u16 touches;
 void console_init(void);

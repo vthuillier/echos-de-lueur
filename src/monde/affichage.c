@@ -4,7 +4,10 @@
 static s16 regard_x, regard_y;
 
 // Place la caméra, le décor et les personnages.
+static void recharge_monde(void);
+
 RAPIDE static void dessine_monde(void) {
+    if (menu_ouvert) recharge_monde();
     int cx = HEROS.px + 8 - 120 + regard_x, cy = HEROS.py + 8 - 80 + regard_y, mx = carte->w * 16 - 240,
         my = carte->h * 16 - 160;
     if (mx < 0)
@@ -40,14 +43,14 @@ RAPIDE static void dessine_monde(void) {
     }
     decalage_x = cx & 15;
     decalage_y = cy & 15;
-    if (!(image & 31) && carte->ambiance <= MOOD_LAVA) {
-        palette[10] = teinte(mood_pal[carte->ambiance * 128 + ((image & 32) ? 11 : 10)]);
-    }
+    if (dehors() && !(image % 14)) // l'eau, les herbes et les fleurs bougent
+        charge_decor_en(1, tuiles_vives + image / 14 % 4 * NB_VIVES * 8, NB_VIVES * 8);
     if (!(image & 63)) {
         ciel(0);
         nature_du_lieu();
     }
     meteo(cx, cy);
+    eclaire_le_monde(cx, cy);
     cache_sprites(8, 28);
     int n = 0;
     u8 ord[18];
@@ -104,8 +107,12 @@ static void actualise_personnages(void) {
 // Recharge les dessins du monde, après un combat ou un menu.
 static void recharge_monde(void) {
     charge_decor(world_tiles, sizeof world_tiles / 4);
+    lumiere = menu_ouvert = 0;
+    memset(ecart_x, 0, sizeof ecart_x);
+    memset(ecart_y, 0, sizeof ecart_y);
     palette_ui();
     charge_particules();
+    charge_halos();
     cache_sprites(0, NB_SPRITES);
     camera_x = camera_y = -99;
     monde_a_recharger = 1;

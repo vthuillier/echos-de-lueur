@@ -28,6 +28,17 @@ static void vitrine(void) { // montre chaque menu ; les touches viennent du scri
     }
     for (;;) image_suivante();
 #endif
+#if VITRINE == 9 // des lieux de jour, au couchant et la nuit : -DLIEUX_VUS='{carte,x,y,heure},...'
+    leve(FL_PARLE);
+    static const u16 LV[][4] = {LIEUX_VUS};
+    for (;;)
+        for (int i = 0; i < (int)(sizeof LV / 8); i++) {
+            partie.temps = LV[i][3];
+            charge_carte(LV[i][0], LV[i][1], LV[i][2], 0);
+            LANTERNE.px += 20;
+            for (int k = 0; k < 120; k++) image_monde();
+        }
+#endif
 #if VITRINE == 7 // la fin : la grève, puis tout ce qui suit
     partie.temps = 52000;
     partie.pas = 21480;
@@ -186,12 +197,17 @@ static void vitrine(void) { // montre chaque menu ; les touches viennent du scri
             for (int k = 0; k < 60; k++) image_monde();
         }
         en_combat = 1;
-        for (int i = 0; i < 10; i++) {
-            partie.temps = i == 9 ? 800 : 0;
-            charge_carte(i == 9 ? MAP_PORT : i & 1 ? MAP_CRETE : MAP_SENTIER, 5, 5, 0);
+        static const u16 D[][2] = {{MAP_SENTIER, 0}, {MAP_SENTIER, 900}, {MAP_BOIS, 0},    {MAP_CRETE, 0},
+                                   {MAP_CRETE, 900}, {MAP_FRANCHE, 0},   {MAP_ENCRIER, 0}, {MAP_DUNES, 0},
+                                   {MAP_MARAIS, 0},  {MAP_BRAISES, 0},   {MAP_GROTTE, 0},  {MAP_TOUR1, 0},
+                                   {MAP_PHARE1, 0},  {MAP_ENGLOUTI1, 0}, {MAP_BIBLI1, 0},  {MAP_BLANC, 0},
+                                   {MAP_MAISON, 0}};
+        for (int i = 0; i < 17; i++) { // chaque décor : cent vingt images, dont un coup reçu
+            partie.temps = D[i][1];
+            charge_carte(D[i][0], 5, 5, 0);
             efface_ecran();
             charge_combat();
-            Echo w = nouvel_echo(i * 13 + 2, 50);
+            Echo w = nouvel_echo(i * 9 + 2, 50);
             w.iris = i & 1;
             entre_en_scene(&adverse, &w, 0);
             entre_en_scene(&allie, &partie.equipe[i % 6], 1);
@@ -199,13 +215,11 @@ static void vitrine(void) { // montre chaque menu ; les touches viennent du scri
             allie.x = 28;
             affiche_etats();
             cadre(0, 112, 240, 48);
-            if (i == 8) {
-                eclat(&adverse);
-                images_combat(12);
-            } else {
-                particules(i & 1 ? &adverse : &allie, i & 1 ? &allie : &adverse, i % 7, i > 5);
-            }
-            while (image % 60) images_combat(1);
+            images_combat(20);
+            elan(&allie, i % 7);
+            images_combat(20);
+            impact(&adverse, i % 7, i & 1);
+            images_combat(120 - image % 120);
         }
         en_combat = 0;
         for (;;) image_suivante();

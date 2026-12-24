@@ -12,6 +12,7 @@ AL u16 plans[3][1024];
 u8 plans_changes;
 s16 decalage_x, decalage_y, ecart_x[3], ecart_y[3];
 u8 lumiere;
+s8 voile;
 MEM_RAPIDE Sprite sprites[NB_SPRITES];
 u16 touches;
 MEM_RAPIDE static u16 palout[512];
@@ -93,7 +94,7 @@ RAPIDE static void prepare(void) {
     for (int i = 0; i < NB_SPRITES; i++) {
         Sprite *s = &sprites[i];
         if (!s->actif || s->x <= -64 || s->x >= 240 || s->y <= -64 || s->y >= 160) continue;
-        oam[i * 4] = (s->y & 255) | shp[s->taille];
+        oam[i * 4] = (s->y & 255) | shp[s->taille] | (s->actif == 2 ? 0x400 : 0);
         oam[i * 4 + 1] = (s->x & 511) | siz[s->taille] | (s->miroir ? 0x1000 : 0);
         oam[i * 4 + 2] = s->tuile | (s->priorite << 10) | (s->pal << 12);
     }
@@ -112,8 +113,8 @@ void console_image(void) {
         R16(0x1C - i * 4) = decalage_x + ecart_x[i];
         R16(0x1E - i * 4) = decalage_y + ecart_y[i];
     }
-    R16(0x50) = lumiere ? 0x3C42 : 0; // le plan 2 s'ajoute aux plans 0 et 1, aux sprites et au fond
-    R16(0x52) = 0x1000 | lumiere;
+    R16(0x50) = lumiere ? 0x3C42 : 0x3E00; // le plan 2 s'ajoute aux plans 0 et 1, aux sprites et au fond
+    R16(0x52) = lumiere ? 0x1000 | lumiere : voile > 0 ? 0x1000 | voile : (16 + voile) << 8;
     R16(0) = 0x1F40;
     if (plans_changes) {
         dma(plans[0], VRAM + 0xE000, 512);

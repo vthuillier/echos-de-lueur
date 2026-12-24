@@ -51,6 +51,7 @@ static void attaque(Camp *a, Camp *d, int k) {
     redessine_combat();
     message(formate("%s utilise %s !", n, v->nom));
     int o = a->x;
+    elan(a, humeur);
     if (!(partie.options & OPT_NOANIM))
         for (int i = 0; i < 8; i++) {
             a->x = o + (a->de_dos ? 1 : -1) * (i < 4 ? i * 3 : (8 - i) * 3);

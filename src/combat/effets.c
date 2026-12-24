@@ -61,11 +61,28 @@ static int milieu_x(const Camp *s) { return s->x + 32; }
 
 static int milieu_y(const Camp *s) { return s->y + 34; }
 
+#define COULEUR(r, v, b) ((r) >> 3 | (v) >> 3 << 5 | (b) >> 3 << 10)
+
+// La lumière propre à chaque humeur.
+static const struct {
+    u16 couleur;
+    u8 motif;
+} ECLATS[7] = {{COULEUR(40, 200, 180), CARRES},   {COULEUR(255, 190, 60), RAYONS},
+               {COULEUR(170, 130, 255), ANNEAUX}, {COULEUR(150, 165, 210), ANNEAUX},
+               {COULEUR(255, 110, 120), ANNEAUX}, {COULEUR(90, 160, 255), RAYONS},
+               {COULEUR(230, 220, 190), ANNEAUX}};
+
 // Ce qui jaillit d'un coup reçu, selon l'humeur de la capacité.
 static void impact(const Camp *d, int humeur, int fort) {
     static const u8 G[7] = {E_ETOILE, E_LUCIOLE, E_ORBE + 3, E_FLOCON, E_COEUR, E_GOUTTE, E_POUSSIERE};
     if (partie.options & OPT_NOANIM) return;
     gerbe(G[humeur], milieu_x(d), milieu_y(d), fort ? 16 : 9, fort ? 44 : 28);
+    lance_motif(ECLATS[humeur].motif, milieu_x(d), milieu_y(d), ECLATS[humeur].couleur, fort ? 40 : 24);
+}
+
+// L'attaquant rassemble sa lumière avant de frapper.
+static void elan(const Camp *a, int humeur) {
+    lance_motif(ANNEAUX, milieu_x(a), milieu_y(a), attenue(ECLATS[humeur].couleur, 10), 18);
 }
 
 // Flèches qui montent ou descendent : une valeur change.
@@ -73,6 +90,7 @@ static void fleches(const Camp *s, int monte) {
     if (partie.options & OPT_NOANIM) return;
     pluie_d_etincelles(monte ? E_HAUT : E_BAS, s->x + 10, monte ? s->y + 52 : s->y + 8, 44, 9,
                        monte ? -1 : 1);
+    lance_motif(ANNEAUX, milieu_x(s), milieu_y(s), monte ? COULEUR(90, 200, 120) : COULEUR(120, 90, 190), 26);
     images_combat(16);
 }
 
