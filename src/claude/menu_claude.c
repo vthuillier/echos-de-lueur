@@ -36,6 +36,10 @@ static void menu_claude(void) {
         if (r == 5) choix_difficulte();
         if (r == 4) {
             static u8 k;
+            if (k % 2 == 0 && bavarde_promesse()) {
+                k++;
+                continue;
+            }
             k = (k + 1) % 5;
             if (k == 1)
                 dit(drapeau(FL_FIN) ? "CLAUDE|Si je vais bien ? Je ne suis pas sûr de ce que ça veut dire "

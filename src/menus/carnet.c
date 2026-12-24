@@ -58,7 +58,7 @@ static void menu_carnet(void) {
             rectangle(134, 22, 68, 68, ENCRE);
             rectangle(135, 23, 66, 66, NUIT);
             charge_sprites(448, mon_front + c * 512, 512);
-            memcpy(palette + 256 + 15 * 16, couleurs_de(c, pg == 2), 32);
+            memcpy(palette + 256 + 15 * 16, (pg == 2 ? iris_pal : mon_pal) + c * 16, 32);
             place_sprite(0, 136, 24, 448, 3, 15, 0);
             int ty = ESPECES[c].type;
             rectangle(204, 24, 34, 13, COULEUR_HUMEUR[ty]);
@@ -77,7 +77,7 @@ static void menu_carnet(void) {
         while (!touches_neuves);
         if (touches_neuves & T_A && partie.vus[c >> 3] >> (c & 7) & 1) {
             pg = (pg + 1) % (ir ? 3 : 2);
-            cri(c);
+            cri(c, ESPECES[c].base[0]);
             continue;
         }
         joue_son(SON_BOUGE);

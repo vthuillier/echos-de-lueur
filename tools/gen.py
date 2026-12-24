@@ -3,7 +3,7 @@
 import sys, os, numpy as np
 from collections import deque
 from pix import png, rgb, rgb15, Art, iris
-import tiles as T, creatures as K, content as C, contenu2, bestiaire
+import tiles as T, creatures as K, content as C, contenu2, bestiaire, mots
 
 OUT = []
 w = OUT.append
@@ -41,6 +41,12 @@ arr('u32', 'mon_back', [x for a in SP for x in t8(a.render(True, 1.25, 0, 8))])
 arr('u32', 'mon_icon', [x for a in SP for x in t8(a.render(zoom=0.5)[16:48, 16:48])])
 arr('u16', 'mon_pal', [rgb15(c) for a in SP for c in a.pal])
 arr('u16', 'iris_pal', [rgb15(iris(c, k, i)) for k, a in enumerate(SP) for i, c in enumerate(a.pal)])
+# morceaux des Échos nés d'un mot, assemblés par src/combat/mots.c
+arr('u32', 'mot_front', [x for a in mots.morceaux() for x in t8(a)])
+arr('u32', 'mot_back', [x for a in mots.morceaux(back=True, zoom=1.25, ox=0, oy=8) for x in t8(a)])
+arr('u32', 'mot_icon', [x for a in mots.morceaux(zoom=0.5) for x in t8(a[16:48, 16:48])])
+arr('u16', 'mot_pal', mots.palettes())
+w('static const char*const LEXIQUE[6]={' + ','.join('" %s "' % m for m in mots.LEXIQUE) + '};')
 PP = [f() for f in K.PEOPLE]
 arr('u32', 'face_gfx', [x for a in PP for x in t8(a.render())])
 arr('u16', 'face_pal', [rgb15(c) for a in PP for c in a.pal])
@@ -78,14 +84,23 @@ w(
 assert max(s[2] for s in C.SPECIES) < 200
 for i, s in enumerate(C.SPECIES):
     w(f'static const u8 learn{i}[]={{' + ','.join(f'{a},{b}' for a, b in C.L(s[8])) + ',0,0};')
+# après les vraies espèces, une par humeur pour les Échos nés d'un mot : hors du Carnet, jamais rencontrées
+LM = [C.R, C.K, C.V, C.S, C.C, C.B]
+for i, l in enumerate(LM):
+    w(f'static const u8 learnm{i}[]={{' + ','.join(f'{a},{b}' for a, b in C.L(l)) + ',0,0};')
 w(
     'static const Espece ESPECES[]={'
     + ','.join(
         '{%s,%s,%d,{%d,%d,%d,%d},%d,%d,learn%d}' % (cstr(s[0]), cstr(s[9]), s[1], *s[2:6], s[6], s[7], i)
         for i, s in enumerate(C.SPECIES)
     )
+    + ''.join(
+        ',{%s,%s,%d,{80,82,78,80},0,90,learnm%d}' % (cstr(n), cstr("Il est né d'un mot. Le tien."), i, i)
+        for i, n in enumerate(mots.NOMS)
+    )
     + '};'
 )
+w(f'#define CAP_SOUVENIR {C.CAPACITE_SOUVENIR}')
 w(
     f'#define NB_ESPECES {len(SP)}\nenum{{'
     + ','.join('SP_' + ''.join(ch for ch in s[0].upper() if ch.isascii()) for s in C.SPECIES)

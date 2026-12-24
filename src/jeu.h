@@ -70,9 +70,21 @@ typedef struct {
 } Musique;
 
 typedef struct {
+    u8 espece, niveau, talent, capacites[4]; // capacité 255 : emplacement vide
+    u8 iris;                                 // 1 si irisé (couleurs rares)
+    u16 pv, xp;
+    char mot[10];            // le mot dont il est né, vide sinon
+    u16 souvenirs;           // un bit par souvenir (annexe/souvenirs.c)
+    u8 lieu, niveau_origine; // où vous vous êtes connus : numéro de carte + 1, et à quel niveau
+    u8 au_repos;             // promis au repos (annexe/promesses.c)
+    u8 reserve;
+} Echo;
+
+// L'Écho des versions 1 à 3 de la sauvegarde.
+typedef struct {
     u8 espece, niveau, talent, capacites[4], iris;
     u16 pv, xp;
-} Echo; // iris : 1 si irisé (couleurs rares)
+} EchoV3;
 
 typedef struct {
     u32 magie, controle, temps;
@@ -82,7 +94,7 @@ typedef struct {
     u8 objets[8];
     u16 lumens, sort_miroir;
     u8 drapeau[16], vus[4], accordes[4];
-    Echo equipe[6], refuge[30];
+    EchoV3 equipe[6], refuge[30];
 } PartieV1; // première version du jeu : encore lue, puis convertie
 
 #define PLACES_REFUGE 180
@@ -101,12 +113,32 @@ typedef struct {
     u8 medailles[8], iris[32];
     u16 annonces_reussies, victoires, captures, evolutions, record_club;
     u32 pas;
+    // ajouté en version 4
+    u8 promesse[6], promesse_fait[6]; // état et progression (annexe/promesses.c)
+    u16 promesse_jour, jour_mot, mots_nes, paix;
+    u32 mensonge_pas; // nombre de pas auquel un mensonge se saura, 0 sinon
+    s8 reputation;
 } Partie;
 
-static Partie partie;
-#define TAILLE_V2 ((__builtin_offsetof(Partie, options) + 3) & ~3u) // taille d'une sauvegarde de version 2
+typedef struct {
+    u32 magie, controle, temps;
+    char nom[10];
+    u8 carte, x, y, dir, retour_carte, retour_x, retour_y, soin_carte, soin_x, soin_y, soin_retour[3], depart,
+        nb_equipe, nb_refuge, difficulte, chapitre, encens;
+    u8 objets[16], visitees[16];
+    u16 lumens, sort_miroir;
+    u8 drapeau[24], vus[32], accordes[32];
+    EchoV3 equipe[6], refuge[PLACES_REFUGE];
+    u8 options, misc, annonce, annonce_objet, annonce_but, annonce_fait, triches;
+    u8 medailles[8], iris[32];
+    u16 annonces_reussies, victoires, captures, evolutions, record_club;
+    u32 pas;
+} PartieV3; // versions 2 (jusqu'à options) et 3
 
-enum { OPT_FAST = 1, OPT_NOANIM = 2, OPT_NOAUTO = 4, OPT_RUN = 8, OPT_MUTE = 16 };
+static Partie partie;
+#define TAILLE_V2 ((__builtin_offsetof(PartieV3, options) + 3) & ~3u) // taille d'une sauvegarde de version 2
+
+enum { OPT_FAST = 1, OPT_NOANIM = 2, OPT_NOAUTO = 4, OPT_RUN = 8, OPT_MUTE = 16, OPT_ANGLAIS = 32 };
 
 enum { MISC_NUIT = 1 };
 

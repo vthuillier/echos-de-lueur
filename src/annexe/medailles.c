@@ -55,12 +55,16 @@ static const Medaille MEDAILLES[] = {{"Premier pas", "Choisir un partenaire."},
                                      {"Voisin modèle", "Réussir 10 petites annonces."},
                                      {"Mauvaise influence", "Faire tricher Claude 10 fois."},
                                      {"Oiseau de nuit", "Accorder un Écho la nuit."},
-                                     {"Six raretés", "Accorder les 6 Échos rares."}};
+                                     {"Six raretés", "Accorder les 6 Échos rares."},
+                                     {"Au commencement", "Faire naître un Écho d'un mot."},
+                                     {"Sans un coup", "Convaincre un Écho en lui parlant."},
+                                     {"Grande oreille", "Convaincre 20 Échos en leur parlant."},
+                                     {"Parole d'or", "Tenir les 6 promesses."},
+                                     {"Longue mémoire", "Un Écho avec 5 souvenirs."}};
 #define NB_MEDAILLES (int)(sizeof MEDAILLES / sizeof *MEDAILLES)
 
 // La condition de la médaille i est-elle remplie ?
 static int medaille_meritee(int i) {
-    static const u8 L[] = {SP_AUBOLE, SP_TEMPTRICE, SP_RACINELLE, SP_LOGOSAURE, SP_OMBLANC, SP_MNMORIA};
     int c = compte_bits(partie.accordes, NB_ESPECES), ir = compte_bits(partie.iris, NB_ESPECES), n = 0;
     switch (i) {
         case 0: return drapeau(FL_STARTER);
@@ -89,9 +93,21 @@ static int medaille_meritee(int i) {
         case 23: return partie.annonces_reussies >= 10;
         case 24: return partie.triches >= 10;
         case 25: return partie.misc & MISC_NUIT;
-        default:
-            for (int k = 0; k < 6; k++) n += partie.accordes[L[k] >> 3] >> (L[k] & 7) & 1;
+        case 26:
+            for (int k = 0; k < NB_ESPECES; k++) n += est_rare(k) && partie.accordes[k >> 3] >> (k & 7) & 1;
             return n == 6;
+        case 27: return partie.mots_nes > 0;
+        case 28: return partie.paix > 0;
+        case 29: return partie.paix >= 20;
+        case 30:
+            for (int p = 0; p < NB_PROMESSES; p++) n += partie.promesse[p] == TENUE;
+            return n == NB_PROMESSES;
+        default:
+            for (int k = 0; k < partie.nb_equipe; k++) {
+                u16 v = partie.equipe[k].souvenirs;
+                n |= compte_bits((u8 *)&v, 16) >= 5;
+            }
+            return n;
     }
 }
 

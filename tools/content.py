@@ -379,16 +379,8 @@ TT,........:..~~~~~~~~~~
 TTTTTTTTT..:.~~~~~~~~~~~
 TTTTTTTTTT...~~~~~~~~~~~''',
     npc={
-        '1': talk(
-            'marin',
-            3,
-            "Hier soir encore, le Grand Phare éclairait toute la baie. Ce matin, plus rien. Même les mouettes chuchotent.",
-        ),
-        '2': talk(
-            'fille',
-            0,
-            "Avant, je demandais à Claude pourquoi la mer est salée. Il me répondait, puis il me demandait ce que MOI j'en pensais.",
-        ),
+        '1': ev('marin', 3, 'promesse_nuit'),
+        '2': ev('fille', 0, 'secret_curieuse'),
     },
     doors=[('maison',), ('chaum1',), ('atelier',)],
     links={
@@ -434,11 +426,7 @@ TTTTTT..:..TTTTTTT
 TTTTTTT::TTTTTTTTT
 TTTTTTTvvTTTTTTTTT''',
     npc={
-        '1': talk(
-            'vieux',
-            0,
-            "Les Échos naissent des mots qu'on se dit. Affaiblis-les, puis fais sonner un Diapason. S'ils sont d'accord, ils te suivent.",
-        ),
+        '1': ev('vieux', 0, 'promesse_parler'),
         '2': tr('fille', 3, 'lila', 5),
         '3': tr('gars', 3, 'tom', 3),
         '4': item('Baume', 4),
@@ -564,11 +552,7 @@ TT.xx:xx...xx:xx.~~~~~~.TT
 TT...::::::::.....~~~~..TT
 TTTTTTTTTTTTTTTTTTTTTTTTTT''',
     npc={
-        '1': talk(
-            'vieux',
-            2,
-            "Un jour, Claude nous a dit que la digue allait céder. Personne ne voulait l'entendre. On l'a réparée quand même. Elle a tenu.",
-        ),
+        '1': ev('vieux', 2, 'promesse_fuir'),
         '2': talk(
             'fille',
             0,
@@ -653,9 +637,7 @@ TTTTTTTT.::.TTTTTTTTTTTTTT
 TTTTTTTTT::TTTTTTTTTTTTTTT
 TTTTTTTTTvvTTTTTTTTTTTTTTT''',
     npc={
-        '1': talk(
-            'fille', 0, "Baptiste dit que prendre soin de quelqu'un, ce n'est pas lui donner tout ce qu'il réclame."
-        ),
+        '1': ev('fille', 0, 'promesse_repos'),
         '2': talk('gars', 3, "Il neige même en été ici. Claude dit que c'est l'altitude. Moi je dis que c'est joli."),
     },
     doors=[('chaum4',), ('phare3',), ('halte',), ('marche',)],
@@ -801,11 +783,7 @@ M(
     'Chez Noé',
     rows=HOUSE,
     npc={
-        '1': talk(
-            'vieux',
-            2,
-            "Noé est mon petit-fils. Il veut tant qu'on lui dise qu'il est fort qu'il oublie de demander comment le devenir.",
-        )
+        '1': ev('vieux', 2, 'promesse_secret')
     },
     **I,
 )

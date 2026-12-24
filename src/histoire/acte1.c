@@ -216,6 +216,8 @@ static void ev_livre3(void) {
         "pas, cherchons. Ce fut ma meilleure réponse.");
 }
 
+static void propose_mot(void);
+
 static void ev_isidore(void) {
     if (drapeau(FL_LETTRE) && !drapeau(FL_LETTRE2)) {
         leve(FL_LETTRE2);
@@ -228,6 +230,7 @@ static void ev_isidore(void) {
     }
     if (drapeau(FL_L1)) {
         dit("ISIDORE|Tu as encore une question ? Parfait. C'est comme ça qu'on garde un phare allumé.");
+        propose_mot();
         return;
     }
     dit("ISIDORE|Bienvenue au phare de la Curiosité ! Avant, on faisait la queue pour poser des questions. "
@@ -252,7 +255,9 @@ static void ev_isidore(void) {
     recoit_lueur(FL_L1, "de la Curiosité");
     dit("CLAUDE|Oh. Ça revient. Je me souviens du plaisir de chercher, même sans trouver. @, pourquoi le "
         "bois au bout de la route s'appelle-t-il « des Non-Dits » ? Allons voir !");
-    dit("ISIDORE|Le guetteur de l'est a filé en voyant la lumière. La voie est libre.");
+    dit("ISIDORE|Le guetteur de l'est a filé en voyant la lumière. La voie est libre. Et repasse me voir : "
+        "la "
+        "flamme fait de drôles de choses avec les mots.");
 }
 
 static void ev_verane(void) {

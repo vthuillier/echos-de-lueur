@@ -94,11 +94,11 @@ static void avance_son(void) {
     }
 }
 
-// Cri propre à chaque Écho : quatre notes tirées de son numéro, plus graves pour les costauds.
-static void cri(int sp) {
+// Cri d'un Écho : quatre notes tirées de son numéro de voix, plus graves s'il a beaucoup de PV.
+static void cri(int sp, int pv) {
     static u16 b[9];
     u32 h = (sp + 1) * 2654435761u;
-    int f = 1250 - ESPECES[sp].base[0] * 6;
+    int f = 1250 - pv * 6;
     if (f < 220) f = 220;
     for (int i = 0; i < 4; i++) {
         b[i * 2] = f + (int)((h >> (i * 6)) & 63) * f / 96;

@@ -4,7 +4,7 @@
 static void apprend(Echo *m, int k) {
     for (int i = 0; i < 4; i++)
         if (m->capacites[i] == k) return;
-    const char *n = ESPECES[m->espece].nom;
+    const char *n = nom_de(m);
     for (int i = 0; i < 4; i++)
         if (m->capacites[i] == 255) {
             m->capacites[i] = k;
@@ -42,7 +42,7 @@ static void gagne_xp(Echo *m, int xp, int flv) { // un Écho en retard sur son a
             allie.pv_affiches = m->pv;
         }
         redessine_combat();
-        dit(formate("%s passe au niveau %d !", ESPECES[m->espece].nom, m->niveau));
+        dit(formate("%s passe au niveau %d !", nom_de(m), m->niveau));
         for (const u8 *l = ESPECES[m->espece].apprend; l[0]; l += 2)
             if (l[0] == m->niveau) apprend(m, l[1]);
         redessine_combat();
@@ -84,7 +84,7 @@ static void evolue(Echo *m) {
     note_vu(b, 1);
     if (m->iris) partie.iris[b >> 3] |= 1 << (b & 7);
     partie.evolutions++;
-    cri(b);
+    cri_de(m);
     dit(formate("%s est devenu %s !", ESPECES[a].nom, ESPECES[b].nom));
     sprites[4].actif = 0;
     efface_ecran();

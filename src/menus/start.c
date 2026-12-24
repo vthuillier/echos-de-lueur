@@ -3,8 +3,8 @@
 // Menu ouvert par START.
 static void menu_start(void) {
     static u8 last;
-    const char *o[8];
-    int id[8], n = 0;
+    const char *o[9];
+    int id[9], n = 0;
     if (partie.nb_equipe) {
         o[n] = "Équipe";
         id[n++] = 0;
@@ -20,6 +20,10 @@ static void menu_start(void) {
     if (partie.nb_equipe) {
         o[n] = "Médailles";
         id[n++] = 6;
+    }
+    if (promesses_connues()) {
+        o[n] = "Promesses";
+        id[n++] = 8;
     }
     o[n] = "Options";
     id[n++] = 7;
@@ -62,6 +66,10 @@ static void menu_start(void) {
             break;
         case 6:
             menu_medailles();
+            recharge_monde();
+            break;
+        case 8:
+            menu_promesses();
             recharge_monde();
             break;
         case 7:

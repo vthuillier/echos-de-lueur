@@ -2,7 +2,8 @@
 
 #ifdef ANNEXES
 // Tout ce que l'histoire principale ne traverse pas. tstat[14] : étapes réussies (bits), tstat[15] : numéro de l'étape en cours.
-u8 t_catch;
+u8 t_choix;          // réponse forcée à toutes les questions, plus un
+u8 t_catch, t_parle; // t_parle : 1 le robot comprend les Échos, 2 il se trompe toujours
 
 static int presse(const u16 *k) {
     t_scr = k;
@@ -335,17 +336,27 @@ static void essais_annexes(void) {
         a += partie.lumens == 8 && partie.x == 18;
         partie.options = 77;
         partie.pas = 99;
-        partie.magie = 0x4C554532;
-        partie.controle = somme(&partie, TAILLE_V2);
-        if (TAILLE_V2 > __builtin_offsetof(Partie, options)) {
-            partie.options = partie.misc = 0;
-            partie.controle = somme(&partie, TAILLE_V2);
-            partie.pas = 99;
-        }
-        ecrit_sauvegarde(&partie, sizeof partie);
+        // la même partie, telle que l'écrivaient les versions 2 et 3
+        static PartieV3 o;
+        memcpy(&o, &partie, __builtin_offsetof(PartieV3, equipe));
+        for (int i = 0; i < 6; i++) memcpy(&o.equipe[i], &partie.equipe[i], sizeof(EchoV3));
+        o.pas = 99;
+        o.magie = VERSION(3);
+        o.options = 5;
+        o.controle = somme(&o, sizeof o);
+        ecrit_sauvegarde(&o, sizeof o);
+        a += charge_partie() && partie.pas == 99 && partie.options == 5 && partie.lumens == 8 &&
+             partie.equipe[5].niveau == 100 && !partie.equipe[5].souvenirs && !partie.reputation;
+        o.options = o.misc = 0;
+        o.magie = VERSION(2);
+        o.controle = somme(&o, TAILLE_V2);
+        ecrit_sauvegarde(&o, sizeof o);
         a += charge_partie() && partie.pas == 0 && partie.options == 0 && partie.lumens == 8 &&
-             partie.nb_equipe == 6;
-        STEP(23, a == 4);
+             partie.nb_equipe == 6 && partie.equipe[5].niveau == 100;
+        o.lumens++;
+        ecrit_sauvegarde(&o, sizeof o);
+        a += !charge_partie();
+        STEP(23, a == 6);
     }
     partie_riche();
     partie.nb_refuge = 0;
@@ -395,6 +406,122 @@ static void essais_annexes(void) {
             n += dehors() ? nuit >= 4 : nuit == 0;
         }
         STEP(26, n == NB_CARTES);
+    }
+    { // mots : même mot, même Écho ; le sens décide de l'humeur ; tous les morceaux se dessinent
+        static const char *const M[] = {"AMOUR", "Love", "Été", "ETE", "Brouette", "Zut", "X", "Anticonst"};
+        int a = humeur_du_mot("AMOUR") == 4 && humeur_du_mot("Love") == 4 && humeur_du_mot("Moon") == 2 &&
+                humeur_du_mot("Silence") == 3 && empreinte("Été") == empreinte("ETE");
+        for (int i = 0; i < 8; i++) {
+            partie_riche();
+            va_voir(ev_isidore, -1);
+            Echo m = echo_du_mot(M[i], 20), o = echo_du_mot(M[i], 20);
+            for (int k = 0; k < 4; k++)
+                a &= valeur(&m, k) == valeur(&o, k) && m.capacites[k] == o.capacites[k];
+            a &= pv_max(&m) > 20 && valeur(&m, 1) > 10 && m.espece == o.espece;
+            scene_naissance(&m);
+            a &= partie.nb_refuge == 1 && partie.mots_nes == 1 && partie.refuge[0].mot[0] == M[i][0] &&
+                 partie.refuge[0].lieu == MAP_PHARE1 + 1;
+        }
+        partie.nb_equipe = 1; // il se bat, il est sauvegardé, il revient
+        partie.equipe[0] = echo_du_mot("Amour", 60);
+        Echo w = nouvel_echo(9, 5);
+        a &= combat(0, &w) == GAGNE;
+        partie.magie = 1;
+        sauvegarde();
+        memset(&partie, 0, sizeof partie);
+        a &= charge_partie() && commence_par("Amour", partie.equipe[0].mot, 5) && partie.equipe[0].souvenirs;
+        fondu = 0;
+        propose_mot();
+        STEP(27, a);
+    }
+    { // parole : bien compris, il vient ou part en paix ; mal compris, il se vexe et la discussion n'aboutit pas
+        partie_riche();
+        charge_carte(MAP_PORT, 18, 8, 0);
+        t_parle = 1;
+        Echo w = nouvel_echo(9, 5);
+        int a = combat(0, &w) == ACCORDE && partie.paix == 1 && partie.nb_refuge == 1 &&
+                partie.refuge[0].souvenirs >> S_PAIX & 1;
+        t_parle = 3;
+        w = nouvel_echo(SP_OMBLANC, 5);
+        a += combat(0, &w) == EN_PAIX && partie.paix == 2 && partie.nb_refuge == 1;
+        t_parle = 2;
+        partie_riche();
+        charge_carte(MAP_PORT, 18, 8, 0);
+        for (int i = 0; i < 6; i++) partie.equipe[i] = nouvel_echo(9, 4);
+        w = nouvel_echo(9, 60);
+        a += combat(0, &w) == PERDU && !partie.paix;
+        t_parle = 0;
+        STEP(28, a == 3);
+    }
+    { // promesses : refusée, tenue, avouée, puis mensonge découvert
+        int a = 0;
+        for (int p = 0; p < NB_PROMESSES; p++) {
+            partie_riche();
+            charge_carte(MAP_BRUMEVAL, 12, 10, 0);
+            fondu = 0;
+            t_choix = 2; // non
+            parle_promesse(p);
+            a += partie.promesse[p] == JAMAIS;
+            t_choix = 1; // oui
+            parle_promesse(p);
+            a += partie.promesse[p] == PROMISE;
+            for (int i = 0; i < PROMESSES[p].but; i++) avance_promesse(p);
+            parle_promesse(p);
+            a += partie.promesse[p] == TENUE && partie.reputation == 1 && partie.equipe[0].souvenirs;
+            if (p == P_PARLER) { // celle-ci ne peut pas être rompue
+                a += 2;
+                continue;
+            }
+            partie.promesse[p] = ROMPUE;
+            parle_promesse(p);
+            a += partie.promesse[p] == JAMAIS && partie.reputation == 1;
+            partie.promesse[p] = ROMPUE;
+            t_choix = 2;
+            parle_promesse(p);
+            partie.pas += 1200;
+            suit_promesses();
+            a += partie.promesse[p] == DECOUVERTE && partie.reputation == -1;
+        }
+        t_choix = 1;
+        partie_riche(); // la nuit tombe, l'Écho au repos se bat, le joueur fuit
+        charge_carte(MAP_BRUMEVAL, 12, 10, 0);
+        fondu = 0;
+        ev_promesse_nuit();
+        ev_promesse_repos();
+        ev_promesse_fuir();
+        partie.temps = 800;
+        suit_promesses();
+        t_choix = 0;
+        Echo w = nouvel_echo(9, 5);
+        combat(0, &w);
+        promesse_combat(FUITE);
+        a += partie.promesse[P_NUIT] == ROMPUE && partie.promesse[P_REPOS] == ROMPUE &&
+             partie.promesse[P_FUIR] == ROMPUE;
+        partie.reputation = 4;
+        a += prix_de(0) == OBJETS[0].prix * 4 / 5;
+        bilan[60] = a;
+        STEP(29, a == NB_PROMESSES * 5 + 2);
+    }
+    { // souvenirs : gagnés en combat, portés un par un
+        partie_riche();
+        charge_carte(MAP_PORT, 18, 8, 0);
+        partie.temps = 1100;
+        Echo w = nouvel_echo(9, 5);
+        combat(0, &w);
+        Echo *m = &partie.equipe[0];
+        int a = m->souvenirs == 1 << S_AUBE;
+        fondu = 0;
+        t_choix = 2;
+        porte_souvenir(m, S_AUBE);
+        a += m->capacites[1] == CAP_SOUVENIR + S_AUBE;
+        porte_souvenir(m, S_PLUIE);
+        int n = 0;
+        for (int i = 0; i < 4; i++) n += est_souvenir(m->capacites[i]);
+        a += n == 1 && m->capacites[1] == CAP_SOUVENIR + S_PLUIE;
+        t_choix = 0;
+        note_defaite(m);
+        a += m->souvenirs == (1 << S_AUBE | 1 << S_DEFAITE);
+        STEP(30, a == 4);
     }
 #endif
     bilan[10] = 0xF1F1F1F1;

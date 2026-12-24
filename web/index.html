@@ -84,8 +84,8 @@ const zip=(name,d)=>{let c=~0;for(const b of d){c^=b;for(let k=0;k<8;k++)c=c>>>1
 $('fic').onclick=async()=>{const s=store.get();if(!s){$('st').textContent='Aucune sauvegarde pour l\'instant.';return}const d=new Uint8Array(32768);d.set(un(s));if(window.claude){if(!dl){$('st').textContent='Enregistrement indisponible ici : copie le code à la place.';return}
   try{await dl.save({filename:'echos-de-lueur.zip',data:zip('echos-de-lueur.sav',d)});$('st').textContent='Enregistré : le .sav est dans le zip.'}catch(e){$('st').textContent=e?.code=='declined'?'Enregistrement annulé.':'Enregistrement impossible ici : copie le code à la place.'}return}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d]));a.download='echos-de-lueur.sav';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);$('st').textContent='Fichier prêt.'};
-const good=u=>u.length>=300&&u[3]==0x4C&&u[2]==0x55&&u[1]==0x45&&u[0]>=0x31&&u[0]<=0x33;
-$('ouv').onchange=async e=>{const f=e.target.files[0];if(!f)return;const u=new Uint8Array(await f.arrayBuffer()).slice(0,32768);if(!good(u)){$('st').textContent='Ce fichier n\'est pas une sauvegarde du jeu.';return}let n=u.length;while(n>2600&&!u[n-1])n--;store.set(b64(u.subarray(0,n)));location.reload()};
+const good=u=>u.length>=300&&u[3]==0x4C&&u[2]==0x55&&u[1]==0x45&&u[0]>=0x31&&u[0]<=0x34;
+$('ouv').onchange=async e=>{const f=e.target.files[0];if(!f)return;const u=new Uint8Array(await f.arrayBuffer()).slice(0,32768);if(!good(u)){$('st').textContent='Ce fichier n\'est pas une sauvegarde du jeu.';return}let n=u.length;while(n>6000&&!u[n-1])n--;store.set(b64(u.subarray(0,n)));location.reload()};
 $('exp').onclick=()=>{const s=store.get();if(!s){$('st').textContent='Aucune sauvegarde pour l\'instant.';return}$('code').value=s;navigator.clipboard?.writeText(s).then(()=>$('st').textContent='Copié.',()=>{$('code').select();$('st').textContent='Sélectionné : copie-le à la main.'})};
 $('imp').onclick=()=>{try{const s=$('code').value.trim();if(!good(un(s)))throw 0;store.set(s);location.reload()}catch{$('st').textContent='Ce code n\'est pas valide.'}};
 }</script></body></html>

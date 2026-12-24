@@ -38,6 +38,11 @@ static int choix_force(const char *const *o, int n) {
     if (t_arene)
         for (int i = 0; i < n; i++)
             if (o[i] == CARTES[MAP_ARENE].nom) return i;
+#ifdef ANNEXES
+    extern u8 t_parle, t_choix;
+    if (commence_par(o[0], "Viens avec moi", 14)) return t_parle == 3;
+    if (t_choix) return t_choix - 1;
+#endif
     if (commence_par(o[0], "Au combat !", 11)) return 0;
     if (commence_par(o[0], "Balade", 6)) return BOTDIFF;
     if (commence_par(o[0], "Anselme", 7)) return !drapeau(FL_NOM1) ? 0 : !drapeau(FL_NOM2) ? 1 : 2;

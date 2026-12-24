@@ -61,6 +61,7 @@ static void boucle_monde(void) {
         }
         fait_un_pas(&HEROS, d, !(touches & T_B) == !(partie.options & OPT_RUN) ? 1 : 2);
         if (++partie.pas % 10 == 0) avance_annonce(2, 0);
+        suit_promesses();
         if (c & 4) {
             franchit();
             continue;

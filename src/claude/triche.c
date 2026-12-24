@@ -19,14 +19,14 @@ static void ajoute_lumens(int q) {
 // Fait gagner un niveau hors combat.
 static void monte_de_niveau(Echo *m) {
     if (m->niveau >= 100) {
-        dit(formate("%s est déjà au niveau 100. Il te regarde avec pitié.", ESPECES[m->espece].nom));
+        dit(formate("%s est déjà au niveau 100. Il te regarde avec pitié.", nom_de(m)));
         return;
     }
     int h = pv_max(m);
     m->niveau++;
     if (m->pv) m->pv += pv_max(m) - h;
     joue_son(SON_MONTE);
-    dit(formate("%s passe au niveau %d !", ESPECES[m->espece].nom, m->niveau));
+    dit(formate("%s passe au niveau %d !", nom_de(m), m->niveau));
     for (const u8 *l = ESPECES[m->espece].apprend; l[0]; l += 2)
         if (l[0] == m->niveau) apprend(m, l[1]);
     if (ESPECES[m->espece].evolue_a && m->niveau >= ESPECES[m->espece].evolue_a) {
@@ -57,7 +57,7 @@ static void triche_resultat(int k, int r) { // r : 0 à 39 réussi, 40 à 94 rat
             joue_son(SON_SOIN);
             dit(formate("CLAUDE|Toute l'équipe est en pleine forme ! ... Attends. Non. Seulement %s. J'ai lu "
                         "la liste à l'envers.",
-                        ESPECES[z->espece].nom));
+                        nom_de(z)));
         } else {
             joue_son(SON_NON);
             dit("CLAUDE|C'est fait ! Toute l'équipe est... exactement comme avant. J'ai soigné une équipe "
@@ -102,21 +102,21 @@ static void triche_resultat(int k, int r) { // r : 0 à 39 réussi, 40 à 94 rat
     }
     if (k == 3) {
         if (ok) {
-            dit(formate("CLAUDE|Un niveau pour %s. Facile.", ESPECES[m->espece].nom));
+            dit(formate("CLAUDE|Un niveau pour %s. Facile.", nom_de(m)));
             monte_de_niveau(m);
         } else if (luck) {
             dit("CLAUDE|Un niveau. Un seul. Oups, mon doigt a glissé. Je n'ai pas de doigts.");
             for (int i = 0; i < 3; i++) monte_de_niveau(m);
         } else if (r & 1 && partie.nb_equipe > 1) {
             Echo *z = &partie.equipe[1 + hasard(partie.nb_equipe - 1)];
-            dit(formate("CLAUDE|Un niveau pour %s, c'est parti !", ESPECES[m->espece].nom));
+            dit(formate("CLAUDE|Un niveau pour %s, c'est parti !", nom_de(m)));
             monte_de_niveau(z);
             dit("CLAUDE|Ce n'est pas le bon. Ils se ressemblent, de dos.");
         } else {
             joue_son(SON_NON);
             dit(formate(
                 "CLAUDE|%s a gagné un niveau ! De confiance en soi. Ça ne se voit pas dans les chiffres.",
-                ESPECES[m->espece].nom));
+                nom_de(m)));
         }
     }
     if (k == 4) {

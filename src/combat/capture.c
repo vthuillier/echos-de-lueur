@@ -48,10 +48,10 @@ static int capture(int it) {
         images_combat(8);
     }
     if (!ok) {
-        message(formate("%s n'est pas d'accord... pas encore.", ESPECES[adverse.echo->espece].nom));
+        message(formate("%s n'est pas d'accord... pas encore.", nom_de(adverse.echo)));
         return 0;
     }
     joue_son(SON_OBTENU);
-    message(formate("%s s'accorde à toi !", ESPECES[adverse.echo->espece].nom));
+    message(formate("%s s'accorde à toi !", nom_de(adverse.echo)));
     return 1;
 }

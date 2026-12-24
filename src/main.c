@@ -14,12 +14,14 @@
 #include "moteur/clavier.c"
 
 // Combat : des règles jusqu'au déroulement complet d'un duel
+#include "combat/mots.c"
 #include "combat/regles.c"
 #include "combat/affichage.c"
 #include "combat/effets.c"
 #include "combat/progression.c"
 #include "combat/attaque.c"
 #include "combat/capture.c"
+#include "combat/parole.c"
 #include "combat/combat.c"
 
 // Menus et sauvegarde
@@ -44,8 +46,11 @@
 #include "histoire/generique.c"
 #include "claude/aide.c"
 #include "claude/triche.c"
+#include "annexe/souvenirs.c"
+#include "annexe/promesses.c"
 #include "histoire/acte2.c"
 #include "annexe/medailles.c"
+#include "histoire/naissance.c"
 #include "menus/options.c"
 #include "annexe/annonces.c"
 #include "annexe/club.c"

@@ -1,7 +1,10 @@
-// Clavier à l'écran, pour écrire un nom.
+// Clavier à l'écran, pour écrire un nom ou un mot.
 
-// Fait écrire son nom au joueur.
-static void saisie_nom(void) {
+// Majuscule en minuscule, accents compris.
+static char minuscule(char c) { return (c >= 'A' && c <= 'Z') || (u8)c >= 0xC0 ? c + 32 : c; }
+
+// Fait écrire jusqu'à max lettres dans sortie (10 caractères). Rend 0 si le joueur n'écrit rien.
+static int saisie(const char *titre, char *sortie, int max) {
     static const char L[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZÉÈÇ'-.";
     int c = 0, n = 0;
     char b[10] = {0};
@@ -9,7 +12,7 @@ static void saisie_nom(void) {
         efface_ecran();
         rectangle(0, 0, 240, 160, SOMBRE);
         cadre(20, 10, 200, 34);
-        ecrit(30, 14, "Ton prénom ?", GRIS);
+        ecrit(30, 14, titre, GRIS);
         ecrit(30, 27, b, ENCRE);
         rectangle(30 + largeur_texte(b), 36, 6, 1, ROUGE);
         cadre(20, 50, 200, 100);
@@ -43,14 +46,14 @@ static void saisie_nom(void) {
         if (touches_neuves & T_START) c = 33;
         if ((touches_neuves & T_B || (touches_neuves & T_A && c == 32)) && n)
             b[--n] = 0;
-        else if (touches_neuves & T_A && c < 32 && n < 8) {
-            b[n++] = L[c];
+        else if (touches_neuves & T_A && c < 32 && n < max) {
+            b[n] = max > 8 && n ? minuscule(L[c]) : L[c];
+            n++;
             b[n] = 0;
         } else if (touches_neuves & T_A && c == 33) {
-            if (!n) memcpy(b, "ALEX", 5);
-            memcpy(partie.nom, b, 10);
+            memcpy(sortie, b, 10);
             efface_ecran();
-            return;
+            return n;
         }
     }
 }

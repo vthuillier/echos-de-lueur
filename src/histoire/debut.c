@@ -14,7 +14,7 @@ static void introduction(void) {
     fondu_vers(16);
     efface_ecran();
     fondu = 0;
-    saisie_nom();
+    if (!saisie("Ton prénom ?", partie.nom, 8)) memcpy(partie.nom, "ALEX", 5);
     efface_ecran();
     en_combat = 1;
     rectangle(0, 0, 240, 160, NUIT);

@@ -14,7 +14,20 @@ C.MOVES += [
     ("Soif d'encre", 5, 60, 100, 4, 'DRAIN'),
     ('Racines', 4, 60, 100, 4, 'DRAIN'),
     ('Riposte', 6, 82, 95, 4, 0),
+    # Capacités nées d'un souvenir (src/annexe/souvenirs.c, même ordre). Humeur 7 : celle de l'Écho qui s'en sert.
+    ('Dernier fil', 7, 85, 100, 4, 'DRAIN'),
+    ('Nuit blanche', 7, 85, 100, 4, 'DEFDN2'),
+    ('Se relever', 7, 0, 100, 3, 'HEAL'),
+    ('Averse', 7, 75, 100, 3, 'SOUFFLE'),
+    ('Haut les coeurs', 7, 110, 90, 6, 0),
+    ('Main tendue', 7, 70, 100, 2, 'ATKDN'),
+    ('Premier rayon', 7, 75, 100, 3, 'ATKUP'),
+    ('Voix ancienne', 7, 85, 95, 5, 'TROUBLE'),
+    ('Quatre Vents', 7, 105, 95, 5, 0),
+    ("Mot d'origine", 7, 80, 100, 3, 'DEFUP'),
+    ('Parole tenue', 7, 80, 100, 3, 'DRAIN'),
 ]
+C.CAPACITE_SOUVENIR = [m[0] for m in C.MOVES].index('Dernier fil')
 C.MI.update({m[0]: i for i, m in enumerate(C.MOVES)})
 C.ITEMS += [
     ('Diapason étoilé', 800, "L'accord presque parfait."),

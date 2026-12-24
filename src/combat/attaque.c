@@ -7,10 +7,11 @@ static int meilleure_capacite(Camp *a, Camp *d, int smart) {
         int k = a->echo->capacites[i];
         if (k == 255 || CAPACITES[k].cout > a->souffle) continue;
         const Capacite *v = &CAPACITES[k];
+        int t = humeur_capacite(k, a->echo);
         int s =
             v->puissance
-                ? v->puissance * efficacite(v->type, ESPECES[d->echo->espece].type) / 2 *
-                      (v->type == ESPECES[a->echo->espece].type ? 5 : 4) / 4
+                ? v->puissance * efficacite(t, ESPECES[d->echo->espece].type) / 2 *
+                      (t == ESPECES[a->echo->espece].type ? 5 : 4) / 4
                 : (v->effet == EF_HEAL ? (a->echo->pv * 3 < pv_max(a->echo) ? 120 : 0)
                    : (a->attaque || a->defense || d->trouble || d->usure || d->attaque || d->defense) ? 8
                                                                                                       : 42);
@@ -23,7 +24,8 @@ static int meilleure_capacite(Camp *a, Camp *d, int smart) {
 // Joue une capacité de a contre d : animation, dégâts, effet.
 static void attaque(Camp *a, Camp *d, int k) {
     const Capacite *v = &CAPACITES[k];
-    const char *n = ESPECES[a->echo->espece].nom, *dn = ESPECES[d->echo->espece].nom;
+    int humeur = humeur_capacite(k, a->echo);
+    const char *n = nom_de(a->echo), *dn = nom_de(d->echo);
     if (a->trouble) {
         a->trouble--;
         affiche_etats();
@@ -49,17 +51,17 @@ static void attaque(Camp *a, Camp *d, int k) {
     }
     joue_son(SON_BOUGE);
     if (v->puissance || v->effet >= EF_ATKDN)
-        if (v->effet != EF_HEAL) particules(a, d, v->type, v->puissance >= 95);
+        if (v->effet != EF_HEAL) particules(a, d, humeur, v->puissance >= 95);
     if (v->puissance) {
         static const u8 st[9] = {2, 2, 3, 3, 4, 5, 6, 7, 8};
-        int e = efficacite(v->type, ESPECES[d->echo->espece].type);
+        int e = efficacite(humeur, ESPECES[d->echo->espece].type);
         int at = valeur(a->echo, 1) * st[a->attaque + 4] / 4,
             df = valeur(d->echo, 2) * st[d->defense + 4] / 4;
         if (df < 1) df = 1;
         int dm = ((2 * a->echo->niveau / 5 + 2) * v->puissance * at / df) / 42 + 2;
         dm = dm * (e == 3 ? 3 : e == 1 ? 1 : 2) / 2;
         if (e == 1) dm += dm / 5;
-        if (v->type == ESPECES[a->echo->espece].type) dm = dm * 5 / 4;
+        if (humeur == ESPECES[a->echo->espece].type) dm = dm * 5 / 4;
         dm = dm * (85 + hasard(16)) / 100;
         if (d->de_dos && !partie.difficulte) dm = dm * 3 / 4;
         int cr = !hasard(16);
@@ -152,5 +154,5 @@ static void tombe(Camp *s) {
         images_combat(1);
     }
     s->y = 200;
-    message(formate("%s n'a plus de forces !", ESPECES[s->echo->espece].nom));
+    message(formate("%s n'a plus de forces !", nom_de(s->echo)));
 }

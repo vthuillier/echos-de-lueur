@@ -12,13 +12,11 @@ static int niveau_adverse(int lv, int boss) {
 
 // PV maximum d'un Écho.
 static int pv_max(const Echo *m) {
-    return (2 * ESPECES[m->espece].base[0] + m->talent) * m->niveau / 100 + m->niveau + 10;
+    return (2 * base_de(m, 0) + m->talent) * m->niveau / 100 + m->niveau + 10;
 }
 
 // Valeur k d'un Écho : 1 attaque, 2 défense, 3 vitesse.
-static int valeur(const Echo *m, int k) {
-    return (2 * ESPECES[m->espece].base[k] + m->talent) * m->niveau / 100 + 5;
-}
+static int valeur(const Echo *m, int k) { return (2 * base_de(m, k) + m->talent) * m->niveau / 100 + 5; }
 
 // Expérience nécessaire pour passer au niveau suivant.
 static int xp_requise(int lv) { return 4 * lv * lv / 5 + 6 * lv; }
@@ -64,12 +62,13 @@ static int premier_debout(void) {
     return -1;
 }
 
-// Couleurs normales ou irisées d'une espèce.
-static const u16 *couleurs_de(int sp, int iris) { return (iris ? iris_pal : mon_pal) + sp * 16; }
-
 // Ajoute un Écho : 1 dans l'équipe, 2 au Refuge, 0 si tout est plein.
 static int accueille(Echo m) {
     note_vu(m.espece, 1);
+    if (!m.lieu) {
+        m.lieu = partie.carte + 1;
+        m.niveau_origine = m.niveau;
+    }
     if (m.iris) partie.iris[m.espece >> 3] |= 1 << (m.espece & 7);
     if (partie.nb_equipe < 6) {
         partie.equipe[partie.nb_equipe++] = m;

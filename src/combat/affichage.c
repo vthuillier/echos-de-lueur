@@ -11,14 +11,15 @@ typedef struct {
 static u16 teinte(u16 c);
 static Camp allie, adverse;
 static const Dresseur *dresseur;
+static void affiche_confiance(void);
 static u8 secoue, ont_combattu[6];
 
 // Charge le dessin et les couleurs d'un camp.
 static void charge_echo(Camp *s, int back, int slot) {
     s->de_dos = back;
     s->tuile = slot;
-    charge_sprites(320 + slot * 64, (back ? mon_back : mon_front) + s->echo->espece * 512, 512);
-    memcpy(palette + 256 + slot * 16, couleurs_de(s->echo->espece, s->echo->iris), 32);
+    charge_dessin(320 + slot * 64, s->echo, back ? VUE_DOS : VUE_FACE);
+    memcpy(palette + 256 + slot * 16, couleurs_de(s->echo), 32);
 }
 
 // Barre de PV, verte, jaune puis rouge.
@@ -40,7 +41,7 @@ static void etoile(int x, int y) {
 static void affiche_etats(void) {
     Echo *m = adverse.echo;
     cadre(4, 6, 112, 32);
-    ecrit(11, 9, ESPECES[m->espece].nom, ENCRE);
+    ecrit(11, 9, nom_de(m), ENCRE);
     ecrit_a_droite(110, 9, formate("N.%d", m->niveau), ENCRE);
     barre(34, 24, 74, adverse.pv_affiches, pv_max(m));
     ecrit(11, 20, "PV", ROUGE);
@@ -50,7 +51,7 @@ static void affiche_etats(void) {
     if (m->iris) etoile(118, 16);
     m = allie.echo;
     cadre(124, 74, 114, 37);
-    ecrit(131, 77, ESPECES[m->espece].nom, ENCRE);
+    ecrit(131, 77, nom_de(m), ENCRE);
     if (m->iris) etoile(196, 81);
     ecrit_a_droite(232, 77, formate("N.%d", m->niveau), ENCRE);
     barre(154, 90, 74, allie.pv_affiches, pv_max(m));
@@ -67,6 +68,7 @@ static void affiche_etats(void) {
         ecrit(126, 63, "troublé", VIOLET);
     else if (allie.usure)
         ecrit(126, 63, "usé", ROUGE);
+    affiche_confiance();
 }
 
 // Place les deux Échos à l'écran.

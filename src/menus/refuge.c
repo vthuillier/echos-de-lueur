@@ -17,7 +17,7 @@ static void menu_refuge(void) {
         for (int i = 0; i < 8 && t + i < partie.nb_refuge; i++) {
             Echo *m = &partie.refuge[t + i];
             if (t + i == c) rectangle(12, 26 + i * 13, 140, 13, ORANGE);
-            ecrit(18, 26 + i * 13, ESPECES[m->espece].nom, t + i == c ? BLANC : ENCRE);
+            ecrit(18, 26 + i * 13, nom_de(m), t + i == c ? BLANC : ENCRE);
             if (m->iris) etoile(104, 30 + i * 13);
             ecrit_a_droite(146, 26 + i * 13, formate("N.%d", m->niveau), t + i == c ? BLANC : ENCRE);
         }
@@ -26,8 +26,8 @@ static void menu_refuge(void) {
             int ty = ESPECES[m->espece].type;
             rectangle(164, 24, 68, 68, ENCRE);
             rectangle(165, 25, 66, 66, NUIT);
-            charge_sprites(448, mon_front + m->espece * 512, 512);
-            memcpy(palette + 256 + 15 * 16, couleurs_de(m->espece, m->iris), 32);
+            charge_dessin(448, m, VUE_FACE);
+            memcpy(palette + 256 + 15 * 16, couleurs_de(m), 32);
             place_sprite(0, 166, 26, 448, 3, 15, 0);
             rectangle(164, 98, 68, 14, COULEUR_HUMEUR[ty]);
             ecrit_au_centre(198, 98, HUMEURS[ty], ENCRE);

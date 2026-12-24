@@ -484,7 +484,8 @@ static void ev_legend(void) { // Échos rares : ils restent jusqu'à ce qu'on le
     actualise_personnages();
     dessine_monde();
     fondu_vers(0);
-    if (r == 1)
+    if (r == EN_PAIX) dit("CLAUDE|Vous avez parlé longtemps. Il reste ici, mais il te connaît, maintenant.");
+    if (r == GAGNE)
         dit("CLAUDE|Il reprend son souffle. Reviens quand tu veux, il sera là. Un Diapason étoilé aiderait.");
 }
 

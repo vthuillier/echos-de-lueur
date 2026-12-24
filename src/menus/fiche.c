@@ -14,22 +14,22 @@ static void fond_menu(const char *t) {
 
 // Petite image d'un Écho.
 static void icone(int i, const Echo *m, int x, int y) {
-    charge_sprites(512 + i * 16, mon_icon + m->espece * 128, 128);
-    memcpy(palette + 256 + i * 16, couleurs_de(m->espece, m->iris), 32);
+    charge_dessin(512 + i * 16, m, VUE_ICONE);
+    memcpy(palette + 256 + i * 16, couleurs_de(m), 32);
     place_sprite(i, x, y, 512 + i * 16, 2, i, 0);
 }
 
 // Fiche complète d'un Écho.
 static void resume(Echo *m) {
-    fond_menu(ESPECES[m->espece].nom);
+    fond_menu(nom_de(m));
     ecrit_a_droite(232, 2, formate("Niveau %d", m->niveau), BLANC);
     rectangle(8, 24, 68, 68, ENCRE);
     rectangle(9, 25, 66, 66, NUIT);
-    charge_sprites(448, mon_front + m->espece * 512, 512);
-    memcpy(palette + 256 + 15 * 16, couleurs_de(m->espece, m->iris), 32);
+    charge_dessin(448, m, VUE_FACE);
+    memcpy(palette + 256 + 15 * 16, couleurs_de(m), 32);
     place_sprite(0, 10, 26, 448, 3, 15, 0);
     if (m->iris) etoile(68, 28);
-    cri(m->espece);
+    cri_de(m);
     int t = ESPECES[m->espece].type;
     rectangle(8, 96, 68, 13, COULEUR_HUMEUR[t]);
     ecrit_au_centre(42, 96, HUMEURS[t], ENCRE);
@@ -45,7 +45,7 @@ static void resume(Echo *m) {
     for (int i = 0; i < 4; i++)
         if (m->capacites[i] != 255) {
             const Capacite *v = &CAPACITES[m->capacites[i]];
-            rectangle(89, 87 + i * 17, 5, 9, COULEUR_HUMEUR[v->type]);
+            rectangle(89, 87 + i * 17, 5, 9, COULEUR_HUMEUR[humeur_capacite(m->capacites[i], m)]);
             ecrit(98, 85 + i * 17, v->nom, ENCRE);
             ecrit_a_droite(
                 230, 85 + i * 17,
