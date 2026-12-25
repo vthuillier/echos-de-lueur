@@ -4,7 +4,7 @@ import sys, os, numpy as np
 from collections import deque
 from pix import png, rgb, rgb15, Art, iris
 import tiles as T, creatures as K, content as C, contenu2, villes, fin, route, sanctuaires, bestiaire, mots, langue, tableaux, lumieres, decors
-import instruments, musique, partition, objets, peche
+import instruments, musique, partition, objets, peche, causeries
 
 OUT = []
 w = OUT.append
@@ -635,6 +635,8 @@ w('enum{' + ','.join('MAP_' + k.upper() for k in MK) + f'}};\n#define NB_CARTES 
 SG = list(partition.MORCEAUX)
 w('enum{' + ','.join('SONG_' + s.upper() for s in SG) + ',NB_MORCEAUX};')
 evs = []
+CAUSE = {c[:2]: i for i, c in enumerate(causeries.CAUSERIES)}
+assert len(CAUSE) <= 96, 'la sauvegarde retient 96 conversations'
 voix = []  # paroles qui changent avec l'histoire : (drapeau, texte), la dernière atteinte gagne
 
 
@@ -686,8 +688,8 @@ for k, m in C.MAPS.items():
             hide = fl(f'O_{k}_{c}'.upper())
         lk = LI[look] if look in LI else 100 + (int(look[1:]) if look[1:].isdigit() else C.SI[look[1:]])
         npc_c.append(
-            '{%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%s,%s}'
-            % (x, y, lk, d, o.get('sight', 0), tid, hide, fl(o.get('show')), it, vx, txt, fn)
+            '{%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%s,%s}'
+            % (x, y, lk, d, o.get('sight', 0), tid, hide, fl(o.get('show')), it, vx, CAUSE.get((k, c), -1), txt, fn)
         )
         seen[c] = (x, y)
     assert set(seen) == set(m['npc']), (k, seen.keys(), m['npc'].keys())
@@ -813,6 +815,28 @@ w(
 )
 w(
     'static const Voix VOIX[]={' + ','.join('{%d,%s}' % (f, cstr(t) if t else '0') for f, t in voix) + '};'
+)
+w(
+    'static const Causerie CAUSERIES[]={'
+    + ','.join(
+        '{%s,{%s},%d}'
+        % (
+            cstr(q),
+            ','.join(
+                '{%s,{%s},%s,%d}'
+                % (
+                    cstr(t),
+                    ','.join(cstr(x.removeprefix('* ')) for x in suite),
+                    cstr(souvenir),
+                    sum(x.startswith('* ') << i for i, x in enumerate(suite)),
+                )
+                for t, suite, souvenir in reponses
+            ),
+            fl(f),
+        )
+        for _, _, f, q, reponses in causeries.CAUSERIES
+    )
+    + '};\n#define NB_CAUSERIES %d' % len(CAUSE)
 )
 w(
     'typedef struct{s16 x,y;u8 sorte;}Lueur;'

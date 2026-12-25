@@ -20,6 +20,18 @@ static void vitrine(void) { // montre chaque menu ; les touches viennent du scri
     fondu = 0;
     int t;
     charge_carte(MAP_ENCRIER, 12, 12, 0);
+#if VITRINE == 18 // une conversation : -DCARTE_VUE=MAP_PORT -DQUI=numéro du personnage, puis on revient lui parler
+#ifdef VITRINE_ANGLAIS
+    partie.options |= OPT_ANGLAIS;
+#endif
+    leve(FL_PARLE);
+    for (;;) {
+        charge_carte(CARTE_VUE, CARTES[CARTE_VUE].personnages[QUI].x, CARTES[CARTE_VUE].personnages[QUI].y + 1, 1);
+        fondu = 0;
+        active_personnage(QUI + 2);
+        for (int k = 0; k < 30; k++) image_monde();
+    }
+#endif
 #if VITRINE == 15 // la pêche : le don, puis des lancers de jour, de nuit, sous la pluie et face aux quatre côtés
 #ifdef VITRINE_ANGLAIS
     partie.options |= OPT_ANGLAIS;

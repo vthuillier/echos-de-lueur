@@ -164,10 +164,12 @@ static void place_entite(Entite *e, int x, int y, int d, int look) {
 
 // Installe une carte et place le héros.
 static u8 nouveau_lieu; // 1 si l'on arrive ici pour la première fois
+static u32 salues;      // les personnages déjà salués depuis l'arrivée ici : voir histoire/causeries.c
 
 static void charge_carte(int m, int x, int y, int d) {
     nouveau_lieu = !(partie.visitees[m >> 3] >> (m & 7) & 1);
     regard_x = regard_y = 0;
+    salues = 0;
     partie.carte = m;
     carte = &CARTES[m];
     place_entite(&HEROS, x, y, d, LK_HERO);

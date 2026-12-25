@@ -6,10 +6,18 @@ Jeu de rôle original : 175 Échos, 64 cartes, 14 villes et villages, 24 chapitr
 L'histoire se raconte en scènes jouées et en cinématiques animées (START les passe).
 En français et en anglais : le choix se fait au premier lancement, puis dans START, Options, Langue.
 
-- `dist/index.html` : version web, un seul fichier. S'ouvre dans un navigateur sur téléphone, Windows, Mac ou Linux.
-- `dist/echos-de-lueur.gba` : ROM pour Game Boy Advance, GBA SP, et émulateurs (mGBA). Pas pour Game Boy ou Game Boy Color d'origine.
-- `dist/echos-de-lueur.3dsx` : version Nintendo 3DS, en relief. Pour une console avec Luma3DS, ou l'émulateur Azahar.
-- `dist/guide/index.html` : guide illustré (personnages, histoire, règles, 175 Échos).
+## Télécharger
+Dernière version, construite par GitHub Actions :
+
+| Version | Fichier |
+|---|---|
+| Game Boy Advance, GBA SP, émulateurs (mGBA) | [echos-de-lueur.gba](https://github.com/vthuillier/echos-de-lueur/releases/latest/download/echos-de-lueur.gba) |
+| Nintendo 3DS, en relief (Luma3DS, ou l'émulateur Azahar) | [echos-de-lueur.3dsx](https://github.com/vthuillier/echos-de-lueur/releases/latest/download/echos-de-lueur.3dsx) |
+| Web, un seul fichier : le télécharger, puis l'ouvrir dans un navigateur (téléphone, Windows, Mac, Linux) | [echos-de-lueur.html](https://github.com/vthuillier/echos-de-lueur/releases/latest/download/echos-de-lueur.html) |
+| Guide illustré (personnages, histoire, règles, 175 Échos) | [guide.zip](https://github.com/vthuillier/echos-de-lueur/releases/latest/download/guide.zip) |
+
+[Toutes les versions](https://github.com/vthuillier/echos-de-lueur/releases). La ROM ne marche pas sur Game Boy ou Game Boy Color d'origine.
+Une construction faite chez soi arrive dans `dist/`.
 
 ## Jouer
 - mGBA : Fichier, Charger la ROM. La sauvegarde du jeu se fait par START, Sauver.
@@ -31,6 +39,7 @@ En français et en anglais : le choix se fait au premier lancement, puis dans ST
 - **Souvenirs** : un Écho retient ses moments forts. Équipe, Souvenirs : chacun peut devenir une capacité.
 
 ## À côté de l'histoire
+- Conversations : cinquante habitants te demandent quelque chose. Tu choisis ta réponse, et ils s'en souviennent à ta visite suivante.
 - Veillées : douze soirs au coin du feu, une question de Claude à chaque fois. Les réponses reviennent à la fin. Une soirée manquée se rattrape par START, Claude, Notre histoire.
 - La question de Lila (Brumeval, au bord de l'eau), les quatre brouillons de Noé, les cinq pages blanches.
 - Jour et nuit (vingt minutes par jour), météo, Échos plus fréquents selon l'heure.

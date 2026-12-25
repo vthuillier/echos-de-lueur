@@ -62,6 +62,7 @@
 
 // Histoire, Claude, et ce qu'on fait à côté
 #include "histoire/outils.c"
+#include "histoire/causeries.c"
 #include "histoire/trouvailles.c"
 #include "histoire/villes1.c"
 #include "histoire/acte1.c"

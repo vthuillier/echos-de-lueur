@@ -57,6 +57,7 @@ Les dessins, cartes, dialogues de passants, Échos et musiques sont décrits en 
 | `tools/guide.py` | Construit le guide dans `dist/guide/`. |
 | `tools/instruments.py` | Les instruments, la batterie, les bruits et les ambiances, calculés sans aucun enregistrement. |
 | `tools/partition.py` | De quoi écrire une musique : accords, chant, arpèges, nappes, basse, batterie. |
+| `tools/causeries.py` | Les conversations avec les habitants : question, trois réponses, réactions, souvenir. Leur déroulement est dans `src/histoire/causeries.c`. |
 | `tools/musique.py` | Les 44 morceaux, et le lieu où chacun se joue. |
 | `tools/ecoute.mjs` | Écrit un morceau ou un bruitage en `.wav`, sans lancer le jeu. |
 | `tools/peche.py` | La canne, le bouchon, les ronds dans l'eau, ce qu'on remonte, et les cases où pêcher. |
@@ -92,6 +93,8 @@ Les dessins, cartes, dialogues de passants, Échos et musiques sont décrits en 
   `DESSINS`. Son effet va dans `src/menus/sac.c`, ou dans `src/combat/` s'il se porte (`porte(m, IT_...)`). 94 au plus.
 - **Redessiner un Écho** : sa fonction est dans `ARTS`, en bas de son `tools/echos_*.py`. Pour la regarder (face, dos,
   icône, silhouette, yeux fermés, irisé) : `.toolchain/venv/bin/python tools/atelier.py echos_a planche.png Logibou`.
+- **Faire converser un habitant** : une entrée à la fin de `tools/causeries.py` (son mode d'emploi est en tête), pour quelqu'un
+  posé avec `talk` ou `voix`. 96 au plus.
 - **Ajouter une musique** : une fonction dans `tools/musique.py`, son nom dans la liste du bas, ses lieux dans `LIEUX`.
 - **Écouter une musique** : `python3 build.py --test`, puis
   `node tools/ecoute.mjs build/game-test.async.wasm . 60 m:0` écrit `m00.wav`.
@@ -134,6 +137,7 @@ Les drapeaux 0 à 127 et 192 à 255 servent à l'histoire, 128 à 191 aux dresse
     python3 build.py --test -DANNEXES              tout ce qui est hors de l'histoire
     python3 build.py --test -DANNEXES -DTOUR_EQUILIBRE   quarante ascensions de la Tour : les étages atteints
     python3 build.py --test -DVITRINE              fait défiler les écrans
+    python3 build.py --test -DVITRINE=18 -DCARTE_VUE=MAP_PORT -DQUI=1   une conversation, puis le retour chez la même personne
     python3 build.py --test -DVITRINE=5            toutes les cinématiques (6 : celles des villes, et les portraits ; 7 : la fin ; 10 : les veillées ; 11 : nouvelle capacité, Marché, herbes)
     node tools/run_web.mjs build/game-test.async.wasm 300000 /tmp    lance un essai sans navigateur
 

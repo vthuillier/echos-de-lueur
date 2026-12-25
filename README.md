@@ -6,10 +6,18 @@ An original creature-collecting RPG: 175 Echoes, 64 maps, 14 towns and villages,
 The story is told with playable scenes and animated cinematics (START skips them).
 Playable in English and French: choose at first launch, or later in START, Options, Language.
 
-- `dist/index.html`: web version, a single file. Opens in a browser on phones, Windows, Mac and Linux.
-- `dist/echos-de-lueur.gba`: ROM for Game Boy Advance, GBA SP and emulators (mGBA). Not for the original Game Boy or Game Boy Color.
-- `dist/echos-de-lueur.3dsx`: Nintendo 3DS version, in stereoscopic 3D. For a console with Luma3DS, or the Azahar emulator.
-- `dist/guide/index.html`: illustrated guide, in both languages.
+## Download
+Latest version, built by GitHub Actions:
+
+| Version | File |
+|---|---|
+| Game Boy Advance, GBA SP, emulators (mGBA) | [echos-de-lueur.gba](https://github.com/vthuillier/echos-de-lueur/releases/latest/download/echos-de-lueur.gba) |
+| Nintendo 3DS, in stereoscopic 3D (Luma3DS, or the Azahar emulator) | [echos-de-lueur.3dsx](https://github.com/vthuillier/echos-de-lueur/releases/latest/download/echos-de-lueur.3dsx) |
+| Web, a single file: download it, then open it in a browser (phone, Windows, Mac, Linux) | [echos-de-lueur.html](https://github.com/vthuillier/echos-de-lueur/releases/latest/download/echos-de-lueur.html) |
+| Illustrated guide, in both languages | [guide.zip](https://github.com/vthuillier/echos-de-lueur/releases/latest/download/guide.zip) |
+
+[All versions](https://github.com/vthuillier/echos-de-lueur/releases). The ROM is not for the original Game Boy or Game Boy Color.
+A build of your own goes to `dist/`.
 
 ## Playing
 - mGBA: File, Load ROM. Save in the game with START, Save.
@@ -25,6 +33,7 @@ Playable in English and French: choose at first launch, or later in START, Optio
 - **Memories**: an Echo remembers its great moments. In Team, Memories, each one can become a move.
 
 ## Along the way
+- **Conversations**: fifty townspeople ask you something. You pick your answer, and they remember it when you come back.
 - **Evenings by the fire**: twelve nights, one question from Claude each time. Your answers come back at the very end.
 - **Lila's question**, Noah's four drafts and five blank pages: small quests that change a few scenes of the story.
 

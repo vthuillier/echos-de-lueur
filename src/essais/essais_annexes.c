@@ -859,6 +859,39 @@ static void essais_annexes(void) {
         if (a) bilan[12] = 0x600000 | a, ok = 0;
 #undef CHK
     }
+    { // les conversations : chacune se place, tient à l'écran, retient la réponse et ne se répète pas
+        int a = 0, vues = 0;
+        partie_riche();
+        for (int c = 0; c < NB_CAUSERIES; c++)
+            for (int l = 0; l < 2; l++) {
+                partie.options = l ? partie.options | OPT_ANGLAIS : partie.options & ~OPT_ANGLAIS;
+                for (int r = 0; r < 3; r++) a |= (largeur_texte(CAUSERIES[c].reponse[r].texte) > 200) << 0;
+            }
+        partie.options = (partie.options & ~OPT_ANGLAIS) | OPT_FAST;
+        for (int f = 1; f < 128; f++) leve(f);
+        for (int m = 0; m < NB_CARTES; m++)
+            for (int i = 0; i < CARTES[m].nb_personnages; i++) {
+                int c = CARTES[m].personnages[i].causerie;
+                if (c < 0) continue;
+                vues++;
+                charge_carte(m, 1, 1, 0);
+                fondu = 0;
+                a |= (reponse_donnee(c) != 0) << 1;
+                t_choix = 1 + c % 3;
+                parle_habitant(i + 2, "...");
+                a |= (reponse_donnee(c) != 1 + c % 3) << 2;
+                t_choix = 1 + (c + 1) % 3;
+                parle_habitant(i + 2, "..."); // il ne redemande pas
+                a |= (reponse_donnee(c) != 1 + c % 3) << 3;
+            }
+        t_choix = 0;
+        a |= (vues != NB_CAUSERIES) << 4;
+        sauvegarde();
+        memset(partie.causeries, 0, sizeof partie.causeries);
+        a |= !charge_partie() << 5;
+        for (int c = 0; c < NB_CAUSERIES; c++) a |= (reponse_donnee(c) != 1 + c % 3) << 6;
+        if (a) bilan[12] = 0xB00000 | a, ok = 0; // un bit par contrôle : l'essai s'arrête là
+    }
     { // les objets de la version 7 : comptés à part, portés, soignants, et les Diapasons qui ont leur préférence
         partie_riche();
         int a = 0;

@@ -95,6 +95,8 @@ static void franchit(void) {
     }
 }
 
+static void parle_habitant(int i, const char *parole); // dans histoire/causeries.c
+
 // Parle à un personnage : objet, dresseur, scène ou simple réplique.
 static void active_personnage(int i) {
     const Personnage *n = &carte->personnages[i - 2];
@@ -139,14 +141,14 @@ static void active_personnage(int i) {
         const char *t = VOIX[n->voix].texte;
         for (const Voix *v = VOIX + n->voix; v->texte; v++)
             if (!v->drapeau || drapeau(v->drapeau)) t = v->texte;
-        dit(t);
+        parle_habitant(i, t);
         pose_question();
         return;
     }
     if (n->action)
         n->action();
     else
-        dit(n->texte);
+        parle_habitant(i, n->texte);
 }
 
 // Un dresseur voit-il le héros ? Si oui, il vient le défier.
