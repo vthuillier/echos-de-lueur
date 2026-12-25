@@ -31,7 +31,7 @@ Les dessins, cartes, dialogues de passants, Échos et musiques sont décrits en 
 | `src/histoire/` | Les scènes. Une fonction `ev_*` par personnage. `villes1.c` et `villes2.c` : les villes de chaque acte. `veillees.c` : les douze soirs au coin du feu. `trouvailles.c` : les brouillons de Noé et les pages d'Élias. |
 | `src/claude/` | Le menu de Claude : aide, conseils, triche. |
 | `src/annexe/` | Médailles, annonces, club, promesses, souvenirs, la question de Lila. |
-| `src/menus/` | Un fichier par écran. |
+| `src/menus/` | Un fichier par écran. L'Échodex : `echodex.c` (liste et filtres) et `echodex_fiche.c` (fiche en cinq pages). |
 | `src/essais/` | Le robot qui teste le jeu. Absent du jeu livré. |
 | `langues/en.json` | Traduction anglaise du jeu : texte français, texte anglais. |
 | `langues/guide.json` | Traduction des textes propres au guide. |

@@ -86,6 +86,27 @@ static void vitrine(void) { // montre chaque menu ; les touches viennent du scri
         for (;;) image_suivante();
     }
 #endif
+#if VITRINE == 12 // l'Échodex : des vus, des accordés, des inconnus, un irisé ; puis l'écran d'une capture
+    memset(partie.vus, 0, 32);
+    memset(partie.accordes, 0, 32);
+    memset(partie.iris, 0, 32);
+    for (int i = 0; i < NB_ESPECES; i++)
+        if (i % 7 != 3 && i < 140) note_vu(i, i % 3 != 2);
+    partie.iris[0] |= 1;
+#ifdef VIDE // rien de vu : les filtres sans résultat
+    memset(partie.vus, 0, 32);
+    memset(partie.accordes, 0, 32);
+#endif
+    partie.temps = 100;
+    charge_carte(MAP_SENTIER, 8, 8, 0);
+    menu_echodex();
+    static Echo pris;
+    pris = nouvel_echo(41, 12);
+    adverse.echo = &pris;
+    charge_combat();
+    accueille_nouveau();
+    for (;;) image_suivante();
+#endif
 #if VITRINE == 11 // apprendre une capacité, la fiche, le Marché, le Sac, puis une marche dans les herbes
     leve(FL_PARLE);
     partie.temps = 100;
@@ -260,7 +281,7 @@ static void vitrine(void) { // montre chaque menu ; les touches viennent du scri
     verifie_medailles();
     menu_medailles();
     menu_options();
-    menu_carnet();
+    menu_echodex();
     menu_refuge();
     resume(&partie.equipe[2]);
     efface_ecran();
@@ -328,7 +349,7 @@ static void vitrine(void) { // montre chaque menu ; les touches viennent du scri
     triche_resultat(1, 41);
     menu_marche();
     menu_sac(0, &t);
-    menu_carnet();
+    menu_echodex();
     menu_refuge();
     menu_histoire();
     menu_medailles();

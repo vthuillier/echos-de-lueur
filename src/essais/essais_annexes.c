@@ -267,6 +267,50 @@ static void essais_annexes(void) {
         en_combat = 0;
         if (a) bilan[12] = 0x800000 | a, ok = 0;
     }
+    { // l'Échodex : filtres vides, les deux bouts de la liste, la fiche, et le retour au monde
+        partie_riche();
+        charge_carte(MAP_PORT, 18, 8, 0);
+        fondu = 0;
+        memset(partie.vus, 0, 32);
+        memset(partie.accordes, 0, 32);
+        ex_filtre = F_TOUS;
+        ex_voulu = 0;
+        int a = 0;
+        // rien de vu : on recule sur un filtre vide, on y appuie partout, puis on revient à « Tous »
+        static const u16 VIDE_[] = {T_L, T_A, T_HAUT, T_BAS, T_DROITE, T_GAUCHE, T_L, T_A, T_R, T_R, T_B, 0};
+        presse(VIDE_);
+        menu_echodex();
+        a |= (ex_filtre != F_TOUS || ex_voulu != 0) << 0;
+        static const u16 HAUT_[] = {T_HAUT, T_B, 0}, BAS_[] = {T_BAS, T_B, 0}, GAUCHE_[] = {T_GAUCHE, T_B, 0},
+                         DROITE_[] = {T_HAUT, T_DROITE, T_B, 0};
+        presse(HAUT_);
+        menu_echodex();
+        a |= (ex_voulu != NB_ESPECES - 1) << 1;
+        presse(BAS_);
+        menu_echodex();
+        a |= (ex_voulu != 0) << 2;
+        presse(GAUCHE_);
+        menu_echodex();
+        a |= (ex_voulu != 0) << 3;
+        presse(DROITE_);
+        menu_echodex();
+        a |= (ex_voulu != NB_ESPECES - 1) << 4;
+        // la fiche passe d'un Écho vu au suivant, en sautant les inconnus ; toutes les pages, accordé ou non
+        note_vu(0, 1);
+        note_vu(5, 0);
+        ex_voulu = 0;
+        static const u16 FICHE_[] = {T_A,      T_A,      T_DROITE, T_A,      T_DROITE, T_DROITE, T_DROITE,
+                                     T_A,      T_DROITE, T_BAS,    T_DROITE, T_DROITE, T_DROITE, T_DROITE,
+                                     T_DROITE, T_B,      T_B,      0};
+        presse(FICHE_);
+        menu_echodex();
+        a |= (ex_voulu != 5) << 5;
+        for (int i = 0; i < NB_SPRITES; i++) a |= sprites[i].actif << 6;
+        recharge_monde();
+        dessine_monde();
+        a |= (menu_ouvert != 0) << 7;
+        if (a) bilan[60] = 0xECD000 | a, bilan[12] = 0xECD000 | a, ok = 0;
+    }
     { // les objets de la version 7 : comptés à part, portés, soignants, et les Diapasons qui ont leur préférence
         partie_riche();
         int a = 0;
@@ -576,7 +620,7 @@ static void essais_annexes(void) {
         t_box = 0;
         STEP(24, a && partie.nb_refuge == 4 && partie.refuge[0].espece == 19);
     }
-    { // irisé : couleurs, sauvegarde dans le Carnet, évolution
+    { // irisé : couleurs, sauvegarde dans l'Échodex, évolution
         partie_riche();
         Echo m = nouvel_echo(0, 20);
         m.iris = 1;

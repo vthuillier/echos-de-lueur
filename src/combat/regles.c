@@ -37,7 +37,7 @@ static int vitesse(const Echo *m) { return valeur(m, 3) * (porte(m, IT_SEMELLES)
 // Expérience nécessaire pour passer au niveau suivant.
 static int xp_requise(int lv) { return 4 * lv * lv / 5 + 6 * lv; }
 
-// Inscrit une espèce au Carnet, vue ou accordée.
+// Inscrit une espèce à l'Échodex, vue ou accordée.
 static void note_vu(int s, int got) {
     partie.vus[s >> 3] |= 1 << (s & 7);
     if (got) partie.accordes[s >> 3] |= 1 << (s & 7);

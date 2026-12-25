@@ -36,7 +36,7 @@ En français et en anglais : le choix se fait au premier lancement, puis dans ST
 - Jour et nuit (vingt minutes par jour), météo, Échos plus fréquents selon l'heure.
 - Échos irisés : une rencontre sur 128.
 - Petites annonces dans les Haltes, club de duels en bas de la Tour Miroir, revanches (ces deux derniers après l'acte I), 36 médailles.
-- Carnet : A affiche les lieux. Refuge : résumé, tri, relâcher.
+- Échodex : A ouvre la fiche (cinq pages), L, R et SELECT changent de filtre. Refuge : résumé, tri, relâcher.
 - Options : texte rapide, animations, course par défaut, musique, sauvegarde automatique (active après une première sauvegarde manuelle).
 - Version web : vitesse x3 (bouton, ou Tab maintenu), volume, vibration, sauvegarde en fichier .sav échangeable avec mGBA.
 

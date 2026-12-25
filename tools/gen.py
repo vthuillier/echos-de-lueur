@@ -104,7 +104,7 @@ w(
 assert max(s[2] for s in C.SPECIES) < 200
 for i, s in enumerate(C.SPECIES):
     w(f'static const u8 learn{i}[]={{' + ','.join(f'{a},{b}' for a, b in C.L(s[8])) + ',0,0};')
-# après les vraies espèces, une par humeur pour les Échos nés d'un mot : hors du Carnet, jamais rencontrées
+# après les vraies espèces, une par humeur pour les Échos nés d'un mot : hors de l'Échodex, jamais rencontrées
 LM = [C.R, C.K, C.V, C.S, C.C, C.B]
 for i, l in enumerate(LM):
     w(f'static const u8 learnm{i}[]={{' + ','.join(f'{a},{b}' for a, b in C.L(l)) + ',0,0};')

@@ -116,7 +116,7 @@ GENS = [
         1,
         1,
         'Colombe',
-        'Savante de Brumeval. Recueille Claude, te donne ton premier Écho, récompense un Carnet bien rempli.',
+        'Savante de Brumeval. Recueille Claude, te donne ton premier Écho, récompense un Échodex bien rempli.',
         'La professeure',
     ),
     (
@@ -217,7 +217,7 @@ EQ = [
     ('Poké Ball', 'Diapason', 'Trois qualités : simple, d’or, étoilé.'),
     ('Centre Pokémon', 'Halte', 'Maison rose au coeur. Gratuit.'),
     ('Boîtes du PC', 'Refuge', 'Dans chaque Halte, 180 places.'),
-    ('Pokédex', 'Carnet', 'Cadeaux chez Colombe à 30, 60, 100 et 161.'),
+    ('Pokédex', 'Échodex', 'Cadeaux chez Colombe à 30, 60, 100 et 161.'),
     ('Boutique', 'Marché', 'Toit jaune. Baumes, et des livres à chaque Lueur.'),
     ('Champions et badges', 'Gardiens et Lueurs', 'Quatre dans l’acte I.'),
     ('Types', 'Humeurs', 'Six qui forment une roue, plus Neutre.'),

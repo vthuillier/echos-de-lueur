@@ -103,7 +103,7 @@ static void rattrape_histoire(void) {
 }
 
 // Jusqu'à la version 7, il y avait 161 espèces : les Échos nés d'un mot occupaient les six numéros suivants.
-// Les espèces ajoutées depuis les repoussent, dans l'équipe, au Refuge et dans les bits du Carnet.
+// Les espèces ajoutées depuis les repoussent, dans l'équipe, au Refuge et dans les bits de l'Échodex.
 #define ESPECES_V7 161
 
 static void decale_echo(Echo *m) {

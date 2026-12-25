@@ -18,7 +18,7 @@ static void ev_papa(void) {
 }
 
 // Cadeaux de Colombe selon le nombre d'espèces accordées.
-static int cadeau_carnet(void) { // cadeaux du Carnet
+static int cadeau_carnet(void) { // cadeaux de l'Échodex
 
     static const struct {
         u8 n, f, it, q;
@@ -41,7 +41,7 @@ static int cadeau_carnet(void) { // cadeaux du Carnet
         }
     for (int i = 0; i < 4; i++)
         if (c < G[i].n) {
-            dit(formate("COLOMBE|Ton Carnet compte %d Échos. À %d, j'aurai un cadeau pour toi.", c, G[i].n));
+            dit(formate("COLOMBE|Ton Échodex compte %d Échos. À %d, j'aurai un cadeau pour toi.", c, G[i].n));
             break;
         }
     return 0;
@@ -50,7 +50,7 @@ static int cadeau_carnet(void) { // cadeaux du Carnet
 static void ev_colombe(void) {
     if (drapeau(FL_FIN)) {
         if (cadeau_carnet()) return;
-        dit("COLOMBE|Trois nuits que je dors sans bouchons d'oreilles. Ton Carnet, il avance ? Il reste "
+        dit("COLOMBE|Trois nuits que je dors sans bouchons d'oreilles. Ton Échodex, il avance ? Il reste "
             "sûrement des Échos que personne n'a jamais écoutés.");
         return;
     }

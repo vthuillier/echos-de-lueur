@@ -230,5 +230,5 @@ static const char *conseil_acte2(void) {
                ? "Colombe t'attend au bout du ponton. Prends le temps de dire bonsoir à tout le monde."
                : "On a tout vécu, ou presque. Des Échos rares se cachent encore : au jardin, "
                  "sur la crête, dans le bois, à la Bibliothèque et dans le Blanc. Et Colombe "
-                 "récompense un Carnet bien rempli.";
+                 "récompense un Échodex bien rempli.";
 }

@@ -11,7 +11,7 @@ static void menu_start(void) {
     }
     o[n] = "Sac";
     id[n++] = 1;
-    o[n] = "Carnet";
+    o[n] = "Échodex";
     id[n++] = 2;
     if (drapeau(FL_PARLE)) {
         o[n] = "Claude";
@@ -59,7 +59,7 @@ static void menu_start(void) {
             }
             break;
         case 2:
-            menu_carnet();
+            menu_echodex();
             recharge_monde();
             break;
         case 3: menu_claude(); break;

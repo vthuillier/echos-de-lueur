@@ -563,6 +563,12 @@ static void accueille_nouveau(void) {
     efface_ecran();
     place_sprite(4, 88, 30, 320, 3, 0, 1);
     charge_echo(&adverse, 0, 0);
+    if (adverse.echo->espece < NB_ESPECES) { // son numéro à l'Échodex, en haut
+        int n = adverse.echo->espece + 1;
+        rectangle(77, 4, 86, 15, ENCRE);
+        rectangle(78, 5, 84, 13, ORANGE);
+        ecrit_au_centre(120, 5, formate("Échodex  %d%d%d", n / 100, n / 10 % 10, n % 10), BLANC);
+    }
     fondu_vers(0);
     dit(ESPECES[adverse.echo->espece].description);
     dit(place == 1   ? "Il rejoint ton équipe."
