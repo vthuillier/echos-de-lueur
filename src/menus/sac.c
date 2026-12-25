@@ -2,6 +2,7 @@
 
 static void monte_de_niveau(Echo *m); // dans claude/triche.c
 static int prix_de(int it);             // dans annexe/promesses.c
+static int prix_de_reprise(int it);     // dans menus/marche.c
 
 // L'objet ne sert à rien ici : on dit pourquoi dans le cadre du bas.
 static void refuse(const char *pourquoi) {
@@ -57,6 +58,7 @@ static int fait_grandir(Echo *m, int it) {
 }
 
 // L'écran commun au Sac et au Marché : cinq objets avec leur dessin, et celui du curseur en grand.
+// prix : 0 le Sac, 1 le Marché quand on achète, 2 quand on vend.
 static void dessine_etagere(const char *titre, int rayon, const u8 *id, int n, int c, int prix) {
     int t = c > 4 ? c - 4 : 0;
     fond_menu(titre);
@@ -74,7 +76,9 @@ static void dessine_etagere(const char *titre, int rayon, const u8 *id, int n, i
         dessine_objet(j, it, 512 + j * 4, 14, y, 0);
         ecrit(36, y + 2, prix ? formate("%s  (x%d)", OBJETS[it].nom, nombre_de(it)) : OBJETS[it].nom,
               i == c ? BLANC : ENCRE);
-        if (prix)
+        if (prix == 2)
+            ecrit_a_droite(224, y + 2, formate("%d", prix_de_reprise(it)), i == c ? BLANC : ENCRE);
+        else if (prix)
             ecrit_a_droite(224, y + 2, formate("%d", prix_de(it)),
                            prix_de(it) > partie.lumens ? ROUGE
                            : i == c                    ? BLANC
@@ -109,6 +113,7 @@ static const char *empechement(int it, int battle) {
     }
     if (it == IT_FUMEE && dresseur) return "On ne fuit pas un duel !";
     if (it == IT_BRUIT && adverse.trouble) return "Il est déjà troublé.";
+    if (it == IT_BRUIT && porte(adverse.echo, IT_BONNET)) return "Son bonnet le protège.";
     if (it == IT_POIVRE && adverse.attaque == -4) return "Son Attaque ne peut plus baisser.";
     if (it == IT_SAVON && adverse.defense == -4) return "Sa Défense ne peut plus baisser.";
     if (it == IT_FIL && partie.carte == MAP_GREVE) return "Le fil ne mène nulle part, d'ici.";

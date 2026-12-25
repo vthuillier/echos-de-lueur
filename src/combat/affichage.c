@@ -11,6 +11,7 @@ typedef struct {
 static Camp allie, adverse;
 static const Dresseur *dresseur;
 static void affiche_confiance(void);
+static void icones_portees(void);
 static u8 secoue, ont_combattu[6]; // secoue : 1 l'adversaire est touché, 2 l'allié
 
 // Charge le dessin et les couleurs d'un camp.
@@ -38,6 +39,7 @@ static void etoile(int x, int y) {
 
 // Dessine les deux cadres : nom, niveau, PV, Souffle.
 static void affiche_etats(void) {
+    icones_portees();
     Echo *m = adverse.echo;
     cadre(4, 6, 112, 32);
     ecrit(11, 9, nom_de(m), ENCRE);

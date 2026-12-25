@@ -311,6 +311,98 @@ static void essais_annexes(void) {
         a |= (menu_ouvert != 0) << 7;
         if (a) bilan[60] = 0xECD000 | a, bilan[12] = 0xECD000 | a, ok = 0;
     }
+    { // la vente au Marché, et ce que portent les adversaires : un bit par contrôle
+        partie_riche();
+        int a = 0;
+        for (int r = -10; r <= 10; r++) // acheter puis revendre ne rapporte jamais, quelle que soit la réputation
+            for (int i = 0; i < NB_OBJETS; i++) {
+                partie.reputation = r;
+                a |= (2 * prix_de_reprise(i) > prix_de(i) || 2 * prix_de_reprise(i) > OBJETS[i].prix) << 0;
+            }
+        partie.reputation = 0;
+        memset(partie.objets, 0, 16);
+        memset(partie.objets_suite, 0, 14);
+        memset(partie.objets_plus, 0, 64);
+        a |= (vend(IT_BAUME) || partie.lumens != 9000 || nombre_de(IT_BAUME)) << 1; // impossible à zéro
+        int g = prix_de_reprise(IT_BAUME);
+        nombre_de(IT_BAUME) = 3;
+        a |= (!vend(IT_BAUME) || g != OBJETS[IT_BAUME].prix / 2 || partie.lumens != 9000 + g ||
+              nombre_de(IT_BAUME) != 2)
+             << 2;
+        partie.lumens = 60001 - g; // le plafond : on ne vend pas ce qui le passerait
+        a |= (vend(IT_BAUME) || nombre_de(IT_BAUME) != 2) << 3;
+        partie.lumens = 60000 - g;
+        a |= (!vend(IT_BAUME) || partie.lumens != 60000 || nombre_de(IT_BAUME) != 1) << 4;
+        static const u16 VENTE[] = {T_SELECT, T_A, T_B, 0};
+        partie.lumens = 100;
+        nombre_de(IT_BAUME) = 3;
+        presse(VENTE); // un appui, un objet
+        menu_marche();
+        a |= (partie.lumens != 100 + g || nombre_de(IT_BAUME) != 2) << 5;
+        // un objet de valeur : « Non » d'abord, puis « Oui » ; L ne fait rien, il laisse la question s'écrire
+#define ATTENTE T_L, T_L, T_L, T_L, T_L, T_L, T_L, T_L, T_L, T_L, T_L, T_L, T_L, T_L, T_L, T_L, T_L, T_L, T_L, T_L
+        static const u16 NON[] = {T_SELECT, T_A, ATTENTE, T_A, ATTENTE, T_B, 0},
+                         OUI[] = {T_SELECT, T_A, ATTENTE, T_HAUT, T_A, ATTENTE, T_B, 0};
+        nombre_de(IT_BAUME) = 0;
+        nombre_de(IT_EMBLEME) = 1;
+        partie.lumens = 100;
+        presse(NON);
+        menu_marche();
+        a |= (partie.lumens != 100 || nombre_de(IT_EMBLEME) != 1) << 6;
+        presse(OUI);
+        menu_marche();
+        a |= (partie.lumens != 100 + OBJETS[IT_EMBLEME].prix / 2 || nombre_de(IT_EMBLEME)) << 7;
+        static const u16 VIDE[] = {T_SELECT, T_A, T_HAUT, T_BAS, T_A, T_B, 0};
+        partie.lumens = 100;
+        presse(VIDE); // rien à vendre : rien ne se passe
+        menu_marche();
+        a |= (partie.lumens != 100) << 8;
+
+        for (int d = 0; d < 4; d++) { // Balade : aucun ; Aventure : le dernier ; Défi : deux ; Tempête : tous
+            partie.difficulte = d;
+            dresseur = &DRESSEURS[TR_VERANE];
+            memset(&duel_, 0, sizeof duel_);
+            prepare_ennemis(0);
+            for (int i = 0; i < dresseur->n; i++)
+                a |= (!duel_.ennemis[i].porte != (i < dresseur->n - (d < 3 ? d : dresseur->n))) << 9;
+            if (d) a |= (!porte(&duel_.ennemis[dresseur->n - 1], IT_BONNET)) << 10;
+        }
+        partie.difficulte = 3;
+        for (int f = 0; f < 2; f++) { // avant et après la fin de l'acte I
+            if (!f) partie.drapeau[FL_FIN >> 3] &= ~(1 << (FL_FIN & 7));
+            else leve(FL_FIN);
+            for (int t = 0; t < (int)(sizeof DRESSEURS / sizeof *DRESSEURS); t++) {
+                dresseur = &DRESSEURS[t];
+                memset(&duel_, 0, sizeof duel_);
+                prepare_ennemis(0);
+                for (int i = 0; i < dresseur->n; i++) {
+                    Echo *e = &duel_.ennemis[i];
+                    a |= (porte(e, IT_GRELOT) || porte(e, IT_CAHIER) || porte(e, IT_TIRELIRE)) << 11;
+                    a |= (!f && porte(e, IT_RUBAN)) << 12;
+                    if (t == TR_ISIDORE || t == TR_NOE1) a |= (e->porte != 0) << 13;
+                }
+                if (t == TR_CLAUDE) a |= (porte(&duel_.ennemis[dresseur->n - 1], IT_RUBAN) != f) << 14;
+                if (t == TR_MIROIR) a |= (!porte(&duel_.ennemis[0], IT_ECHARPE)) << 15;
+            }
+        }
+        dresseur = &DRESSEURS[TR_VERANE];
+        Echo w = nouvel_echo(9, 5); // le bonnet arrête aussi la boîte à bruit
+        w.porte = IT_BONNET + 1;
+        entre_en_scene(&adverse, &w, 0);
+        a |= (!empechement(IT_BRUIT, 1)) << 16;
+        partie_riche(); // après un duel contre des adversaires équipés, rien de plus dans le sac ni sur l'équipe
+        partie.difficulte = 3;
+        charge_carte(MAP_PORT, 18, 8, 0);
+        fondu = 0;
+        int avant = 0, apres = 0;
+        for (int i = 0; i < NB_OBJETS; i++) avant += nombre_de(i);
+        a |= (combat(&DRESSEURS[TR_VERANE], 0) != GAGNE) << 17;
+        for (int i = 0; i < NB_OBJETS; i++) apres += nombre_de(i);
+        for (int i = 0; i < 6; i++) apres += partie.equipe[i].porte;
+        a |= (apres != avant) << 18;
+        dresseur = 0;
+        if (a) bilan[12] = 0x80000000u | a, ok = 0;
+    }
     { // les objets de la version 7 : comptés à part, portés, soignants, et les Diapasons qui ont leur préférence
         partie_riche();
         int a = 0;

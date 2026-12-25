@@ -181,6 +181,9 @@ static void ev_halte_tip(void) {
 
 static void ev_marche(void) {
     dit("Bienvenue au Marché ! Ici on accepte les lumens, pas les compliments.");
+    static u8 explique; // une fois suffit
+    if (!explique) dit("Ton sac déborde ? Je rachète aussi, à moitié prix. Appuie sur SELECT.");
+    explique = 1;
     menu_marche();
     recharge_monde();
     dessine_monde();

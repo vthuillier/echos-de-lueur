@@ -27,6 +27,7 @@
 #include "combat/meteo.c"
 #include "combat/decor.c"
 #include "combat/affichage.c"
+#include "combat/equipement.c"
 #include "combat/effets.c"
 #include "combat/progression.c"
 #include "combat/attaque.c"

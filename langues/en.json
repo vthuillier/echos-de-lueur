@@ -791,7 +791,6 @@
  "Il a besoin de repos.": "It needs some rest.",
  "Marché": "Market",
  "%d lumens": "%d lumens",
- "A : acheter   B : partir": "A: buy   B: leave",
  "Texte": "Text",
  "Animations de combat": "Battle animations",
  "Sauvegarde auto": "Auto save",
@@ -2653,5 +2652,14 @@
  "Aucun Écho ici pour l'instant.": "No Echo here yet.",
  "Échodex  %d%d%d": "Echodex  %d%d%d",
  "???": "???",
- "?": "?"
+ "?": "?",
+ "%s porte : %s.": "%s is holding: %s.",
+ "Son bonnet le protège.": "Its hat protects it.",
+ "Vente": "Sell",
+ "Rien à vendre dans ce rayon.": "Nothing to sell here.",
+ "Tu n'as rien à vendre.": "You have nothing to sell.",
+ "A vendre  B partir  SELECT acheter": "A sell  B leave  SELECT buy",
+ "A acheter  B partir  SELECT vendre": "A buy  B leave  SELECT sell",
+ "Vendre %s pour %d lumens ?": "Sell %s for %d lumens?",
+ "Ton sac déborde ? Je rachète aussi, à moitié prix. Appuie sur SELECT.": "Bag overflowing? I buy too, at half price. Press SELECT."
 }

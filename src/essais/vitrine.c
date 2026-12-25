@@ -107,6 +107,24 @@ static void vitrine(void) { // montre chaque menu ; les touches viennent du scri
     accueille_nouveau();
     for (;;) image_suivante();
 #endif
+#if VITRINE == 14 // un duel de gardien avec objet, l'Équipe, puis le Marché en vente
+    leve(FL_PARLE);
+    partie.temps = 100;
+    partie.difficulte = 3; // Tempête : tous les adversaires sont équipés
+    partie.nb_equipe = 3;
+    for (int i = 0; i < 3; i++) partie.equipe[i] = nouvel_echo(i * 3 + 2, 45);
+    partie.equipe[0].porte = IT_HARMONICA + 1;
+    charge_carte(MAP_PORT, 18, 8, 0);
+    fondu = 0;
+    combat(&DRESSEURS[TR_VERANE], 0);
+    fondu = 0;
+    menu_equipe(0);
+    partie.lumens = 800;
+    menu_marche();
+    for (int i = 0; i < NB_OBJETS; i++) nombre_de(i) = 0;
+    menu_marche();
+    for (;;) image_suivante();
+#endif
 #if VITRINE == 11 // apprendre une capacité, la fiche, le Marché, le Sac, puis une marche dans les herbes
     leve(FL_PARLE);
     partie.temps = 100;

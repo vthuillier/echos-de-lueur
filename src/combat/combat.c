@@ -76,6 +76,7 @@ static void prepare_ennemis(Echo *sauvage) {
             m->talent = 31;
         m->pv = pv_max(m);
     }
+    equipe_adversaires(dresseur, duel_.ennemis, dresseur->n);
     if (partie.difficulte >= 2 && dresseur->portrait >= 0 && dresseur->equipe[0].niveau > 9)
         duel_.toniques = partie.difficulte - 1;
 }
@@ -146,6 +147,7 @@ static void ouvre_combat(void) {
         message("Il est irisé ! C'est très, très rare.");
     }
     annonce_temps();
+    annonce_objet_adverse();
 }
 
 // Une leçon de Claude, donnée une seule fois.
@@ -496,6 +498,7 @@ static void adversaire_tombe(void) {
     }
     affiche_etats();
     cri_de(adverse.echo);
+    annonce_objet_adverse();
 }
 
 static void allie_tombe(void) {
@@ -556,6 +559,7 @@ static void annonce_victoire(void) {
 static void accueille_nouveau(void) {
     en_combat = 1;
     partie.captures++;
+    adverse.echo->porte = 0; // ce que porte un adversaire ne nous revient jamais
     avance_annonce(1, ESPECES[adverse.echo->espece].type);
     if (fait_nuit()) partie.misc |= MISC_NUIT;
     int place = accueille(*adverse.echo);
