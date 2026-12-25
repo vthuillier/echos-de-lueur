@@ -8,7 +8,10 @@ static int niveau_adverse(int lv, int boss) {
     return lv < 2 ? 2 : lv > 100 ? 100 : lv;
 }
 
-#define IS_DIAP(i) ((i) <= IT_DIAPOR || (i) == IT_DIAPET)
+#define IS_DIAP(i) (OBJETS[i].rayon == R_DIAPASONS)
+
+// Un Écho porte-t-il cet objet ?
+static int porte(const Echo *m, int it) { return m->porte == it + 1; }
 
 // PV maximum d'un Écho.
 static int pv_max(const Echo *m) {
@@ -17,6 +20,9 @@ static int pv_max(const Echo *m) {
 
 // Valeur k d'un Écho : 1 attaque, 2 défense, 3 vitesse.
 static int valeur(const Echo *m, int k) { return (2 * base_de(m, k) + m->talent) * m->niveau / 100 + 5; }
+
+// Vitesse en combat, avec ce qu'il porte.
+static int vitesse(const Echo *m) { return valeur(m, 3) * (porte(m, IT_SEMELLES) ? 5 : 4) / 4; }
 
 // Expérience nécessaire pour passer au niveau suivant.
 static int xp_requise(int lv) { return 4 * lv * lv / 5 + 6 * lv; }

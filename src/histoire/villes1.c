@@ -191,8 +191,7 @@ static void ev_mathurin(void) {
     dit("MATHURIN|J'ai gardé un secret neuf jours, et il a fallu dix minutes pour le régler. Prends du pain. "
         "Prends "
         "ça aussi. Tu l'as bien demandé.");
-    donne(IT_BAUME, 5);
-    donne(IT_DIAP, 5);
+    donne(IT_BAUME, 2);
     dit("CLAUDE|La route de Port-Question est libre, au nord. Tu as remarqué ? Le marchand au grand chapeau "
         "est "
         "parti sans dire au revoir.");
@@ -281,7 +280,7 @@ static void ev_nestor(void) {
     if (!drapeau(DRAPEAU_DRESSEUR(TR_NESTOR)) && duel(TR_NESTOR)) {
         leve(DRAPEAU_DRESSEUR(TR_NESTOR));
         dit("NESTOR|Du solide. Pas une fissure ! Tiens, c'est de bon coeur.");
-        donne(IT_GBAUME, 3);
+        donne(IT_GBAUME, 1);
     } else
         return;
     dit("NESTOR|Une dernière chose. Le soir de l'alerte, une femme en noir était là, toute blanche. Ta "
@@ -413,8 +412,7 @@ static void ev_faustin2(void) {
         "de Soindre est rouverte.");
     sort_de_scene();
     bandes_vers(0, 7);
-    donne(IT_DIAPOR, 5);
-    donne(IT_SOUVENIR, 2);
+    donne(IT_SOUVENIR, 1);
     actualise_personnages();
 }
 
@@ -577,7 +575,7 @@ static void ev_celeste(void) {
     retour_au_monde();
     dit("CÉLESTE|Le col est ouvert. Prends garde, là-haut : dans la Tour, on t'applaudira avant même que tu "
         "aies commencé.");
-    donne(IT_SBAUME, 3);
+    donne(IT_SBAUME, 1);
     dit("CLAUDE|J'ai retenu quelque chose. Être d'accord, ce n'est pas chanter la même note. C'est chanter "
         "la sienne en "
         "écoutant les autres.");

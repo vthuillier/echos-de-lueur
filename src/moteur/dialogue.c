@@ -49,6 +49,26 @@ static void ouvre_cadre(int x, int y, int w, int h) {
     cadre(x, y, w, h);
 }
 
+// Dessin d'un objet : grand (32x32) ou petit (16x16). i : son sprite, et ses couleurs. tuile : où le charger.
+static void dessine_objet(int i, int it, int tuile, int x, int y, int grand) {
+    if (grand)
+        charge_sprites(tuile, objet_grand + it * 128, 128);
+    else
+        charge_sprites(tuile, objet_petit + it * 32, 32);
+    memcpy(palette + 256 + i * 16, objet_pal + it * 16, 32);
+    place_sprite(i, x, y, tuile, grand ? 2 : 0, i, 0);
+}
+
+static s16 objet_montre = -1; // objet à montrer au-dessus de la prochaine réplique
+
+// L'objet qu'on vient de recevoir, dans son cadre. Il prend la place et les couleurs du portrait.
+static void presente_objet(int it) {
+    cadre(98, 60, 44, 44);
+    dessine_objet(15, it, 448, 104, 66, 1);
+    sprites[0] = sprites[15];
+    sprites[15].actif = 0;
+}
+
 static void portrait(int i, int x, int y) {
     visage = i;
     charge_sprites(448, face_gfx + i * 512, 512);
@@ -78,6 +98,8 @@ static void dit_et_garde(const char *s, int hold) {
     }
     if (!en_combat) rectangle(0, 30, 240, 82, 0);
     if (f >= 0 && !en_combat) portrait(f, 10, 42);
+    if (objet_montre >= 0 && !en_combat) presente_objet(objet_montre);
+    objet_montre = -1;
     static u32 derniere; // image de la réplique précédente : si elle vient de finir, la boîte est déjà là
     static s8 qui = -1;
     if (image - derniere > 3 && !en_combat) ouvre_cadre(0, 112, 240, 48);
@@ -157,7 +179,7 @@ static void dit(const char *s) { dit_et_garde(s, 0); }
 
 // Liste de choix. Rend le numéro choisi, ou -1 si annulé.
 static int choisit(int x, int y, int w, const char *const *o, int n, int d, int cancel) {
-#ifdef TEST
+#if defined TEST && VITRINE != 11 // cette vitrine montre les vrais menus
     {
         int f = choix_force(o, n);
         if (f >= 0) return f;

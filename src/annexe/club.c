@@ -69,7 +69,7 @@ static void ev_club(void) {
             static const u8 G[] = {IT_DIAPOR, IT_SBAUME, IT_DIAPET, IT_INFUS};
             int g = n / 5 - 1;
             dit(formate("REFLET|%d de suite ! Ça mérite quelque chose.", n));
-            ajoute_objet(G[g > 3 ? 3 : g], 3);
+            ajoute_objet(G[g > 3 ? 3 : g], 1);
         }
         if (n % 3 == 0) {
             soigne_tout();

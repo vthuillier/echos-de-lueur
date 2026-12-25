@@ -16,6 +16,7 @@ typedef struct {
     const char *nom;
     u16 prix;
     const char *description;
+    u8 rayon, lueur; // où il est rangé, et la Lueur qui le fait venir au Marché (5 : après la fin)
 } Objet;
 
 typedef struct {
@@ -116,7 +117,7 @@ typedef struct {
     u16 souvenirs;           // un bit par souvenir (annexe/souvenirs.c)
     u8 lieu, niveau_origine; // où vous vous êtes connus : numéro de carte + 1, et à quel niveau
     u8 au_repos;             // promis au repos (annexe/promesses.c)
-    u8 reserve;
+    u8 porte;                // objet donné, plus 1 ; 0 : rien
 } Echo;
 
 // L'Écho des versions 1 à 3 de la sauvegarde.
@@ -163,9 +164,11 @@ typedef struct {
     u8 veillee[16];      // réponse donnée à chaque veillée, plus 1 (histoire/veillees.c)
     u8 lettre[4];        // brouillons de Noé : 1 rangé sans le lire, 2 lu (histoire/trouvailles.c)
     u16 reponses;        // un bit par ville qui a répondu à la question de Lila (annexe/question.c)
-    u8 reserve[14];
+    u8 objets_suite[14]; // objets 16 à 29 : les autres sont dans objets et objets_plus
     u32 veillee_pas; // pas avant lequel on ne propose plus de s'arrêter
     u32 sommeil; // secondes dormies au coin du feu : elles comptent pour l'heure, pas pour le temps de jeu
+    // ajouté en version 7
+    u8 objets_plus[64]; // objets 30 et suivants
 } Partie;
 
 typedef struct {
@@ -184,7 +187,11 @@ typedef struct {
 } PartieV3; // versions 2 (jusqu'à options) et 3
 
 static Partie partie;
+// objets dans le sac
+#define nombre_de(i)                                                                                         \
+    (*((i) < 16 ? &partie.objets[i] : (i) < 30 ? &partie.objets_suite[(i) - 16] : &partie.objets_plus[(i) - 30]))
 #define TAILLE_V5 __builtin_offsetof(Partie, drapeau_suite)           // les versions 4 et 5 s'arrêtaient là
+#define TAILLE_V6 __builtin_offsetof(Partie, objets_plus)
 #define TAILLE_V2 ((__builtin_offsetof(PartieV3, options) + 3) & ~3u) // taille d'une sauvegarde de version 2
 
 enum { OPT_FAST = 1, OPT_NOANIM = 2, OPT_NOAUTO = 4, OPT_RUN = 8, OPT_MUTE = 16, OPT_ANGLAIS = 32 };

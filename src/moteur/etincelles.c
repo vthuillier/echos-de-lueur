@@ -133,6 +133,8 @@ static void avance_etincelles(void) {
         int x = e->x >> 4, y = e->y >> 4;
         if (monde_visible) x -= vue_x, y -= vue_y;
         if (x > -16 && x < 240 && y > -16 && y < 160)
-            *s = (Sprite){x, y, TUILE_PARTICULES + e->genre * 4, 0, 14, 0, 1, 1};
+            // sur la carte, ce que les pas soulèvent reste derrière celui qui marche
+            *s = (Sprite){x, y, TUILE_PARTICULES + e->genre * 4, 0, 14, 0,
+                          monde_visible && (e->genre == E_POUSSIERE || e->genre == E_FEUILLE) ? 2 : 1, 1};
     }
 }

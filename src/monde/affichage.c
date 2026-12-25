@@ -5,6 +5,18 @@ static s16 regard_x, regard_y;
 
 static const Jeu *tuiles; // les tuiles du lieu
 
+// Les brins d'herbe de devant, posés sur les pieds de ceux qui traversent.
+#define TUILE_TOUFFE 848
+
+// Pose les touffes devant un personnage, à partir du sprite s. Rend le premier sprite libre.
+static int pose_touffes(int s, const Entite *e, int cx, int cy) {
+    int y = (e->py + 13) >> 4, x = e->px >> 4, x2 = (e->px + 15) >> 4;
+    for (; x <= x2; x++)
+        if (type_de_case(x, y) & 2)
+            place_sprite(s++, x * 16 - cx, y * 16 - cy, TUILE_TOUFFE + (e->anim >> 3 & 1) * 4, 0, PALETTE_TOUFFE, 2);
+    return s;
+}
+
 // Place la caméra, le décor et les personnages.
 static void recharge_monde(void);
 
@@ -32,9 +44,12 @@ RAPIDE static void dessine_monde(void) {
         for (int j = 0; j < 11; j++)
             for (int i = 0; i < 16; i++) {
                 int x = tx + i, y = ty + j;
+                int hors = x < 0 || y < 0 || x >= carte->w || y >= carte->h;
                 x = x < 0 ? 0 : x >= carte->w ? carte->w - 1 : x;
                 y = y < 0 ? 0 : y >= carte->h ? carte->h - 1 : y;
-                const u16 *m = metatuiles[carte->carte[y * carte->w + x] & 4095];
+                // autour d'une pièce, le vide : répéter son bord dessinerait le mur en double
+                const u16 *m =
+                    metatuiles[hors && !dehors() ? 0 : carte->carte[y * carte->w + x] & 4095];
                 for (int l = 0; l < 3; l++) {
                     u16 *o = &plans[l][j * 64 + i * 2];
                     o[0] = m[l * 4];
@@ -55,7 +70,7 @@ RAPIDE static void dessine_monde(void) {
     meteo(cx, cy);
     eclaire_le_monde(cx, cy);
     cache_sprites(8, 28);
-    int n = 0;
+    int n = 0, s = 8; // s : prochain sprite. Le premier passe devant les suivants
     u8 ord[18];
     for (int i = 0; i < nb_entites; i++)
         if (entites[i].actif) {
@@ -70,8 +85,9 @@ RAPIDE static void dessine_monde(void) {
     for (int k = 0; k < n; k++) {
         Entite *e = &entites[ord[k]];
         int i = ord[k];
+        if (i != 1 && s + 2 + n - k <= 28) s = pose_touffes(s, e, cx, cy);
         if (e->echo >= 0) {
-            place_sprite(8 + k, e->px - cx - 8, e->py - cy - 16 + ((image >> 4) & 1), i * 16, 2, i, 2);
+            place_sprite(s++, e->px - cx - 8, e->py - cy - 16 + ((image >> 4) & 1), i * 16, 2, i, 2);
             continue;
         }
         int f = e->dir == 0 ? 0 : e->dir == 1 ? 3 : 6;
@@ -81,12 +97,12 @@ RAPIDE static void dessine_monde(void) {
         if (fr[i] != f + 1 || lk[i] != e->apparence + carte->w * 64 + partie.carte * 7 || monde_a_recharger) {
             fr[i] = f + 1;
             lk[i] = e->apparence + carte->w * 64 + partie.carte * 7;
-            charge_sprites(i * 16, look_gfx + (e->apparence * 9 + f) * 64, 64);
+            charge_sprites_avec(i * 16, look_gfx + (e->apparence * 9 + f) * 64, 64);
         }
         int by = i == 1 ? ((image >> 4) & 3) : 0;
         if (by == 3) by = 1;
-        place_sprite(8 + k, e->px - cx, e->py - cy - 18 - by * (i == 1), i * 16, 1, i, 2);
-        sprites[8 + k].miroir = e->dir == 3 && e->apparence < LK_ITEM;
+        place_sprite(s, e->px - cx, e->py - cy - 18 - by * (i == 1), i * 16, 1, i, 2);
+        sprites[s++].miroir = e->dir == 3 && e->apparence < LK_ITEM;
     }
     monde_a_recharger = 0;
 }
@@ -109,7 +125,7 @@ static void actualise_personnages(void) {
 
 // Recharge les dessins du monde, après un combat ou un menu.
 static void recharge_monde(void) {
-    tuiles = &JEUX[JEU_DE[carte->ambiance]];
+    tuiles = &JEUX[partie.carte];
     charge_decor(tuiles->tuiles, tuiles->mots);
     lumiere = menu_ouvert = 0;
     memset(ecart_x, 0, sizeof ecart_x);
@@ -117,6 +133,7 @@ static void recharge_monde(void) {
     palette_ui();
     charge_particules();
     charge_halos();
+    charge_sprites(TUILE_TOUFFE, touffe_gfx, sizeof touffe_gfx / 4);
     cache_sprites(0, NB_SPRITES);
     camera_x = camera_y = -99;
     monde_a_recharger = 1;

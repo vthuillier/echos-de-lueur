@@ -2,8 +2,8 @@
 
 // Ajoute un objet, 99 au plus.
 static void ajoute_objet(int it, int q) {
-    int n = partie.objets[it] + q;
-    partie.objets[it] = n > 99 ? 99 : n;
+    int n = nombre_de(it) + q;
+    nombre_de(it) = n > 99 ? 99 : n;
     joue_son(SON_OBTENU);
     dit(formate("Tu reçois : %s x%d !", OBJETS[it].nom, q));
 }

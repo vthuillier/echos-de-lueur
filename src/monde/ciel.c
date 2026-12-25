@@ -1,5 +1,7 @@
 // Le ciel : heure, couleurs du jour et de la nuit, pluie, neige, lucioles.
 
+#define PALETTE_TOUFFE 13 // celle des halos de cristal : il n'y en a pas dehors, les herbes de devant la prennent
+
 static u8 teinte_r = 32, teinte_v = 32, teinte_b = 32;
 
 // L'heure du monde, en secondes. Une journée en dure 1200.
@@ -64,6 +66,7 @@ static void ciel(int force) {
     palette[0] = 0;
     if (dehors() && teinte_v < 25)
         for (int p = 2; p < 8; p++) palette[p * 16 + 15] = 0x2F7F; // la nuit, les fenêtres s'allument
+    if (dehors()) memcpy(palette + 256 + PALETTE_TOUFFE * 16, palette + 16, 32); // les herbes de devant
     for (int i = 0; i < nb_entites; i++)
         if (i != 1) {
             const u16 *s =

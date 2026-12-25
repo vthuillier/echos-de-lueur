@@ -12,7 +12,7 @@ static void vitrine(void) { // montre chaque menu ; les touches viennent du scri
     partie.chapitre = NB_CHAPITRES;
     partie.difficulte = 1;
     for (int f = 1; f < 82; f++) leve(f);
-    for (int i = 0; i < NB_OBJETS; i++) partie.objets[i] = i + 3;
+    for (int i = 0; i < NB_OBJETS; i++) nombre_de(i) = i + 3;
     memset(partie.visitees, 255, 16);
     for (int i = 0; i < 6; i++) accueille(nouvel_echo(30 + i * 21, 60 + i * 7));
     for (int i = 0; i < 40; i++) accueille(nouvel_echo(i * 4, 20 + i));
@@ -38,6 +38,35 @@ static void vitrine(void) { // montre chaque menu ; les touches viennent du scri
             LANTERNE.px += 20;
             for (int k = 0; k < 120; k++) image_monde();
         }
+#endif
+#if VITRINE == 11 // apprendre une capacité, la fiche, le Marché, le Sac, puis une marche dans les herbes
+    leve(FL_PARLE);
+    partie.temps = 100;
+    Echo *neuf = &partie.equipe[0];
+    *neuf = nouvel_echo(0, 13);
+    neuf->capacites[3] = 8;
+    fondu = 0;
+    charge_carte(MAP_SENTIER, 8, 8, 0);
+    apprend(neuf, 12);
+    for (int i = 0; i < 6; i++) partie.equipe[i].porte = (i ? IT_GANT + i * 2 : IT_GRELOT) + 1;
+    menu_equipe(0);
+    resume(neuf);
+    menu_marche();
+    menu_sac(0, &t);
+    recharge_monde();
+    dessine_monde();
+    donne(IT_TREFLE, 1);
+    recharge_monde();
+    dessine_monde();
+    lance_rencontre(); // comme après un Appât : on y ouvre le Sac
+    static const u8 HERBES[][4] = {{MAP_SENTIER, 4, 4, 3}, {MAP_SENTIER, 5, 3, 0}, {MAP_CRETE, 5, 14, 3}};
+    for (int i = 0; i < 3; i++) {
+        charge_carte(HERBES[i][0], HERBES[i][1], HERBES[i][2], HERBES[i][3]);
+        for (int k = 0; k < 20; k++) image_monde();
+        for (int k = 0; k < 2; k++) fait_un_pas(&HEROS, HERBES[i][3], 2);
+        for (int k = 0; k < 20; k++) image_monde();
+    }
+    boucle_monde();
 #endif
 #if VITRINE == 10 // les veillées, puis ce qu'on trouve en route
     fondu = 16;

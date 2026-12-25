@@ -101,7 +101,7 @@ static void essais_annexes(void) {
         ev_colombe();
         n += drapeau(FL_DX1 + i);
     }
-    STEP(5, n == 4 && partie.objets[IT_DIAPOR] == 10 && partie.objets[IT_INFUS] == 20);
+    STEP(5, n == 4 && partie.objets[IT_DIAPOR] == 3 && partie.objets[IT_INFUS] == 3);
     static const u16 K1[] = {T_A, T_B, 0}, K2[] = {T_A, T_A, T_B, 0}, K3[] = {T_B, 0}, K4[] = {T_A, T_B, 0},
                      K5[] = {T_START, T_A, T_A, T_A, T_B, 0};
     partie_riche();
@@ -127,6 +127,101 @@ static void essais_annexes(void) {
     presse(K2);
     menu_sac(0, &t);
     STEP(9, partie.equipe[0].pv == pv_max(&partie.equipe[0]) / 2);
+    { // livre, éclat, page, thé : chacun sert une fois, et refuse quand il n'a rien à faire
+        partie_riche();
+        fondu = 0;
+        Echo *m = &partie.equipe[0];
+        *m = nouvel_echo(0, 5);
+        int k = CAPACITE_LIVRE[2], a = 0;
+        a += fait_grandir(m, IT_LIVRE + 2) && !fait_grandir(m, IT_LIVRE + 2);
+        for (int i = 0; i < 4; i++) a += m->capacites[i] == k;
+        a += !fait_grandir(m, IT_ECLAT) && m->espece == 0;
+        a += fait_grandir(m, IT_PAGE) && m->niveau == 6;
+        a += fait_grandir(m, IT_ECLAT) && m->espece == 1 && !fondu;
+        m->talent = 30;
+        a += fait_grandir(m, IT_THE) && m->talent == 31 && !fait_grandir(m, IT_THE);
+        nombre_de(IT_FIL) = 1;
+        a += nombre_de(IT_FIL) == 1 && partie.objets_suite[IT_FIL - 16] == 1;
+        if (a != 7) bilan[60] = 0xBAD0 | a, ok = 0;
+        STEP(9, a == 7 && ok);
+    }
+    { // Grelot d'écoute : la moitié de l'expérience sans combattre, rien pour les autres
+        partie_riche();
+        charge_carte(MAP_PORT, 18, 8, 0);
+        fondu = 0;
+        for (int i = 0; i < 3; i++) partie.equipe[i] = nouvel_echo(i * 3, i ? 20 : 60);
+        nombre_de(IT_GRELOT) = 0;
+        partie.equipe[1].porte = IT_GRELOT + 1;
+        Echo w = nouvel_echo(9, 5);
+        combat(0, &w);
+        int a = partie.equipe[0].xp > 0 && partie.equipe[1].xp == partie.equipe[0].xp / 2 && !partie.equipe[2].xp;
+        reprend_objet(&partie.equipe[1]);
+        a += nombre_de(IT_GRELOT) == 1 && !partie.equipe[1].porte;
+        if (a != 2) bilan[60] = 0xBAD10 | a, ok = 0;
+    }
+    { // les objets de la version 7 : comptés à part, portés, soignants, et les Diapasons qui ont leur préférence
+        partie_riche();
+        int a = 0;
+        Echo *m = &partie.equipe[0];
+        for (int i = 0; i < NB_OBJETS; i++) nombre_de(i) = i + 1;
+        for (int i = 0; i < NB_OBJETS; i++) a |= (nombre_de(i) != i + 1) << 20;
+        sauvegarde();
+        memset(&partie, 0, sizeof partie);
+        a |= (!charge_partie() || nombre_de(IT_GLIVRE_VERBE) != IT_GLIVRE_VERBE + 1) << 0;
+        partie.magie = VERSION(6); // une partie d'avant : elle s'ouvre, sans les objets nouveaux
+        partie.controle = somme(&partie, TAILLE_V6);
+        ecrit_sauvegarde(&partie, sizeof partie);
+        a |= (!charge_partie() || nombre_de(IT_GRELOT) != IT_GRELOT + 1 || nombre_de(IT_MEDAILLON) || nombre_de(IT_GLIVRE)) << 1;
+        nombre_de(IT_GANT) = nombre_de(IT_CAPE) = 1;
+        confie_objet(m, IT_GANT);
+        confie_objet(m, IT_CAPE);
+        a |= (!porte(m, IT_CAPE) || nombre_de(IT_CAPE) || nombre_de(IT_GANT) != 1) << 2;
+        m->pv = 1;
+        a |= (!soigne_echo(m, IT_BISCUIT) || m->pv != 16 || !soigne_echo(m, IT_SOUPE) || m->pv != pv_max(m)) << 3;
+        a |= (soigne_echo(m, IT_VIF) || soigne_echo(m, IT_MIEL)) << 4;
+        m->pv = 0;
+        a |= (soigne_equipe(40) || soigne_echo(m, IT_BISCUIT) || !soigne_echo(m, IT_VIF) || m->pv != pv_max(m)) << 5;
+        a |= (!empechement(IT_GOURDE, 0) || !empechement(IT_GANT, 1) || empechement(IT_PANIER, 1) != 0) << 6;
+        memset(partie.objets_plus, 0, 64);
+        memset(partie.objets_suite, 0, 14);
+        memset(partie.objets, 0, 16);
+        partie.lumens = 5000;
+        m->porte = 0;
+        static const u16 ACHAT[] = {T_GAUCHE, T_GAUCHE, T_GAUCHE, T_A, T_B, 0}, DON[] = {T_A, T_A, T_A, T_A, T_B, 0};
+        presse(ACHAT); // le premier du rayon À donner : le Bonnet chaud
+        menu_marche();
+        a |= (nombre_de(IT_BONNET) != 1 || partie.lumens != 5000 - prix_de(IT_BONNET)) << 12;
+        presse(DON);
+        menu_sac(0, &t);
+        a |= (!porte(m, IT_BONNET) || nombre_de(IT_BONNET)) << 13;
+        nombre_de(IT_FUMEE) = 1; // la fumée met fin à un combat sauvage, et se consomme
+        Echo w = nouvel_echo(9, 5);
+        dresseur = 0;
+        a |= (empechement(IT_FUMEE, 1) != 0) << 14;
+        entre_en_scene(&allie, m, 1);
+        entre_en_scene(&adverse, &w, 0);
+        tours_passes = 0;
+        a |= (force_du_diapason(IT_DIAVIF) != 4 || force_du_diapason(IT_DIAVOILE) != 1) << 7;
+        tours_passes = adverse.usure = 1;
+        a |= (force_du_diapason(IT_DIAVIF) != 1 || force_du_diapason(IT_DIAVOILE) != 3) << 8;
+        adverse.usure = 0;
+        en_combat = 1;
+        w.porte = IT_RUBAN + 1; // il survit une fois, à un point de vie, puis plus
+        while (w.pv == pv_max(&w)) allie.souffle = 10, attaque(&allie, &adverse, CAPACITE_LIVRE[7]);
+        a |= (w.pv != 1) << 9;
+        while (w.pv == 1) allie.souffle = 10, attaque(&allie, &adverse, CAPACITE_LIVRE[7]);
+        a |= (w.pv != 0) << 10;
+        m->pv = pv_max(m) / 2; // la mousse et l'harmonica, en fin de tour
+        w.pv = 5;
+        m->porte = IT_MOUSSE + 1;
+        w.porte = IT_HARMONICA + 1;
+        allie.souffle = adverse.souffle = 2;
+        int h = m->pv;
+        fin_de_tour();
+        a |= (m->pv != h + pv_max(m) / 16 + 1 || allie.souffle != 5 || adverse.souffle != 6) << 11;
+        en_combat = 0;
+        if (a) bilan[12] = 0x700000 | a, ok = 0; // un bit par contrôle : l'essai s'arrête là
+    }
     partie_riche();
     presse(K4);
     menu_marche();
@@ -211,10 +306,10 @@ static void essais_annexes(void) {
                     partie.equipe[i].pv = 3; // triche : jamais de perte
             int it = 0, i2 = 0, l = 0, l2 = 0, h = 0, h2 = 0, c = partie.nb_equipe + partie.nb_refuge,
                 mo = partie.lumens;
-            for (int i = 0; i < NB_OBJETS; i++) it += partie.objets[i];
+            for (int i = 0; i < NB_OBJETS; i++) it += nombre_de(i);
             for (int i = 0; i < 6; i++) l += partie.equipe[i].niveau, h += partie.equipe[i].pv;
             triche_resultat(k, r);
-            for (int i = 0; i < NB_OBJETS; i++) i2 += partie.objets[i];
+            for (int i = 0; i < NB_OBJETS; i++) i2 += nombre_de(i);
             for (int i = 0; i < 6; i++) l2 += partie.equipe[i].niveau, h2 += partie.equipe[i].pv;
             int g = (i2 > it) + (l2 > l) + (partie.nb_equipe + partie.nb_refuge > c) + (partie.lumens > mo) +
                     (h2 > h);
@@ -224,7 +319,7 @@ static void essais_annexes(void) {
         }
     partie_riche();
     partie.lumens = 59999;
-    memset(partie.objets, 99, NB_OBJETS);
+    for (int i = 0; i < NB_OBJETS; i++) nombre_de(i) = 99;
     partie.nb_refuge = PLACES_REFUGE;
     charge_carte(MAP_PORT, 18, 8, 0);
     fondu = 0;
@@ -247,7 +342,7 @@ static void essais_annexes(void) {
         ev_club();
         partie.difficulte = 1;
         bilan[60] = partie.record_club << 16 | partie.victoires << 8 | partie.objets[IT_DIAPOR];
-        int a = partie.record_club == 6 && partie.objets[IT_DIAPOR] == 3 && partie.victoires == 6;
+        int a = partie.record_club == 6 && partie.objets[IT_DIAPOR] == 1 && partie.victoires == 6;
         int mo = partie.lumens;
         partie.nb_equipe = 1;
         partie.equipe[0] = nouvel_echo(SP_CAILLOCHE, 20);

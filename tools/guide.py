@@ -214,7 +214,7 @@ EQ = [
     ('Centre Pokémon', 'Halte', 'Maison rose au coeur. Gratuit.'),
     ('Boîtes du PC', 'Refuge', 'Dans chaque Halte, 180 places.'),
     ('Pokédex', 'Carnet', 'Cadeaux chez Colombe à 30, 60, 100 et 161.'),
-    ('Boutique', 'Marché', 'Toit jaune. On paie en lumens.'),
+    ('Boutique', 'Marché', 'Toit jaune. Baumes, et des livres à chaque Lueur.'),
     ('Champions et badges', 'Gardiens et Lueurs', 'Quatre dans l’acte I.'),
     ('Types', 'Humeurs', 'Six qui forment une roue, plus Neutre.'),
     ('PP', 'Souffle', '10 points, 3 reviennent par tour, plein à chaque combat.'),

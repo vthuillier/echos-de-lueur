@@ -93,6 +93,7 @@ static void menu_refuge(void) {
                 ecrit(14, 123, formate("%s partira", ESPECES[partie.refuge[c].espece].nom), ENCRE);
                 ecrit(14, 136, "pour toujours.", ROUGE);
                 if (choisit(150, 100, 84, S, 2, 0, 1) == 1) {
+                    reprend_objet(&partie.refuge[c]); // il part, l'objet reste
                     retire_du_refuge(c);
                     joue_son(SON_BAISSE);
                 }

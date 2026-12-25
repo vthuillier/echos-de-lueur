@@ -30,7 +30,31 @@ void charge_decor(const u32 *s, u32 n) { dma(s, VRAM, n); }
 
 void charge_decor_en(u32 t, const u32 *s, u32 n) { dma(s, VRAM + t * 32, n); }
 
-void charge_sprites(u32 t, const u32 *s, u32 n) { dma(s, VRAM + 0x10000 + t * 32, n); }
+// Dessins de sprites en attente. La mémoire vidéo change tout de suite, la place et le sens des sprites seulement à
+// l'image suivante : sans attendre, un personnage montre pendant une image son nouveau dessin à son ancienne place.
+#define ATTENTE_MAX 24
+static struct {
+    const u32 *s;
+    u16 t, n;
+} attente[ATTENTE_MAX];
+static u8 en_attente;
+
+static void charge_attente(void) {
+    for (int i = 0; i < en_attente; i++) dma(attente[i].s, VRAM + 0x10000 + attente[i].t * 32, attente[i].n);
+    en_attente = 0;
+}
+
+void charge_sprites(u32 t, const u32 *s, u32 n) {
+    charge_attente(); // l'ordre des demandes est respecté
+    dma(s, VRAM + 0x10000 + t * 32, n);
+}
+
+void charge_sprites_avec(u32 t, const u32 *s, u32 n) {
+    if (en_attente == ATTENTE_MAX) charge_attente();
+    attente[en_attente].s = s;
+    attente[en_attente].t = t;
+    attente[en_attente++].n = n;
+}
 
 void console_init(void) {
     R16(0x204) = 0x4317;
@@ -121,6 +145,7 @@ void console_image(void) {
     __asm__ volatile("swi 5" ::: "r0", "r1", "r2", "r3", "memory");
     dma(palout, 0x05000000, 256);
     dma(oam, 0x07000000, 256);
+    charge_attente();
     for (int i = 0; i < 3; i++) { // le plan 0 est derrière : c'est le dernier calque de la console
         R16(0x1C - i * 4) = decalage_x + ecart_x[i];
         R16(0x1E - i * 4) = decalage_y + ecart_y[i];

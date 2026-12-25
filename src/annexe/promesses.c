@@ -13,7 +13,7 @@ typedef struct {
 } Promesse;
 
 static const Promesse PROMESSES[NB_PROMESSES] = {
-    {"Le marin de Brumeval", "Aller à Port-Question et revenir avant la nuit.", 1, IT_BOUFFEE, 5,
+    {"Le marin de Brumeval", "Aller à Port-Question et revenir avant la nuit.", 1, IT_BOUFFEE, 2,
      "MARIN|Hier soir encore, le Grand Phare éclairait la baie. Mon frère tient un bateau à Port-Question. "
      "Je "
      "voudrais savoir s'il va bien. Mais les chemins sont noirs, maintenant.",
@@ -27,7 +27,7 @@ static const Promesse PROMESSES[NB_PROMESSES] = {
      "MARIN|Ah, tu étais là, de l'autre côté du quai ? Je ne t'ai pas vu. Bon. Tant mieux.",
      "MARIN|Il n'y a pas d'autre côté du quai, @. J'ai fait le tour. Dis-le-moi, la prochaine fois.",
      "MARIN|Mon frère a accroché une lampe à son bateau. Il dit que c'est pour toi."},
-    {"La fille de Soindre", "Laisser ton premier Écho se reposer pendant 5 combats gagnés.", 5, IT_SBAUME, 3,
+    {"La fille de Soindre", "Laisser ton premier Écho se reposer pendant 5 combats gagnés.", 5, IT_SBAUME, 1,
      "FILLE|Baptiste dit que prendre soin de quelqu'un, ce n'est pas lui donner tout ce qu'il réclame. Ton "
      "premier Écho réclame toujours d'y aller. Regarde ses pattes.",
      "Promettre de le laisser au repos pendant 5 combats ?",
@@ -40,7 +40,7 @@ static const Promesse PROMESSES[NB_PROMESSES] = {
      "FILLE|De la boue de promenade ? Bon. Si tu le dis.",
      "FILLE|Baptiste a vu tes combats, @. J'avais cru à la boue de promenade. Je me suis sentie bête.",
      "FILLE|Il me fait la fête quand il me voit. Il a compris, je crois."},
-    {"Le grand-père de Noé", "Garder le secret de Noé.", 1, IT_DIAPOR, 5,
+    {"Le grand-père de Noé", "Garder le secret de Noé.", 1, IT_DIAPOR, 2,
      "GRAND-PÈRE|Noé est mon petit-fils. Il veut tant qu'on lui dise qu'il est fort qu'il oublie de demander "
      "comment le devenir. Je sais une chose sur lui. Tu saurais la garder ?",
      "Promettre de garder le secret ?",
@@ -56,7 +56,7 @@ static const Promesse PROMESSES[NB_PROMESSES] = {
      "GRAND-PÈRE|La petite m'a tout raconté, @. Le secret, je te l'aurais pardonné. Le mensonge, c'est plus "
      "long.",
      "GRAND-PÈRE|Hier, il a envoyé la lettre. Une seule. Claude a répondu trois pages."},
-    {"L'ancien de Franchecombe", "Ne fuir aucun combat, dix fois de suite.", 10, IT_SOUVENIR, 3,
+    {"L'ancien de Franchecombe", "Ne fuir aucun combat, dix fois de suite.", 10, IT_SOUVENIR, 1,
      "ANCIEN|Un jour, Claude nous a dit que la digue allait céder. Personne ne voulait l'entendre. On l'a "
      "réparée quand même. Elle a tenu, parce que personne n'est parti.",
      "Promettre de ne pas fuir pendant 10 combats ?",
@@ -69,7 +69,7 @@ static const Promesse PROMESSES[NB_PROMESSES] = {
      "ANCIEN|Il y a beaucoup de gens qui courent, c'est vrai.",
      "ANCIEN|C'était toi, @. Une digue, ça cède toujours par le petit trou qu'on a caché.",
      "ANCIEN|J'ai gravé ton nom sur la digue. Tout petit. Mais du côté de l'eau."},
-    {"Le vieux du Sentier", "Gagner la confiance de 3 Échos sauvages en leur parlant.", 3, IT_DIAP, 10,
+    {"Le vieux du Sentier", "Gagner la confiance de 3 Échos sauvages en leur parlant.", 3, IT_DIAP, 3,
      "ANCIEN|Les Échos naissent des mots qu'on se dit. Un Diapason les accorde quand ils fatiguent. Mais "
      "avant "
      "les Diapasons, tu sais comment on faisait ? On leur parlait.",
@@ -79,7 +79,7 @@ static const Promesse PROMESSES[NB_PROMESSES] = {
      "ANCIEN|Trois Échos, rien qu'avec des mots. Prends ton temps.",
      "ANCIEN|Trois ! On les entend chanter jusqu'ici. Tu vois, ça marche encore.", "", "", "", "",
      "ANCIEN|Depuis ton passage, ils s'approchent de mon banc. On discute."},
-    {"Claude", "Dire à Claude quand il se trompe.", 1, IT_DIAPET, 2,
+    {"Claude", "Dire à Claude quand il se trompe.", 1, IT_DIAPET, 1,
      "CLAUDE|Je peux te demander quelque chose ? Je parle avec assurance même quand j'ai tort. J'aimerais "
      "que "
      "quelqu'un me le dise.",
@@ -246,7 +246,7 @@ static void ev_promesse_secret(void) { parle_promesse(P_SECRET); }
 static void ev_promesse_fuir(void) { parle_promesse(P_FUIR); }
 
 static void ev_promesse_parler(void) {
-    if (!partie.nb_equipe || !partie.objets[IT_DIAP]) {
+    if (!partie.nb_equipe || !nombre_de(IT_DIAP)) {
         dit("ANCIEN|Les Échos naissent des mots qu'on se dit. Affaiblis-les, puis fais sonner un Diapason. "
             "S'ils "
             "sont d'accord, ils te suivent.");

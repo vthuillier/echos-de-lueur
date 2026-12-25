@@ -58,7 +58,7 @@ static void attaque(Camp *a, Camp *d, int k) {
             images_combat(1);
         }
     a->x = o;
-    if (hasard(100) >= v->precision) {
+    if ((int)hasard(100) >= v->precision + (porte(a->echo, IT_LOUPE) ? 10 : 0)) {
         joue_son(SON_RATE);
         message("Raté !");
         return;
@@ -78,10 +78,14 @@ static void attaque(Camp *a, Camp *d, int k) {
         if (humeur == ESPECES[a->echo->espece].type) dm = dm * 5 / 4;
         dm = dm * (85 + hasard(16)) / 100;
         if (d->de_dos && !partie.difficulte) dm = dm * 3 / 4;
-        int cr = !hasard(16);
+        if (porte(a->echo, IT_EMBLEME + humeur)) dm = dm * 6 / 5; // six objets, dans l'ordre des humeurs
+        if (porte(a->echo, IT_GANT)) dm = dm * 11 / 10;
+        if (porte(d->echo, IT_ECHARPE)) dm = dm * 7 / 8;
+        int cr = !hasard(porte(a->echo, IT_TREFLE) ? 8 : 16);
         if (cr) dm = dm * 3 / 2;
         if (dm < 1) dm = 1;
-        int h0 = d->echo->pv;
+        int h0 = d->echo->pv, tient = porte(d->echo, IT_RUBAN) && h0 > 1 && h0 == pv_max(d->echo) && dm >= h0;
+        if (tient) dm = h0 - 1;
         d->echo->pv = h0 > dm ? h0 - dm : 0;
         h0 -= d->echo->pv;
         joue_son(cr || e == 3 ? SON_FRACAS : SON_COUP);
@@ -102,6 +106,7 @@ static void attaque(Camp *a, Camp *d, int k) {
         if (cr) message("Coup critique !");
         if (e == 3) message("C'est très efficace !");
         if (e == 1) message("Ce n'est pas très efficace...");
+        if (tient) message(formate("%s tient bon, grâce à son ruban !", dn));
         if (v->effet == EF_DRAIN && a->echo->pv < pv_max(a->echo)) {
             int x = pv_max(a->echo), h = a->echo->pv + h0 / 2 + 1;
             a->echo->pv = h > x ? x : h;
@@ -139,7 +144,9 @@ static void attaque(Camp *a, Camp *d, int k) {
             message(formate("La Défense de %s baisse !", dn));
             break;
         case EF_TROUBLE:
-            if (!d->trouble) {
+            if (porte(d->echo, IT_BONNET))
+                message(formate("Son bonnet protège %s.", dn));
+            else if (!d->trouble) {
                 d->trouble = 2 + hasard(3);
                 joue_son(SON_BAISSE);
                 affiche_etats();
@@ -148,7 +155,9 @@ static void attaque(Camp *a, Camp *d, int k) {
                 message("Sans effet.");
             break;
         case EF_USURE:
-            if (!d->usure) {
+            if (porte(d->echo, IT_CAPE))
+                message(formate("Sa cape protège %s.", dn));
+            else if (!d->usure) {
                 d->usure = 1;
                 joue_son(SON_BAISSE);
                 affiche_etats();

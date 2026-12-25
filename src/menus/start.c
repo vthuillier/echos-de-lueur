@@ -48,8 +48,15 @@ static void menu_start(void) {
             recharge_monde();
             break;
         case 1:
-            menu_sac(0, &t);
-            recharge_monde();
+            switch (menu_sac(0, &t)) {
+                case IT_FIL: suit_le_fil(); break;
+                case IT_APPAT:
+                    recharge_monde();
+                    dessine_monde(); // le combat s'ouvre sur la carte
+                    lance_rencontre();
+                    break;
+                default: recharge_monde();
+            }
             break;
         case 2:
             menu_carnet();

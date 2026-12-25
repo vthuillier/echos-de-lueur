@@ -86,8 +86,12 @@ static void menu_guide(void) {
                 "quelle Halte, la maison rose au coeur.");
         }
         if (r == 3) {
-            dit("CLAUDE|Gagner donne de l'expérience à toute l'équipe, même au banc. À certains niveaux, un "
-                "Écho apprend une capacité ou se transforme.");
+            dit("CLAUDE|Seuls les Échos qui se battent gagnent de l'expérience. À certains niveaux, ils "
+                "apprennent une capacité ou se transforment.");
+            dit("CLAUDE|Le Marché vend aussi des livres, qui enseignent une capacité, et l'Éclat d'éveil, qui "
+                "fait évoluer plus tôt. Il s'agrandit à chaque Lueur.");
+            dit("CLAUDE|Chaque Écho peut garder un objet sur lui : Sac, rayon À donner. Gauche et droite changent "
+                "de rayon.");
             dit("CLAUDE|Bloqué contre quelqu'un ? Change l'ordre dans Équipe, cherche une humeur Forte, ou "
                 "gagne deux niveaux dans l'herbe. Et demande-moi où aller, je sais le niveau conseillé.");
         }

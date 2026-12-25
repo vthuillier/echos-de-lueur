@@ -434,8 +434,8 @@ TTTTTTTvvTTTTTTTTT''',
         '1': ev('vieux', 0, 'promesse_parler'),
         '2': tr('fille', 3, 'lila', 5),
         '3': tr('gars', 3, 'tom', 3),
-        '4': item('Baume', 4),
-        '5': item('Diapason', 3),
+        '4': item('Baume', 1),
+        '5': item('Diapason', 2),
     },
     links={'v': ('brumeval', '^'), '^': ('port', 'v')},
     wild=[('Bavardeau', 2, 4, 35), ('Germot', 2, 4, 30), ('Gribouï', 3, 5, 20), ('Chutmite', 3, 5, 15)],
@@ -459,9 +459,9 @@ TT...:....x:xx.S..4.~~~~~~~~
 TT..,:_____:_____.@.~~~~~~~~
 TT...:___________....~~~~~~~
 TT...:__!_____!__....TTTTTTT
-TT...::::::::::::::::::::::>
+TT...:::::::::::::::::::::1>
 TT....:__________.::::::::::>
-TT..S.:.............1.TTTTTT
+TT..S.:...............TTTTTT
 TT.Cxxxx.:.Mxxxx....,.TTTTTT
 TT.xxxxx.:.xxxxx.....,TTTTTT
 TT.xxxxx.:.xxxxx.2....TTTTTT
@@ -484,7 +484,15 @@ TTTTTTTTvvTTTTTTTTTTTTTTTTTT''',
         '4': ev('octave', 0, 'octave', show='FIN'),
     },
     doors=[('chaum2',), ('phare1',), ('halte',), ('marche',)],
-    links={'v': ('sentier', '^'), '>': ('bois', '<')},
+    links={
+        'v': ('sentier', '^'),
+        '>': (
+            'bois',
+            '<',
+            'L1',
+            "REFLET|Hé ! On ne passe pas. Tant que ce phare n'éclaire rien, le bois est à nous. Va donc voir Isidore, si ça t'amuse.",
+        ),
+    },
     signs=["Phare de la Curiosité. Gardien : Isidore.", "Halte à gauche, marché à droite, questions partout."],
 )
 M(
@@ -516,7 +524,7 @@ TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT''',
         '3': tr('gars', 1, 'abel', 4),
         '4': tr('reflet', 0, 'ref2', 3),
         '5': item("Diapason d'or", 1),
-        '6': item('Grand baume', 1),
+        '6': item('Livre du Chaos', 1),
         '7': item('Souvenir', 1),
         '8': ev('eRacinelle', 0, 'legend', show='CHAMP', hide='LG_R'),
     },
@@ -607,8 +615,8 @@ wwwwwwwwvvwwwwwwwwwwwwww''',
         '2': tr('reflet', 2, 'ref3', 5),
         '3': ev('noe', 0, 'noe_cave', hide='NOE2', sight=4),
         '4': item("Diapason d'or", 2),
-        '5': item('Souvenir', 1),
-        '6': item('Grand baume', 2),
+        '5': item('Livre des Rêves', 1),
+        '6': item('Grand baume', 1),
     },
     links={'v': ('franche', '^'), '^': ('soindre', 'v')},
     wild=[('Cailloche', 14, 17, 35), ('Médusonge', 14, 17, 25), ('Bugule', 14, 18, 25), ('Chutmite', 14, 16, 15)],
@@ -685,13 +693,20 @@ TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT''',
     npc={
         '1': tr('fille', 2, 'zoe', 5),
         '2': tr('vieux', 0, 'paul', 3),
-        '3': item('Souvenir', 2),
+        '3': item("Éclat d'éveil", 1),
         '5': ev('colombe', 0, 'camp'),
         '6': item("Diapason d'or", 3),
         '7': ev('noe', 2, 'noe_gate', hide='L4'),
         '8': ev('eTempêtrice', 0, 'legend', show='CHAMP', hide='LG_T'),
     },
-    doors=[('tour1',), ('grand',)],
+    doors=[
+        ('tour1',),
+        (
+            'grand',
+            'L4',
+            "CLAUDE|Le Grand Phare reste fermé tant qu'il nous manque une Lueur. La quatrième est tout en haut de la Tour Miroir, juste à l'ouest.",
+        ),
+    ],
     links={'<': ('soindre', '>')},
     wild=[
         ('Orateigle', 22, 25, 20),
@@ -710,13 +725,13 @@ M(
     rows='''
 wwwwwwwwwwwwwwww
 wwwwwwwwwwwwwwww
-wbbd______p_mcww
-ww_____________w
-ww__rrrrr__tt__w
-ww__rrrrr__tt__w
-ww__rrrrr__1___w
-wwp____________w
-www____DD_____ww
+wbbd_hh_u__iii_w
+w______________w
+w___rrrrr__tt__w
+w___rrrrr__tt__w
+w___rrrrr__1___w
+wj____________pw
+wq_____DD_____fw
 wwwwwwwwwwwwwwww''',
     npc={'1': ev('papa', 0, 'papa')},
     **I,
@@ -727,14 +742,14 @@ M(
     rows='''
 wwwwwwwwwwwwwwww
 wwwwwwwwwwwwwwww
-wbbbmm____mmbbbw
+wbbbmm_gg_mmbbbw
 w______________w
 w______1_______w
 w____tttt______w
 w______________w
-w__2_rrrr__p_p_w
-w____rrrr______w
-w______DD______w
+wu_2__rrrr_____w
+wj____rrrr__nn_w
+wp_____DD_____pw
 wwwwwwwwwwwwwwww''',
     npc={'1': ev('colombe', 0, 'colombe'), '2': ev('noe', 3, 'noe_lab', hide='NOE1')},
     **I,
@@ -745,13 +760,13 @@ M(
     rows='''
 wwwwwwwwwwwwwwww
 wwwwwwwwwwwwwwww
-wp_mm______bb_pw
+wpaam_g___dd_ddw
 w____1___3_____w
-w___cccc____tt_w
+w___cccc_______w
 w____________2_w
-w___rrrr_______w
-wp__rrrr______pw
-w_____DD_______w
+wnn__rrrr__nn__w
+wp___rrrr__nn__w
+wj____DD______pw
 wwwwwwwwwwwwwwww''',
     npc={'1': ev('dame', 0, 'halte'), '2': ev('gars', 2, 'halte_tip'), '3': ev('livre', 0, 'annonces')},
     **I,
@@ -762,13 +777,13 @@ M(
     rows='''
 wwwwwwwwwwwwwwww
 wwwwwwwwwwwwwwww
-wbbb__bbbbb__bbw
+weeegg_eeeee_eew
 w___1__________w
-w__ccc__bb__bb_w
-w_______bb__bb_w
-w______________w
-wp____________pw
-w_____DD_______w
+w__ccc__ee__ee_w
+w_______ee__ee_w
+wq___rrrr______w
+wqq__rrrr___fffw
+wp____DD_____ffw
 wwwwwwwwwwwwwwww''',
     npc={'1': ev('gars', 0, 'marche')},
     **I,
@@ -776,12 +791,12 @@ wwwwwwwwwwwwwwww''',
 HOUSE = '''
 wwwwwwwwwwwwwwww
 wwwwwwwwwwwwwwww
-wbb_d____p__bbww
-ww_____________w
-ww__rrrr___tt__w
-ww__rrrr_1_tt__w
-ww_____________w
-www___DD______ww
+wbbud_hh__p_bbbw
+w______________w
+w___rrrr___tt__w
+w___rrrr_1_tt__w
+w______________w
+wj____DD______pw
 wwwwwwwwwwwwwwww'''
 M(
     'chaum1',
@@ -841,9 +856,9 @@ wwwwwwwwwwwwwww
 wbbp___1___pbbw
 w_____rrr_____w
 w_____rrr_____w
-wwwwww_6_wwwwww
-wwwwww_r_wwwwww
-w_2____3____4_w
+wwwwwww6wwwwwww
+wwwwwwwrwwwwwww
+w_2_3_______4_w
 w_____________w
 w_____rrr_____w
 w_5___rrr____pw
@@ -853,7 +868,7 @@ wwwwwwwwwwwwwww''',
         '1': ev('verane', 0, 'verane'),
         '2': ev('statue', 0, 'statue1'),
         '3': ev('statue', 0, 'statue2'),
-        '6': ev('statue', 0, 'porte', hide='PORTE'),
+        '6': ev('statue', 0, 'porte', hide='PORTE', barre='1'),
         '4': ev('statue', 0, 'statue3'),
         '5': tr('fille', 3, 'marin2', 4),
     },
@@ -922,7 +937,7 @@ w3__wwwwwwwwwwwww
 w______________<w
 w__k____k_______w
 wwwwwwwwwwwwwwwww''',
-    npc={'1': tr('reflet', 3, 'ref6', 5), '2': tr('reflet', 2, 'ref5', 3), '3': item('Grand baume', 3)},
+    npc={'1': tr('reflet', 3, 'ref6', 5), '2': tr('reflet', 2, 'ref5', 3), '3': item('Livre de riposte', 1)},
     links={'<': ('tour1', '>'), '>': ('tour3', '<')},
     **T,
 )

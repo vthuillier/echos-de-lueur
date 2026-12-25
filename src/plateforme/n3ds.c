@@ -67,6 +67,8 @@ void charge_decor_en(u32 t, const u32 *s, u32 n) { range_tuiles(tuiles_decor, de
 
 void charge_sprites(u32 t, const u32 *s, u32 n) { range_tuiles(tuiles_sprites, sprite_change, t, s, n); }
 
+void charge_sprites_avec(u32 t, const u32 *s, u32 n) { charge_sprites(t, s, n); } // rien ne s'affiche avant console_image
+
 // ---- les textures
 #define COTE_PLAN 512   // 256 pixels du jeu
 #define COTE_ATLAS 1024 // 49 cases de 136 : un sprite de 64 pixels, et 4 pixels transparents tout autour

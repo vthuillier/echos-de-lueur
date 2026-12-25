@@ -24,9 +24,24 @@ static int capture_forcee(void) {
 #endif
 }
 
+static u8 tours_passes; // depuis le début du combat
+
+// Force d'un Diapason, selon le moment pour ceux qui ont leur préférence.
+static int force_du_diapason(int it) {
+    switch (it) {
+        case IT_DIAPET: return 4;
+        case IT_DIAPOR:
+        case IT_DIATENDRE: return 2;
+        case IT_DIANUIT: return fait_nuit() || carte->sombre ? 3 : 1;
+        case IT_DIAVIF: return tours_passes ? 1 : 4;
+        case IT_DIAVOILE: return adverse.trouble || adverse.usure ? 3 : 1;
+    }
+    return 1;
+}
+
 // Fait sonner un Diapason. Rend 1 si l'Écho accepte.
 static int capture(int it) {
-    int gold = it == IT_DIAPET ? 4 : it == IT_DIAPOR ? 2 : 1;
+    int gold = force_du_diapason(it);
     int mx = pv_max(adverse.echo),
         r = ESPECES[adverse.echo->espece].facilite * (3 * mx - 2 * adverse.echo->pv) / (3 * mx) * gold;
     if (adverse.trouble || adverse.usure) r = r * 3 / 2;
@@ -62,6 +77,7 @@ static int capture(int it) {
         images_combat(1);
     }
     adverse.y = y;
+    if (it == IT_DIATENDRE) adverse.echo->pv = pv_max(adverse.echo);
     message(formate("%s s'accorde à toi !", nom_de(adverse.echo)));
     return 1;
 }

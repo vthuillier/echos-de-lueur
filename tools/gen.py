@@ -4,7 +4,7 @@ import sys, os, numpy as np
 from collections import deque
 from pix import png, rgb, rgb15, Art, iris
 import tiles as T, creatures as K, content as C, contenu2, villes, fin, route, bestiaire, mots, langue, tableaux, lumieres, decors
-import instruments, musique, partition
+import instruments, musique, partition, objets
 
 OUT = []
 w = OUT.append
@@ -128,9 +128,22 @@ w(
 )
 w(
     'static const Objet OBJETS[]={'
-    + ','.join('{%s,%d,%s}' % (cstr(a), b, cstr(c)) for a, b, c in C.ITEMS)
-    + f'}};\n#define NB_OBJETS {len(C.ITEMS)}\nenum{{IT_DIAP,IT_DIAPOR,IT_BAUME,IT_GBAUME,IT_SOUVENIR,IT_BOUFFEE,IT_DIAPET,IT_SBAUME,IT_ENCENS,IT_INFUS}};'
+    + ','.join('{%s,%d,%s,%d,%d}' % (cstr(a), b, cstr(c), *r) for (a, b, c), r in zip(C.ITEMS, objets.RANGEMENT))
+    + f'}};\n#define NB_OBJETS {len(C.ITEMS)}\nenum{{IT_DIAP,IT_DIAPOR,IT_BAUME,IT_GBAUME,IT_SOUVENIR,IT_BOUFFEE,IT_DIAPET,IT_SBAUME,IT_ENCENS,IT_INFUS,'
+    + 'IT_ECLAT,IT_PAGE,IT_LIVRE,IT_THE=IT_LIVRE+8,IT_TISANE,IT_SIROP,IT_CIRE,IT_FIL,IT_GRELOT,'
+    + ','.join('IT_' + x[0] for x in objets.SUITE)
+    + '};'
+    + 'static const u8 CAPACITE_LIVRE[8]={' + ','.join(str(C.MI[n]) for n in C.LIVRES) + '};'
+    + 'static const u8 CAPACITE_GRAND_LIVRE[6]={' + ','.join(str(C.MI[n]) for n in objets.GRANDS_LIVRES) + '};'
 )
+assert len(C.ITEMS) <= 94
+w('enum{R_TOUT,R_DIAPASONS,R_SOINS,R_COMBAT,R_DONNER,R_PROGRES,R_DIVERS,NB_RAYONS};')
+w('static const char*const NOMS_RAYONS[]={' + ','.join(map(cstr, objets.RAYONS)) + '};')
+# l'ordre d'affichage : par rayon, puis du moins cher au plus cher
+arr('u8', 'ORDRE_OBJETS', sorted(range(len(C.ITEMS)), key=lambda i: (objets.RANGEMENT[i][0], C.ITEMS[i][1], i)))
+arr('u32', 'objet_grand', [x for a in objets.DESSINS for x in t8(objets.grand(a))])
+arr('u32', 'objet_petit', [x for a in objets.DESSINS for x in t8(objets.petit(a))])
+arr('u16', 'objet_pal', [rgb15(c) for a in objets.DESSINS for c in a.pal])
 IT = {x[0]: i for i, x in enumerate(C.ITEMS)}
 TK = list(C.TRAINERS)
 w('enum{' + ','.join('TR_' + k.upper() for k in TK) + '};')
@@ -166,13 +179,15 @@ STAMP = {
     'B': ('B', 5, 4, 3, 'house'),
     'G': ('G', 5, 4, 1, 'mine'),
 }
+# milieu de la porte sur le dessin, en pixels ; 40 pour les maisons
+PORTE = {'light': 32, 'moulin': 32, 'tower': 48}
 GR = '.,:_~'
 WARP = '<>^v'
-FURN = 'btdcpmks#'
+MEUBLES = 'btdcpmks#aneqfghiuj'  # voir furn() dans tools/tiles.py
 
 
 class Jeu:
-    """Un jeu de 1024 tuiles au plus. Chaque carte n'en utilise qu'un, chargé en arrivant."""
+    """Un jeu de 1024 tuiles au plus. Chaque carte a le sien, chargé en arrivant. La métatuile 0 est le vide autour."""
 
     def __init__(s):
         s.tix = {bytes(64): 0}
@@ -181,7 +196,7 @@ class Jeu:
         s.mlist = []
 
 
-JEUX = {m: Jeu() for m in (*T.OUT, 'int', 'cave', 'tower', 'phare', 'englouti', 'bibli', 'blanc')}  # un par ambiance
+JEUX = {k: Jeu() for k in C.MAPS}  # un par carte
 
 
 def tile(jeu, a):
@@ -268,8 +283,12 @@ for mi, (key, m) in enumerate(C.MAPS.items()):
     H = len(rows)
     rows = [r + r[-1] * (W - len(r)) for r in rows]
     outdoor = m['mood'] in T.OUT
-    jeu = JEUX[m['mood']]
+    jeu = JEUX[key]
     T.lieu = m['mood']
+    T.motif = (mi * 2 + (m['style'] == 'losanges')) % 3
+    vide = tile(jeu, np.full((1, 8, 8), 0 if outdoor else 14, np.uint8))
+    jeu.metas[(vide,) * 4 + (0,) * 8] = 0
+    jeu.mlist.append((vide,) * 4 + (0,) * 8)
     spot = None
     solid = np.zeros((H, W), int)
     kind = [list(r) for r in rows]
@@ -285,6 +304,7 @@ for mi, (key, m) in enumerate(C.MAPS.items()):
             if c in STAMP and outdoor:
                 stamps.append((x, y, c))
     foot = {}
+    decale = {}  # de quoi amener la porte dessinée juste au-dessus de la case où l'on entre
     for x, y, c in stamps:
         _, sw, sh, _, k = STAMP[c]
         for j in range(sh):
@@ -296,6 +316,7 @@ for mi, (key, m) in enumerate(C.MAPS.items()):
         dx = {'light': 1, 'moulin': 1}.get(k, 2)
         dx = next((i for i in range(sw) if rows[y + sh - 1][x + i] == ':'), dx)
         d = (x + dx, y + sh - 1)
+        decale[(x, y)] = dx * 16 + 8 - PORTE.get(k, 40)
         solid[d[1], d[0]] = 0
         doors.append(d)
     for y in range(H):
@@ -324,7 +345,7 @@ for mi, (key, m) in enumerate(C.MAPS.items()):
                         g = m['ground']
             elif not outdoor and c not in 'wr':
                 g = m['ground']
-            if c in 'T~wS=#!tbdcpmks':
+            if c in 'T~wS=!' or c in MEUBLES and (not outdoor or c in 't#'):
                 solid[y, x] = 1
             if c == 'S':
                 signs.append((x, y))
@@ -389,13 +410,13 @@ for mi, (key, m) in enumerate(C.MAPS.items()):
             'mine': ((40, 22, 1),),
             'tower': ((48, 94, 1), (48, 14, 0)),
         }[STAMP[c][4]]:
-            lueurs.append((x * 16 + dx, (y + STAMP[c][2]) * 16 - dy, grand))
+            lueurs.append((x * 16 + dx + decale[(x, y)], (y + STAMP[c][2]) * 16 - dy, grand))
         n, sw, sh, p, k = STAMP[c]
-        v = T.h2(x, y, mi) % 3  # trois façons de bâtir
+        v = T.h2(x, y, mi) % 12  # trois formes, quatre matériaux
         im = stamp(k, v)(n)
-        if k == 'house' and (v == 1 or n == 'A'):
+        if k == 'house' and (v % 3 == 1 or n == 'A') and n != 'C':
             lueurs.append((x * 16 + 63, (y + sh) * 16 - 72, 2))  # une cheminée qui fume
-        objs.append(((y + sh) * 16, x * 16, (y + sh) * 16 - im.shape[0], im, p, sh))
+        objs.append(((y + sh) * 16, x * 16 + decale[(x, y)], (y + sh) * 16 - im.shape[0], im, p, sh))
     done = set()
     for y in range(H):
         for x in range(W):
@@ -417,6 +438,11 @@ for mi, (key, m) in enumerate(C.MAPS.items()):
                 if im:
                     im = im()
                     objs.append(((y + 1) * 16, x * 16, (y + 1) * 16 - im.shape[0], im, 6 if c == '!' else 1, 1))
+                h = T.h2(x, y, 31 + mi)
+                if c == '.' and kind[y][x] == '.' and h % 7 == 0:
+                    im = T.broutille(m['mood'], h // 7)
+                    if im is not None:
+                        objs.append((y * 16 + 1, x * 16, y * 16, im, 1, 1))
                 if c == '=':
                     objs.append(
                         (
@@ -429,7 +455,7 @@ for mi, (key, m) in enumerate(C.MAPS.items()):
                         )
                     )
             else:
-                if c in 'btdcpmks#' or c in WARP or c == 'D':
+                if c in MEUBLES or c in WARP or c == 'D':
                     if c in '^v':
                         continue
                     im, pl = T.furn(c, T.h2(x, y, mi), lambda dx, dy: 0 <= y + dy < H and 0 <= x + dx < W and rows[y + dy][x + dx] == c)
@@ -522,13 +548,8 @@ for mi, (key, m) in enumerate(C.MAPS.items()):
                             ln = vif[t]
                         else:
                             avant = ln[1:, y * 16 : y * 16 + 16, x * 16 : x * 16 + 16].copy()
-                        g = T.tallg(t)
-                        a = g.copy()
-                        a[9:] = 0
-                        b = g.copy()
-                        b[:9] = 0
-                        put(1, a, x * 16, y * 16, 1)
-                        put(2, b, x * 16, y * 16, 1)
+                        libre = lambda dx, dy: 0 <= y + dy < H and 0 <= x + dx < W and rows[y + dy][x + dx] != '"'
+                        put(1, T.tallg(t, T.h2(x, y, mi) % 8, libre), x * 16, y * 16, 1)
                         ln = fixe
     pals = moods[m['mood']]
     # un seul numéro de palette par tuile
@@ -595,7 +616,6 @@ for nom, j in JEUX.items():
     metatuiles = [tuple(e & ~1023 | rang[e & 1023] for e in m) for m in j.mlist]
     j.tarr = [j.tarr[0]] + [j.tarr[i] for i in ordre]
     vives = [t for t in j.tarr if len(t) > 1]
-    print('tuiles', nom, len(j.tarr), 'dont animées', len(vives), 'métatuiles', len(metatuiles))
     assert len(j.tarr) <= 1024 and len(metatuiles) <= 4096, nom
     j.vives = len(vives)
     arr('u32', 'monde_' + nom, [x for t in j.tarr for x in t[0]])
@@ -604,10 +624,10 @@ for nom, j in JEUX.items():
 w(
     'typedef struct{const u32*tuiles,*vives;const u16(*metatuiles)[12];u16 mots,mots_vifs;}Jeu;static const Jeu JEUX[]={'
     + ','.join(f'{{monde_{n},vives_{n},metatuiles_{n},{len(j.tarr) * 8},{j.vives * 8}}}' for n, j in JEUX.items())
-    + '};static const u8 JEU_DE[]={'
-    + ','.join(str(list(JEUX).index(m)) for m in mk)
-    + '};'
+    + '};  // un par carte, dans le même ordre'
 )
+print('tuiles par carte, au plus :', max((len(j.tarr), n) for n, j in JEUX.items()), 'en tout :', sum(len(j.tarr) for j in JEUX.values()))
+arr('u32', 'touffe_gfx', [x for t in (0, 1) for x in t8(T.touffe(t))])
 # --- événements
 w('enum{' + ','.join('MAP_' + k.upper() for k in MK) + f'}};\n#define NB_CARTES {len(MK)}')
 SG = list(partition.MORCEAUX)
@@ -669,10 +689,10 @@ for k, m in C.MAPS.items():
         seen[c] = (x, y)
     assert set(seen) == set(m['npc']), (k, seen.keys(), m['npc'].keys())
     assert len(m['doorpos']) == len(m['doors']), (k, m['doorpos'], m['doors'])
-    for (x, y), (t,) in zip(m['doorpos'], m['doors']):
+    for (x, y), (t, *cond) in zip(m['doorpos'], m['doors']):  # cond : le drapeau qui ouvre la porte, ce qu'on dit avant
         tm = C.MAPS[t]
         ex, ey = tm['marks']['D'][0]
-        W_.append((x, y, MK.index(t), ex, ey - 1, 1, 1, 0, '0'))
+        W_.append((x, y, MK.index(t), ex, ey - 1, 1, 1, fl(cond[0]) if cond else 0, cstr(cond[1]) if cond else '0'))
         A[y, x] |= 4
     for x, y in m['marks'].get('D', []):
         W_.append((x, y, 255, 0, 0, 0, 2, 0, '0'))
@@ -707,22 +727,36 @@ for k, m in C.MAPS.items():
     m['warps'] = W_
     # accessibilité
     start = (W_[0][0], W_[0][1]) if W_ else m['spot']
-    q = deque([start])
-    vis = {start}
+
+    def atteint(block, m=m, start=start):
+        q = deque([start])
+        vis = {start}
+        while q:
+            x, y = q.popleft()
+            for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                z = (x + a, y + b)
+                if (
+                    0 <= z[0] < m['W']
+                    and 0 <= z[1] < m['H']
+                    and z not in vis
+                    and not m['solid'][z[1], z[0]]
+                    and z not in block
+                ):
+                    vis.add(z)
+                    q.append(z)
+        return vis
+
     block = {(x, y) for c, x, y in m['npcs'] if m['npc'][c][3].get('hide') is None and m['npc'][c][2][0] != 'item'}
-    while q:
-        x, y = q.popleft()
-        for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            z = (x + a, y + b)
-            if (
-                0 <= z[0] < m['W']
-                and 0 <= z[1] < m['H']
-                and z not in vis
-                and not m['solid'][z[1], z[0]]
-                and z not in block
-            ):
-                vis.add(z)
-                q.append(z)
+    vis = atteint(block)
+    for c, x, y in m['npcs']:  # barre='1' : tant que ce personnage est là, on ne peut pas approcher le personnage 1
+        for z in m['npc'][c][3].get('barre', ''):
+            X, Y = seen[z]
+            v = atteint(block | {(x, y)})
+            assert not any((X + a * s, Y + b * s) in v for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)) for s in (1, 2)), (
+                'passage mal fermé',
+                k,
+                c,
+            )
     for x, y, *_ in W_:
         assert (x, y) in vis, ('inaccessible', k, x, y)
     for c, x, y in m['npcs']:
@@ -796,7 +830,7 @@ print('drapeaux', len(flags))
 # points d'arrivée : quai (@) et porte des Haltes
 sp_ = []
 for k, m in C.MAPS.items():
-    z = m['spot'] or next(((x, y + 1) for (x, y), (t,) in zip(m['doorpos'], m['doors']) if t == 'halte'), (0, 0))
+    z = m['spot'] or next(((x, y + 1) for (x, y), (t, *_) in zip(m['doorpos'], m['doors']) if t == 'halte'), (0, 0))
     sp_ += z
 arr('u8', 'ARRIVEES', sp_)
 w(
@@ -813,7 +847,7 @@ miss = [C.SPECIES[i][0] for i in range(len(C.SPECIES)) if i not in ob]
 print('Échos', len(C.SPECIES), 'introuvables :', miss)
 assert not miss
 for k, m in C.MAPS.items():
-    assert not m['wild'] or m['mood'] not in ('int', 'phare'), ('sauvages en intérieur', k)
+    assert not m['wild'] or m['mood'] not in ('int', 'phare', 'halte', 'marche', 'logis2', 'logis3'), ('sauvages en intérieur', k)
 print('cartes sauvages', {k: len(m['wild']) for k, m in C.MAPS.items() if m['wild']})
 
 
@@ -848,7 +882,8 @@ def pose_decor(m, plans, P, H, horizon):
     arr('u16', 'decor_pal_' + m, [rgb15(c) for q in P for c in q])
 
 
-for m in mk:  # un décor de combat par ambiance
+MEME_DECOR = {m: m if m in decors.DECORS else 'int' for m in mk}
+for m in (m for m in mk if m in decors.DECORS):  # un décor de combat par ambiance
     pose_decor(m, *decors.DECORS[m](), decors.H, decors.SOL)
 pose_decor('menu', *decors.fond_de_menu(), 256, 256)
 print('décors de combat', DC)
@@ -858,7 +893,7 @@ w(
     + ','.join(
         '{decor_tuiles_%s,decor_carte_%s,decor_pal_%s,sizeof decor_tuiles_%s/4,%d,%d}'
         % (m, m, m, m, *decors.DERIVE.get(m, (0, 0)))
-        for m in mk
+        for m in MEME_DECOR.values()
     )
     + '};'
 )
@@ -937,7 +972,9 @@ if '--planches' in sys.argv:
     sheet(['brumeval', 'port', 'franche'], 'build/m1.png')
     sheet(['sentier', 'bois', 'grotte'], 'build/m2.png')
     sheet(['soindre', 'crete', 'tour3'], 'build/m3.png')
-    sheet(['maison', 'atelier', 'halte', 'phare1', 'tour1'], 'build/m4.png')
+    sheet(['maison', 'atelier', 'halte', 'marche', 'phare1', 'phare2', 'tour1'], 'build/m4.png')
+    sheet([f'chaum{i}' for i in range(1, 7)], 'build/m5.png')
+    sheet(['moulin', 'digue', 'filon', 'choeur', 'oasis', 'barques'], 'build/m6.png')
 # image d'ouverture du guide : Port-Question
 os.makedirs('dist/guide', exist_ok=True)
 png('dist/guide/port.png', C.MAPS['port']['img'][:240])

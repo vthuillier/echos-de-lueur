@@ -107,7 +107,7 @@ static void active_personnage(int i) {
     image_monde();
     if (n->objets >= 0) {
         int it = n->objets >> 4, q = n->objets & 15;
-        partie.objets[it] += q;
+        nombre_de(it) = nombre_de(it) + q > 99 ? 99 : nombre_de(it) + q;
         leve(n->cache_si);
         joue_son(SON_OBTENU);
         gerbe(E_ETOILE, e->px + 8 - vue_x, e->py + 4 - vue_y, 10, 22);
@@ -116,6 +116,7 @@ static void active_personnage(int i) {
             image_monde();
         }
         actualise_personnages();
+        objet_montre = it;
         dit(formate("Tu trouves : %s x%d !", OBJETS[it].nom, q));
         return;
     }
@@ -179,6 +180,8 @@ static int poids_selon_heure(const Sauvage *w) {
 
 #define CHANCE_IRIS 128
 
+static void lance_rencontre(void);
+
 // Tire au sort une rencontre dans les herbes ou les grottes.
 static void rencontre(void) {
     int c = type_de_case(HEROS.x, HEROS.y);
@@ -191,6 +194,11 @@ static void rencontre(void) {
         if (hasard(100) >= 5) return;
     } else if (!(c & 2) || hasard(100) >= 11)
         return;
+    lance_rencontre();
+}
+
+// Un Écho sauvage de cette carte se montre.
+static void lance_rencontre(void) {
     int t = 0;
     for (const Sauvage *w = carte->sauvages; w->w; w++) t += poids_selon_heure(w);
     t = hasard(t);

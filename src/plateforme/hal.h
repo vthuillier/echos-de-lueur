@@ -66,6 +66,8 @@ void console_image(void); // affiche puis attend l'image suivante
 void charge_decor(const u32 *src, u32 words);
 void charge_decor_en(u32 tile, const u32 *src, u32 words);
 void charge_sprites(u32 tile, const u32 *src, u32 words);
+void charge_sprites_avec(u32 tile, const u32 *src, u32 words); // la même chose, mais visible en même temps que la
+                                                               // prochaine image. src doit rester en mémoire
 void son_console(s8 *sortie); // écrite par moteur/son.c, appelée par la console : 304 échantillons
 void ecrit_sauvegarde(const void *p, u32 n);
 void lit_sauvegarde(void *p, u32 n);

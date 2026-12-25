@@ -35,7 +35,28 @@ C.ITEMS += [
     ('Super baume', 600, "Rend 200 PV à un Écho."),
     ('Encens calme', 180, "Éloigne les Échos sauvages un moment."),
     ('Infusion', 1800, "Soigne toute l'équipe, hors combat."),
+    # au-delà de 16 objets, la partie les compte dans objets_suite, puis dans objets_plus : 94 au plus
+    # la liste continue dans tools/objets.py, avec les dessins
+    ("Éclat d'éveil", 800, "Fait évoluer un Écho, 8 niveaux plus tôt."),
+    ("Page d'étude", 900, "Fait gagner un niveau à un Écho."),
+    # les six livres d'humeur se suivent, dans l'ordre des humeurs
+    ('Livre de Raison', 600, "Apprend Théorème à un Écho."),
+    ('Livre du Chaos', 600, "Apprend Tohu-bohu à un Écho."),
+    ('Livre des Rêves', 600, "Apprend Rêverie à un Écho."),
+    ('Livre du Silence', 600, "Apprend Mutisme à un Écho."),
+    ('Livre du Coeur', 600, "Apprend Grand élan à un Écho."),
+    ('Livre du Verbe', 600, "Apprend Tirade à un Écho."),
+    ('Livre du réconfort', 900, "Apprend Réconfort à un Écho."),
+    ('Livre de riposte', 1200, "Apprend Riposte à un Écho."),
+    ('Thé des sommets', 1000, "Améliore pour toujours un Écho."),
+    ('Tisane claire', 100, "Au combat : ni troublé, ni usé."),
+    ('Sirop de vigueur', 160, "Au combat : l'Attaque monte."),
+    ('Cire de rempart', 160, "Au combat : la Défense monte."),
+    ('Fil du retour', 200, "Ramène au dernier lieu de soin."),
+    ("Grelot d'écoute", 1000, "À donner : apprend sans combattre."),
 ]
+# la capacité qu'enseigne chaque livre, en partant du Livre de Raison
+C.LIVRES = ['Théorème', 'Tohu-bohu', 'Rêverie', 'Mutisme', 'Grand élan', 'Tirade', 'Réconfort', 'Riposte']
 # --- statistiques et capacités : tirées de l'anatomie et du type
 W = dict(
     quad=(1, 1.05, 0.95, 1.05),
@@ -435,9 +456,9 @@ TTTTTTTTTTvvTTTTTTTTTTTTTTTTTTTT''',
         '1': tr('fille', 0, 'nadia', 3),
         '2': tr('marin', 2, 'karim', 4),
         '3': tr('lacune', 3, 'ef2', 5),
-        '4': item('Diapason étoilé', 2),
-        '5': item('Super baume', 2),
-        '6': item('Souvenir', 3),
+        '4': item('Diapason étoilé', 1),
+        '5': item('Super baume', 1),
+        '6': item("Page d'étude", 1),
     },
     links={'v': ('encrier', '^'), '>': ('palim', '<')},
     signs=["Dunes de Papier. Chaque grain fut une lettre."],
@@ -517,8 +538,8 @@ TTTTTTTTTTTTTTTTTTT.vvTTTTTTTTTT''',
         '1': tr('fille', 0, 'mina', 3),
         '2': tr('marin', 1, 'gaston', 3),
         '3': tr('lacune', 2, 'ef3', 5),
-        '4': item('Encens calme', 3),
-        '5': item('Super baume', 3),
+        '4': item('Encens calme', 1),
+        '5': item('Thé des sommets', 1),
         '6': item('Infusion', 1),
     },
     doors=[('englouti1',)],
@@ -552,7 +573,7 @@ ww..2.........##...w
 ww.k..........##.3.w
 wwwwwwwww.D.wwwwwwww
 wwwwwwwwwwwwwwwwwwww''',
-    npc={'1': tr('fille', 2, 'plongeur', 4), '2': ev('livre', 0, 'journal1'), '3': item('Diapason étoilé', 2)},
+    npc={'1': tr('fille', 2, 'plongeur', 4), '2': ev('livre', 0, 'journal1'), '3': item('Diapason étoilé', 1)},
     links={'>': ('englouti2', '<')},
     **E,
 )
@@ -607,8 +628,8 @@ TTTTTTTTTTTvvTTTTTTTTTTTTT''',
         '1': tr('marin', 2, 'rene', 4),
         '2': tr('fille', 3, 'olga', 6),
         '3': tr('lacune', 2, 'ef5', 4),
-        '4': item('Souvenir', 4),
-        '5': item('Super baume', 3),
+        '4': item('Livre du Silence', 1),
+        '5': item('Super baume', 1),
     },
     links={'v': ('marais', '^'), '^': ('forge', 'v')},
     signs=["Attention, sol rancunier."],
@@ -657,7 +678,7 @@ M(
     rows='''
 wwwwwwwwwwwwwwww
 wwwwwwwwwwwwwwww
-wmm__k____k__mmw
+wmmq_k_hh_k_qmmw
 w______________w
 w______1_______w
 w____tttt______w
@@ -688,7 +709,7 @@ w____p__rrr__p_____w
 w_______rrr________w
 w________D_________w
 wwwwwwwwwwwwwwwwwwww''',
-    npc={'1': tr('lacune', 3, 'ef6', 4), '2': item('Grand baume', 5)},
+    npc={'1': tr('lacune', 3, 'ef6', 4), '2': item('Livre du Verbe', 1)},
     links={'>': ('bibli2', '<')},
     wild=[],
     **Q,
@@ -713,7 +734,7 @@ wwwwwwwwwwwwwwwwwwww''',
     npc={
         '1': tr('vieux', 3, 'copiste', 4),
         '2': ev('vesper', 0, 'vesper_bib', hide='FIN2'),
-        '3': item('Infusion', 2),
+        '3': item('Infusion', 1),
         '4': ev('eLogosaure', 0, 'legend', show='CHAMP', hide='LG_L'),
     },
     links={'<': ('bibli1', '>'), '>': ('bibli3', '<')},
@@ -803,7 +824,7 @@ TT...........:..........TT
         '1': ev('octave', 0, 'octave'),
         '2': tr('fille', 0, 'jade', 3),
         '3': ev('eAubéole', 0, 'legend', hide='LG_A'),
-        '4': item('Diapason étoilé', 5),
+        '4': item('Diapason étoilé', 1),
     },
     signs=["Jardin des Lettres. On y plante les mots qu'on a retrouvés."],
 )

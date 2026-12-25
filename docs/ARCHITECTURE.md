@@ -44,6 +44,7 @@ Les dessins, cartes, dialogues de passants, Échos et musiques sont décrits en 
 | `tools/villes.py` | Les sept villes ajoutées, leurs habitants, et l'ordre des 24 chapitres. |
 | `tools/fin.py` | La Nuit des Lanternes : la grève, ses habitants. |
 | `tools/route.py` | Ce qu'on trouve en plus le long de la route : brouillons, pages blanches, Lila. |
+| `tools/objets.py` | La suite des objets, leurs rayons, et le dessin de tous. À lancer seul pour les voir. |
 | `tools/gens.py` | Les personnages qui marchent : `marcheur(peau, cheveux, habit, ...)`. |
 | `tools/tableaux.py` | Les grandes images des cinématiques. À lancer seul pour les voir. |
 | `tools/creatures.py` | Dessin des 27 premiers Échos et des portraits. |
@@ -81,6 +82,10 @@ Les dessins, cartes, dialogues de passants, Échos et musiques sont décrits en 
 - **Poser un objet ou quelqu'un sur une carte existante** : `pose(carte, x, y, ...)` dans `tools/route.py`.
 - **Ajouter une carte** : appeler `M(...)` à la fin de `tools/contenu2.py`. Le plan se dessine avec des lettres :
   `T` arbre, `"` herbes, `~` eau, `:` chemin, `H` maison, `1` à `9` les personnages.
+- **Fermer un passage** : sur un lien ou une porte, ajouter le drapeau qui l'ouvre et ce qu'on dit avant. Si c'est un
+  personnage qui bouche le chemin, `barre='1'` fait vérifier par `gen.py` qu'on n'atteint pas le personnage 1 sans lui.
+- **Ajouter un objet** : à la fin de `SUITE` dans `tools/objets.py`, avec son rayon et sa Lueur, puis son dessin à la fin de
+  `DESSINS`. Son effet va dans `src/menus/sac.c`, ou dans `src/combat/` s'il se porte (`porte(m, IT_...)`). 94 au plus.
 - **Ajouter une musique** : une fonction dans `tools/musique.py`, son nom dans la liste du bas, ses lieux dans `LIEUX`.
 - **Écouter une musique** : `python3 build.py --test`, puis
   `node tools/ecoute.mjs build/game-test.async.wasm . 60 m:0` écrit `m00.wav`.
@@ -90,8 +95,11 @@ Les dessins, cartes, dialogues de passants, Échos et musiques sont décrits en 
 
 ## Les décors
 
-Chaque ambiance (`MOOD_*`) a son propre jeu de tuiles, 1024 au plus. `gen.py` affiche combien chacun en utilise. Deux
-cartes de même ambiance partagent donc leurs dessins, et une forêt ne coûte rien à une maison.
+Chaque carte a son propre jeu de tuiles, 1024 au plus. `gen.py` affiche la carte la plus chargée. Ajouter un dessin à une
+ville ne coûte donc rien aux autres. L'ambiance (`MOOD_*`) donne les couleurs, et `style` le papier peint et le sol.
+
+Les herbes sont derrière les personnages. Leurs brins de devant (`touffe` dans `tiles.py`) sont des sprites, posés par
+`pose_touffes` sur les pieds de ceux qui traversent.
 
 ## La 3DS
 
@@ -119,7 +127,7 @@ Les drapeaux 0 à 127 et 192 à 255 servent à l'histoire, 128 à 191 aux dresse
     python3 build.py --test -DNATUREL -DBOTDIFF=2  idem, en s'entraînant comme un joueur (difficulté 0 à 3)
     python3 build.py --test -DANNEXES              tout ce qui est hors de l'histoire
     python3 build.py --test -DVITRINE              fait défiler les écrans
-    python3 build.py --test -DVITRINE=5            toutes les cinématiques (6 : celles des villes, et les portraits ; 7 : la fin ; 10 : les veillées)
+    python3 build.py --test -DVITRINE=5            toutes les cinématiques (6 : celles des villes, et les portraits ; 7 : la fin ; 10 : les veillées ; 11 : nouvelle capacité, Marché, herbes)
     node tools/run_web.mjs build/game-test.async.wasm 300000 /tmp    lance un essai sans navigateur
 
 Ajouter `-DANGLAIS` à un essai le joue en anglais.
