@@ -26,15 +26,18 @@ static int duel(int t) { return duel_contre(&DRESSEURS[t]); }
 static void ferme_iris(void) {
     int x = HEROS.px + 8 - vue_x, y = HEROS.py - vue_y;
     static const u8 R[] = {150, 118, 90, 66, 46, 30, 17, 7};
+    s16 bord[40][2]; // ce qui est déjà noir à gauche, et ce qui ne l'est pas encore à droite
+    for (int j = 0; j < 40; j++) bord[j][0] = 0, bord[j][1] = 240;
     for (int k = 0; k < (int)sizeof R; k++) {
         int r = R[k];
         for (int j = 0; j < 160; j += 4) {
+            s16 *b = bord[j >> 2];
             int d = j + 2 - y, l = 0;
             if (d < 0) d = -d;
             if (d < r)
                 for (l = r; l * l + d * d > r * r; l -= 2) {}
-            rectangle(0, j, x - l, 4, NUIT);
-            rectangle(x + l, j, 240 - x - l, 4, NUIT);
+            if (x - l > b[0]) rectangle(b[0], j, x - l - b[0], 4, NUIT), b[0] = x - l;
+            if (x + l < b[1]) rectangle(x + l, j, b[1] - x - l, 4, NUIT), b[1] = x + l;
         }
         image_monde();
     }

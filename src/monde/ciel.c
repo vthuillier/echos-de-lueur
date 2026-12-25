@@ -100,7 +100,7 @@ static void nature_du_lieu(void) {
     joue_ambiance(n, v);
 }
 
-RAPIDE static void meteo(int cx, int cy) {
+static void meteo(int cx, int cy) {
     int k = !dehors()                                                      ? -1
             : carte->ambiance == MOOD_SNOW                                 ? 0
             : pleut()                                                      ? 1

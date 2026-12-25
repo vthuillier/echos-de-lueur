@@ -62,6 +62,10 @@ enum { RELIEF_TABLEAU, RELIEF_MONDE, RELIEF_COMBAT, RELIEF_MENU };
 extern u8 relief; // ce qu'on regarde : la 3DS en déduit la profondeur de chaque plan
 #endif
 void console_init(void);
+#ifdef PETITE_CONSOLE // écrites à la main dans gba_rapide.s
+void remplit_mots(u32 *ou, u32 valeur, u32 combien);
+u32 ajoute_blocs(const s8 *son, u32 pos, u32 pas, u32 force, u32 *somme, u32 blocs);
+#endif
 void console_image(void); // affiche puis attend l'image suivante
 void charge_decor(const u32 *src, u32 words);
 void charge_decor_en(u32 tile, const u32 *src, u32 words);

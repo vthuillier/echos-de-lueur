@@ -6,7 +6,7 @@ Le jeu est écrit en C, une seule fois. Il croit tourner sur une petite console 
 `src/plateforme/hal.h` : un écran de 240x160, des plans de décor, des sprites, dix boutons, un haut-parleur.
 Trois fichiers font exister cette console :
 
-- `src/plateforme/gba.c` la branche sur la vraie Game Boy Advance ;
+- `src/plateforme/gba.c` la branche sur la vraie Game Boy Advance (`gba_rapide.s` : ses calculs les plus répétés, en assembleur) ;
 - `src/plateforme/web.c` la dessine dans une image, que `web/index.html` affiche ;
 - `src/plateforme/n3ds.c` la dessine avec la puce graphique de la Nintendo 3DS, une fois par œil.
 

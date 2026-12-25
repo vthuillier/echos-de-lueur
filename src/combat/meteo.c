@@ -124,6 +124,7 @@ static void affiche_temps(void) {
 static void charge_motif_du_temps(void) {
     static u32 g[32];
     int t = ciel_combat.temps;
+    if (t != NEIGE && t != SABLE && t != BRUME) return; // les autres temps ne s'en servent pas
     memset(g, 0, sizeof g);
     for (int y = 0; y < 16; y++)
         for (int x = 0; x < 16; x++) {

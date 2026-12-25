@@ -90,8 +90,10 @@ def construit_gba():
     zig("cc", *cible, *OPTIONS_C, "-o", "build/gba.o", f"{SRC}/plateforme/gba.c")
     zig("cc", "-target", "arm-freestanding-eabi", "-mcpu=arm7tdmi", "-c", "-o", "build/crt0.o",
         "src/plateforme/crt0.s")  # fmt: skip
+    zig("cc", "-target", "arm-freestanding-eabi", "-mcpu=arm7tdmi", "-c", "-o", "build/gba_rapide.o",
+        "src/plateforme/gba_rapide.s")  # fmt: skip
     zig("ld.lld", "-T", "src/plateforme/gba.ld", "-o", "build/game.elf",
-        "build/crt0.o", "build/main.o", "build/gba.o")  # fmt: skip
+        "build/crt0.o", "build/gba_rapide.o", "build/main.o", "build/gba.o")  # fmt: skip
     zig("objcopy", "-O", "binary", "build/game.elf", "build/game.gba")
     # La vraie console refuse une ROM sans en-tête valide : gbafix (devkitPro) l'écrit.
     if not GBAFIX.exists():

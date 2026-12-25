@@ -4,7 +4,7 @@
 #define VERSION(n) (0x4C554530 + (n))
 
 // Somme de contrôle de la sauvegarde.
-static u32 somme(const void *v, u32 n) {
+RAPIDE static u32 somme(const void *v, u32 n) {
     u32 s = 0x4C554555;
     const u8 *p = v;
     for (u32 i = 8; i < n; i++) s = (s << 5 | s >> 27) ^ p[i];

@@ -11,6 +11,11 @@ static int presse(const u16 *k) {
     return 1;
 }
 
+// La médaille i est-elle méritée, à cet instant ?
+static int meritee(int i) {
+    return medaille_meritee(i, compte_bits(partie.accordes, NB_ESPECES), compte_bits(partie.iris, NB_ESPECES));
+}
+
 static void partie_riche(void) {
     memset(&partie, 0, sizeof partie);
     memcpy(partie.nom, "TEST", 5);
@@ -533,9 +538,9 @@ static void essais_annexes(void) {
         a |= (partie.canne != 1 || !partie.prises[0]) << 9;
         t_choix = 0;
         memset(partie.accordes, 0, 32);
-        a |= medaille_meritee(36) << 10;
+        a |= meritee(36) << 10;
         for (int sp = SP_EAUX; sp < SP_LEGENDE; sp++) partie.accordes[sp >> 3] |= 1 << (sp & 7);
-        a |= !medaille_meritee(36) << 10;
+        a |= !meritee(36) << 10;
         if (a) bilan[12] = 0x600000 | a, ok = 0; // un bit par contrôle : l'essai s'arrête là
     }
     { // la Tour sans fin : l'équipe rendue telle quelle, rien ne bouge en bas, récompenses une seule fois
@@ -637,7 +642,7 @@ static void essais_annexes(void) {
               nombre_de(IT_VIF) != 1 || nombre_de(IT_THE) != 1)
              << 13;
         partie.record_tour = 29;
-        a |= (!medaille_meritee(37) || medaille_meritee(38)) << 14;
+        a |= (!meritee(37) || meritee(38)) << 14;
         partie.magie = 1;
         sauvegarde();
         memset(&partie, 0, sizeof partie);
@@ -815,7 +820,7 @@ static void essais_annexes(void) {
         for (int h = 0; h < 6; h++) {
             charge_carte(MAP_SANCT0 + h, carte->passages[0].x, carte->passages[0].y - 1, 1);
             fondu = 0;
-            CHK(32, !medaille_meritee(39));
+            CHK(32, !meritee(39));
             ev_premier_mot();
             const Echo *m = &partie.refuge[h];
             CHK(33, partie.legende_etat[h] == 3 && partie.nb_refuge == h + 1 && m->espece == SP_LEGENDE + h);
@@ -824,7 +829,7 @@ static void essais_annexes(void) {
             ev_premier_mot(); // une seule fois
             CHK(36, partie.nb_refuge == h + 1);
         }
-        CHK(37, medaille_meritee(39));
+        CHK(37, meritee(39));
         t_catch = 0;
         t_choix = 0;
         { // à la main : combien de Diapasons étoilés pour un Premier Mot au quart de ses PV ?
@@ -855,7 +860,7 @@ static void essais_annexes(void) {
         partie_riche();
         partie.medailles[0] = 0;
         for (int m = MAP_SANCT0; m <= MAP_SANCT5; m++) partie.visitees[m >> 3] &= ~(1 << (m & 7));
-        CHK(40, medaille_meritee(16)); // les sanctuaires ne comptent pas parmi les lieux à voir
+        CHK(40, meritee(16)); // les sanctuaires ne comptent pas parmi les lieux à voir
         if (a) bilan[12] = 0x600000 | a, ok = 0;
 #undef CHK
     }
@@ -1387,8 +1392,8 @@ static void essais_annexes(void) {
             a += reponses_trouvees() == k + 1;
         }
         ev_lila();
-        a += partie.mots_nes == 1 && medaille_meritee(32) && medaille_meritee(33) && medaille_meritee(34) &&
-             medaille_meritee(35);
+        a += partie.mots_nes == 1 && meritee(32) && meritee(33) && meritee(34) &&
+             meritee(35);
         t_choix = 0;
         bilan[61] = a;
         STEP(31, a == NB_VEILLEES + 1 + 9 + 1 + NB_REPONSES + 1);

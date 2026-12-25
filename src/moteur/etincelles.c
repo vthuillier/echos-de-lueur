@@ -62,9 +62,10 @@ static void charge_particules(void) {
     static const u16 C[16] = {0,      0x6F5A, 0x7FFF, 0x7F54, 0x1E9F, 0x0D7A, 0x3BFF, 0x7FFF,
                               0x7E9F, 0x5FBF, 0x365F, 0x7E8C, 0x2FAC, 0x7E2D, 0x5D7F, 0x4F39};
     static const u8 TEINTE[4] = {4, 11, 12, 14}; // Curiosité, Honnêteté, Soin, Courage
-    static u32 t[32];
-    for (int i = 0; i <= E_FUMEE; i++) {
-        memset(t, 0, sizeof t);
+    static u32 dessins[E_FUMEE + 1][32]; // calculés une fois, puis gardés : on repasse ici après chaque menu
+    static u8 prets;
+    for (int i = 0; i <= E_FUMEE && !prets; i++) {
+        u32 *t = dessins[i];
         if (i < E_ORBE)
             memcpy(t, G[i], 32);
         else
@@ -79,8 +80,9 @@ static void charge_particules(void) {
                                                                 : 0;
                     t[(y >> 3) * 16 + (x >> 3) * 8 + (y & 7)] |= (u32)c << (x & 7) * 4;
                 }
-        charge_sprites(TUILE_PARTICULES + i * 4, t, 32);
     }
+    prets = 1;
+    charge_sprites(TUILE_PARTICULES, dessins[0], sizeof dessins / 4);
     memcpy(palette + 256 + 14 * 16, C, 32);
 }
 

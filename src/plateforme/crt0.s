@@ -63,31 +63,3 @@ isr:
   ldmfd sp!,{lr}
   bx lr
 .ltorg
-@ Divisions par le BIOS (l'ARM7 n'a pas d'instruction de division)
-.global __aeabi_idiv
-.global __aeabi_idivmod
-__aeabi_idiv:
-__aeabi_idivmod:
-  swi 0x60000
-  bx lr
-.global __aeabi_uidiv
-.global __aeabi_uidivmod
-__aeabi_uidiv:
-__aeabi_uidivmod:
-  cmp r1,#0
-  bxeq lr
-  mov r2,r0
-  mov r0,#0
-  mov r3,#1
-4:cmp r1,r2,lsr #1
-  movls r1,r1,lsl #1
-  movls r3,r3,lsl #1
-  bls 4b
-5:cmp r2,r1
-  subhs r2,r2,r1
-  addhs r0,r0,r3
-  mov r1,r1,lsr #1
-  movs r3,r3,lsr #1
-  bne 5b
-  mov r1,r2
-  bx lr

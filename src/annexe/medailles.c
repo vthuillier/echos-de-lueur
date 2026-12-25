@@ -71,9 +71,10 @@ static const Medaille MEDAILLES[] = {{"Premier pas", "Choisir un partenaire."},
                                      {"Les Premiers Mots", "Entendre la phrase des six."}};
 #define NB_MEDAILLES (int)(sizeof MEDAILLES / sizeof *MEDAILLES)
 
-// La condition de la médaille i est-elle remplie ?
-static int medaille_meritee(int i) {
-    int c = compte_bits(partie.accordes, NB_ESPECES), ir = compte_bits(partie.iris, NB_ESPECES), n = 0;
+// La condition de la médaille i est-elle remplie ? c : nombre d'espèces accordées, ir : d'espèces irisées. On les
+// compte une seule fois pour toutes les médailles : les recompter à chacune figeait l'image après chaque dialogue.
+static int medaille_meritee(int i, int c, int ir) {
+    int n = 0;
     switch (i) {
         case 0: return drapeau(FL_STARTER);
         case 1: return drapeau(FL_L4);
@@ -140,9 +141,9 @@ static int medaille_meritee(int i) {
 
 // Remet les médailles gagnées depuis la dernière fois.
 static void verifie_medailles(void) {
-    int n = 0, k = 0;
+    int n = 0, k = 0, c = compte_bits(partie.accordes, NB_ESPECES), ir = compte_bits(partie.iris, NB_ESPECES);
     for (int i = 0; i < NB_MEDAILLES; i++)
-        if (!(partie.medailles[i >> 3] >> (i & 7) & 1) && medaille_meritee(i)) {
+        if (!(partie.medailles[i >> 3] >> (i & 7) & 1) && medaille_meritee(i, c, ir)) {
             partie.medailles[i >> 3] |= 1 << (i & 7);
             n++;
             k = i;

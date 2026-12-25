@@ -40,14 +40,42 @@ RAPIDE static void rectangle(int x, int y, int w, int h, u32 c) {
     ui_change = 1;
     u32 f = c * 0x11111111u;
     int x1 = x + w;
+#ifdef PETITE_CONSOLE
+    // les colonnes pleines d'une même rangée de tuiles se suivent en mémoire : d'un seul trait
+    int c0 = (x + 7) >> 3, c1 = x1 >> 3;
+    if (c1 - c0 > 1) {
+        u32 *r = &ecran_ui[((y >> 3) * 30 + c0) * 8];
+        for (int j = y & 7, n = h; n > 0; j = 0, r += 240) {
+            int k = 8 - j < n ? 8 - j : n;
+            n -= k;
+            if (k == 8)
+                remplit_mots(r, f, (c1 - c0) * 8);
+            else
+                for (u32 *p = r + j, *q = r + (c1 - c0) * 8; p < q; p += 8)
+                    for (int m = 0; m < k; m++) p[m] = f;
+        }
+        if (x & 7) rectangle(x, y, c0 * 8 - x, h, c);
+        if (x1 & 7) rectangle(c1 * 8, y, x1 - c1 * 8, h, c);
+        return;
+    }
+#endif
     for (int cx = x >> 3; cx <= (x1 - 1) >> 3; cx++) {
         int a = x - cx * 8, b = x1 - cx * 8;
         u32 m = 0xFFFFFFFFu;
         if (a > 0) m &= 0xFFFFFFFFu << (a * 4);
         if (b < 8) m &= 0xFFFFFFFFu >> ((8 - b) * 4);
-        for (int j = y; j < y + h; j++) {
-            u32 *p = &ecran_ui[((j >> 3) * 30 + cx) * 8 + (j & 7)];
-            *p = (*p & ~m) | (f & m);
+        u32 *p = &ecran_ui[((y >> 3) * 30 + cx) * 8 + (y & 7)], g = f & m;
+        int reste = 8 - (y & 7); // lignes avant la tuile du dessous, qui est 30 tuiles plus loin
+        for (int n = h; n > 0; n -= reste, reste = 8, p += 29 * 8) {
+            int k = reste < n ? reste : n;
+            if (!~m)
+                do *p++ = f;
+                while (--k);
+            else
+                do {
+                    *p = (*p & ~m) | g;
+                    p++;
+                } while (--k);
         }
     }
 }
@@ -62,17 +90,59 @@ static void efface_ecran(void) {
     rectangle(0, 160 - bande_bas, 240, bande_bas, NUIT);
 }
 
+// Comme rectangle, sans remplir le milieu, que le fond de la boîte recouvrira : quatre bandes de quatre pixels.
+static void pourtour(int x, int y, int w, int h, u32 c) {
+    if (w < 8 || h < 8) {
+        rectangle(x, y, w, h, c);
+        return;
+    }
+    rectangle(x, y, w, 4, c);
+    rectangle(x, y + h - 4, w, 4, c);
+    rectangle(x, y + 4, 4, h - 8, c);
+    rectangle(x + w - 4, y + 4, 4, h - 8, c);
+}
+
+// Quatre pixels de large, h de haut : la même ligne répétée. motif : un chiffre par pixel, le plus à gauche en dernier ;
+// 0 laisse voir le fond.
+RAPIDE static void bande(int x, int y, int h, u32 motif) {
+    u32 *p = &ecran_ui[((y >> 3) * 30 + (x >> 3)) * 8 + (y & 7)];
+    int s = (x & 7) * 4;
+    u32 plein = ((motif | motif >> 1 | motif >> 2 | motif >> 3) & 0x1111) * 15;
+    u32 m = plein << s, a = motif << s, m2 = s > 16 ? plein >> (32 - s) : 0, b = m2 ? motif >> (32 - s) : 0;
+    while (h--) {
+        *p = (*p & ~m) | a;
+        if (m2) p[8] = (p[8] & ~m2) | b;
+        p++;
+        if (!(++y & 7)) p += 29 * 8;
+    }
+}
+
 // Boîte à bord corail et fond crème, éclairée d'en haut. Les grandes ont un clou doré à chaque coin.
 static void cadre(int x, int y, int w, int h) {
-    rectangle(x + 2, y, w - 4, h, ENCRE);
-    rectangle(x, y + 2, w, h - 4, ENCRE);
-    rectangle(x + 1, y + 1, w - 2, h - 2, ENCRE);
-    rectangle(x + 2, y + 1, w - 4, h - 2, ORANGE);
-    rectangle(x + 1, y + 2, w - 2, h - 4, ORANGE);
-    rectangle(x + 2, y + 1, w - 4, 1, ROSE);
-    rectangle(x + 1, y + 2, 1, h - 5, ROSE);
-    rectangle(x + 4, y + 3, w - 8, h - 6, ENCRE);
-    rectangle(x + 3, y + 4, w - 6, h - 8, ENCRE);
+    if (w >= 16 && h >= 16 && x >= 0 && y >= 0 && x + w <= 240 && y + h <= 160) { // chaque pixel une seule fois
+        static const u16 COINS[16] = {0x1100, 0xEE10, 0x44E1, 0x44E1, 0x0011, 0x01EE, 0x1444, 0x1444, 0x44E1, 0x4441, 0x4410, 0x1100, 0x1444, 0x1444, 0x0144, 0x0011};
+        rectangle(x + 4, y + 0, w - 8, 1, ENCRE);
+        rectangle(x + 4, y + 1, w - 8, 1, ROSE);
+        rectangle(x + 4, y + 2, w - 8, 1, ORANGE);
+        rectangle(x + 4, y + 3, w - 8, 1, ENCRE);
+        rectangle(x + 4, y + h - 4, w - 8, 1, ENCRE);
+        rectangle(x + 4, y + h - 3, w - 8, 1, ORANGE);
+        rectangle(x + 4, y + h - 2, w - 8, 1, ORANGE);
+        rectangle(x + 4, y + h - 1, w - 8, 1, ENCRE);
+        bande(x, y + 4, h - 8, 0x14E1);
+        bande(x + w - 4, y + 4, h - 8, 0x1441);
+        for (int i = 0; i < 16; i++) bande(i & 4 ? x + w - 4 : x, i & 8 ? y + h - 4 + (i & 3) : y + (i & 3), 1, COINS[i]);
+    } else { // petite, ou coupée par le bord : une couche après l'autre
+        pourtour(x + 2, y, w - 4, h, ENCRE);
+        pourtour(x, y + 2, w, h - 4, ENCRE);
+        pourtour(x + 1, y + 1, w - 2, h - 2, ENCRE);
+        pourtour(x + 2, y + 1, w - 4, h - 2, ORANGE);
+        pourtour(x + 1, y + 2, w - 2, h - 4, ORANGE);
+        rectangle(x + 2, y + 1, w - 4, 1, ROSE);
+        rectangle(x + 1, y + 2, 1, h - 5, ROSE);
+        pourtour(x + 4, y + 3, w - 8, h - 6, ENCRE);
+        pourtour(x + 3, y + 4, w - 6, h - 8, ENCRE);
+    }
     rectangle(x + 4, y + 4, w - 8, h - 8, CREME);
     rectangle(x + 4, y + 4, w - 8, 1, CLAIR);
     rectangle(x + 4, y + 4, 1, h - 8, CLAIR);
@@ -108,8 +178,8 @@ static int largeur_texte(const char *s) {
     return w;
 }
 
-// Dessine une lettre, rend sa largeur.
-RAPIDE static int lettre(int x, int y, u8 c, u32 col) {
+// Dessine une lettre qui dépasse de l'écran, ou très large : un pixel à la fois.
+static int lettre_coupee(int x, int y, u8 c, u32 col) {
     const u16 *g = font_rows + c * 12;
     int w = g[0];
     if (!w) return 0;
@@ -124,6 +194,35 @@ RAPIDE static int lettre(int x, int y, u8 c, u32 col) {
                 int s = (X & 7) * 4;
                 *p = (*p & ~(15u << s)) | (col << s);
             }
+    }
+    ui_change = 1;
+    return w + 1;
+}
+
+// Dessine une lettre, rend sa largeur.
+RAPIDE static int lettre(int x, int y, u8 c, u32 col) {
+    // quatre points d'une ligne, le premier à gauche, deviennent quatre pixels
+    static const u16 QUATRE[16] = {0,      0xF000, 0x0F00, 0xFF00, 0x00F0, 0xF0F0, 0x0FF0, 0xFFF0,
+                                   0x000F, 0xF00F, 0x0F0F, 0xFF0F, 0x00FF, 0xF0FF, 0x0FFF, 0xFFFF};
+    const u16 *g = font_rows + c * 12;
+    int w = *g++;
+    if (!w) return 0;
+    if (x < 0 || y < 0 || x + w > 240 || y > 149 || w > 8) return lettre_coupee(x, y, c, col);
+    u32 *p = &ecran_ui[((y >> 3) * 30 + (x >> 3)) * 8 + (y & 7)], f = col * 0x11111111u;
+    int s = (x & 7) * 4, deborde = s + w * 4 > 32;
+    for (int j = 0; j < 11; j++) {
+        u32 r = *g++;
+        if (r) {
+            r <<= 8 - w;
+            u32 m = QUATRE[r >> 4 & 15] | QUATRE[r & 15] << 16, a = m << s;
+            *p = (*p & ~a) | (f & a);
+            if (deborde) {
+                a = m >> (32 - s);
+                p[8] = (p[8] & ~a) | (f & a);
+            }
+        }
+        p++;
+        if (!(++y & 7)) p += 29 * 8;
     }
     ui_change = 1;
     return w + 1;
