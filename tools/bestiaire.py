@@ -1675,6 +1675,13 @@ except ModuleNotFoundError as e:
 else:
     for i, x in enumerate(INFO):
         ARTS[i] = getattr(legendes, 'ARTS', {}).get(x[0], ARTS[i])
+# les dessins faits à la main (tools/echos_*.py) prennent la place de ceux d'ici et de creatures.py
+import atelier, content, creatures
+
+ANCIENS = {s[0]: f for s, f in zip(content.SPECIES, creatures.SPECIES)} | {x[0]: f for x, f in zip(INFO, ARTS)}
+_mains = atelier.galerie()
+creatures.SPECIES[:] = [_mains.get(s[0], f) for s, f in zip(content.SPECIES, creatures.SPECIES)]
+ARTS[:] = [_mains.get(x[0], f) for x, f in zip(INFO, ARTS)]
 print('nouveaux Échos', len(ARTS)) if __name__ == '__main__' else None
 if __name__ == '__main__':
     import numpy as np
