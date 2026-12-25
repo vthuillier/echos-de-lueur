@@ -30,7 +30,7 @@ Les dessins, cartes, dialogues de passants, Échos et musiques sont décrits en 
 | `src/cinema/` | Les cinématiques : le projecteur (gestes de base), les films, les évolutions. |
 | `src/histoire/` | Les scènes. Une fonction `ev_*` par personnage. `villes1.c` et `villes2.c` : les villes de chaque acte. `veillees.c` : les douze soirs au coin du feu. `trouvailles.c` : les brouillons de Noé et les pages d'Élias. |
 | `src/claude/` | Le menu de Claude : aide, conseils, triche. |
-| `src/annexe/` | Médailles, annonces, club, promesses, souvenirs, la question de Lila. |
+| `src/annexe/` | Médailles, annonces, club, promesses, souvenirs, la question de Lila, la Tour sans fin (`tour.c`). |
 | `src/menus/` | Un fichier par écran. L'Échodex : `echodex.c` (liste et filtres) et `echodex_fiche.c` (fiche en cinq pages). |
 | `src/essais/` | Le robot qui teste le jeu. Absent du jeu livré. |
 | `langues/en.json` | Traduction anglaise du jeu : texte français, texte anglais. |
@@ -127,6 +127,7 @@ Les drapeaux 0 à 127 et 192 à 255 servent à l'histoire, 128 à 191 aux dresse
     python3 build.py --test                        le robot joue toute l'histoire
     python3 build.py --test -DNATUREL -DBOTDIFF=2  idem, en s'entraînant comme un joueur (difficulté 0 à 3)
     python3 build.py --test -DANNEXES              tout ce qui est hors de l'histoire
+    python3 build.py --test -DANNEXES -DTOUR_EQUILIBRE   quarante ascensions de la Tour : les étages atteints
     python3 build.py --test -DVITRINE              fait défiler les écrans
     python3 build.py --test -DVITRINE=5            toutes les cinématiques (6 : celles des villes, et les portraits ; 7 : la fin ; 10 : les veillées ; 11 : nouvelle capacité, Marché, herbes)
     node tools/run_web.mjs build/game-test.async.wasm 300000 /tmp    lance un essai sans navigateur

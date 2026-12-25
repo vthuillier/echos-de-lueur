@@ -1,5 +1,16 @@
 // Règles des Échos : valeurs, expérience, création, roue des humeurs.
 
+// La Tour sans fin (annexe/tour.c) : ce que le combat doit savoir pendant une ascension.
+static struct {
+    u8 actif;       // une ascension est en cours : rien de ce qui suit un combat ne compte
+    u8 plus;        // dixièmes de dégâts en plus pour le joueur
+    s8 moins;       // dixièmes de dégâts en moins pour ce qu'il reçoit
+    u8 souffle;     // Souffle que les adversaires ont en moins au départ
+    u8 decor;       // ambiance du décor, plus 1 ; 0 : celle de la carte
+    u8 nb;          // les adversaires de l'étage
+    Echo ennemis[3];
+} en_tour;
+
 // Niveau d'un adversaire selon la difficulté : 0 Balade, 1 Aventure, 2 Défi, 3 Tempête.
 static int niveau_adverse(int lv, int boss) {
     int d = partie.difficulte;
@@ -39,6 +50,7 @@ static int xp_requise(int lv) { return 4 * lv * lv / 5 + 6 * lv; }
 
 // Inscrit une espèce à l'Échodex, vue ou accordée.
 static void note_vu(int s, int got) {
+    if (en_tour.actif) return;
     partie.vus[s >> 3] |= 1 << (s & 7);
     if (got) partie.accordes[s >> 3] |= 1 << (s & 7);
 }

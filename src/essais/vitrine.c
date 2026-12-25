@@ -62,6 +62,64 @@ static void vitrine(void) { // montre chaque menu ; les touches viennent du scri
         for (;;) image_monde();
     }
 #endif
+#if VITRINE == 16 // la Tour sans fin, écran par écran
+    leve(FL_PARLE);
+    partie.temps = 100;
+#ifdef ANGLAIS
+    partie.options |= OPT_ANGLAIS;
+#endif
+    charge_carte(MAP_SANSFIN, 7, 6, 1);
+    fondu = 0;
+    for (int i = 0; i < 100; i++) image_monde();
+    partie.record_tour = 24;
+    partie.tours_montees = 3;
+    ev_tour_stele();
+    ev_tour_gardienne(); // bas, bas, A : « Non merci »
+    static const u8 EQ[6] = {2, 5, 8, 11, 61, 70};
+    for (int i = 0; i < 6; i++) partie.equipe[i] = nouvel_echo(EQ[i], 62 + i);
+    u8 pris[3];
+    fondu_vers(16);
+    choisit_trois(pris);
+    fondu_vers(16);
+    commence_ascension(pris);
+    partie.equipe[1].pv /= 3;
+    partie.equipe[2].pv = 0;
+    en_tour.plus = 2;
+    en_tour.moins = 1;
+    monte.faveurs[FV_COUP] = 2;
+    monte.faveurs[FV_CARAPACE] = 1;
+    monte.faveurs[FV_SOUPE] = 3;
+    static Dresseur d;
+    monte.etage = 7;
+    montee(7);
+    prepare_etage(7, &d);
+    annonce_combat(7, &d);
+    fondu_vers(16);
+    choisit_faveur(1);
+    choisit_faveur(2);
+    longue_vue();
+    fondu_vers(16);
+    palier();
+    montee(24);
+    monte.etage = 30;
+    prepare_etage(30, &d);
+    annonce_combat(30, &d);
+    fondu_vers(16);
+    salut_du_gardien(30);
+    partie.record_tour = 30;
+    bilan_ascension(30);
+    finit_ascension();
+    retour_au_monde();
+    partie.medailles[4] = 0x3F;
+    menu_medailles(); // haut : la dernière médaille
+    commence_ascension(pris);
+    prepare_etage(12, &d);
+    en_tour.actif = 1;
+    combat(&d, 0);
+    finit_ascension();
+    retour_au_monde();
+    for (;;) image_suivante();
+#endif
 #if VITRINE == 8 // chaque musique pendant huit secondes, sur la vraie console
     joue_ambiance(-1, 0);
     for (int i = 0; i < NB_MORCEAUX; i++) {

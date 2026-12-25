@@ -24,7 +24,7 @@ static void promesse_entree(const Echo *m);
 static void envoie_allie(int i) {
     entre_en_scene(&allie, &partie.equipe[i], 1);
     ont_combattu[i] = 1;
-    promesse_entree(&partie.equipe[i]);
+    if (!en_tour.actif) promesse_entree(&partie.equipe[i]);
 }
 
 // ---- le temps qu'il fait
@@ -60,6 +60,11 @@ static void prepare_ennemis(Echo *sauvage) {
     duel_.nb_ennemis = 1;
     if (!dresseur) {
         duel_.ennemis[0] = *sauvage;
+        return;
+    }
+    if (en_tour.actif) { // la Tour a déjà composé les siens
+        duel_.nb_ennemis = en_tour.nb;
+        memcpy(duel_.ennemis, en_tour.ennemis, sizeof en_tour.ennemis);
         return;
     }
     duel_.nb_ennemis = dresseur->n;
@@ -159,6 +164,7 @@ static void lecon(int drapeau_lecon, const char *a, const char *b) {
 }
 
 static void lecons_du_debut(void) {
+    if (en_tour.actif) return;
     if (!dresseur && !drapeau(FL_TUTO1))
         lecon(
             FL_TUTO1,
@@ -256,6 +262,12 @@ static int choisit_capacite(void) {
 }
 
 static int ouvre_sac(void) {
+    if (en_tour.actif) {
+        joue_son(SON_NON);
+        redessine_combat();
+        message("Dans la Tour, le Sac reste fermé.");
+        return RIEN;
+    }
     if (dresseur && partie.difficulte == 3) {
         joue_son(SON_NON);
         redessine_combat();
@@ -466,6 +478,7 @@ static void fin_de_tour(void) {
 // Expérience donnée par un adversaire, à ceux qui l'ont combattu et tiennent encore debout. Qui porte un Grelot
 // d'écoute en reçoit la moitié sans combattre, et qui combat avec un Cahier d'élève, moitié plus.
 static void partage_xp(void) {
+    if (en_tour.actif) return;
     int n = adverse.echo->niveau, xp = n * (n / 4 + 7) * (dresseur ? 3 : 2) / 2;
     if (allie.echo->pv)
         message(formate("%s gagne %d points d'exp.", nom_de(allie.echo),
@@ -503,7 +516,7 @@ static void adversaire_tombe(void) {
 
 static void allie_tombe(void) {
     tombe(&allie);
-    note_defaite(allie.echo);
+    if (!en_tour.actif) note_defaite(allie.echo);
     if (premier_debout() < 0) {
         duel_.resultat = PERDU;
         return;
@@ -531,6 +544,8 @@ static void joue_tour(void) {
     for (int i = 0; i < partie.nb_equipe; i++)
         if (allie.echo == &partie.equipe[i]) ont_combattu[i] = 1;
     if (tours_passes < 255) tours_passes++;
+    if (en_tour.actif && tours_passes == 21 && duel_.resultat == EN_COURS)
+        message("La Tour s'impatiente : les coups portent de plus en plus fort.");
 }
 
 // ---- après le combat
@@ -539,12 +554,14 @@ static void joue_tour(void) {
 static int gain_du_duel(const Dresseur *t) { return t->lumens * 2 / 25 * 5 + 5; }
 
 static void annonce_victoire(void) {
-    partie.victoires++;
-    avance_annonce(0, 0);
+    if (!en_tour.actif) {
+        partie.victoires++;
+        avance_annonce(0, 0);
+    }
     joue_musique(SONG_WIN);
     redessine_combat();
     pluie_d_etincelles(E_ETOILE, allie.x, allie.y + 50, 64, 12, -1);
-    if (!dresseur) {
+    if (!dresseur || en_tour.actif) {
         message("Victoire !");
         return;
     }
@@ -584,6 +601,7 @@ static void accueille_nouveau(void) {
 }
 
 static void verifie_evolutions(void) {
+    if (en_tour.actif) return;
     for (int i = 0; i < partie.nb_equipe; i++) {
         Echo *m = &partie.equipe[i];
         if (!m->pv || !ESPECES[m->espece].evolue_a || m->niveau < ESPECES[m->espece].evolue_a) continue;
@@ -621,8 +639,10 @@ static int combat(const Dresseur *t, Echo *sauvage) {
         redessine_combat();
         message("Toute ton équipe est épuisée...");
     }
-    note_combat(r);
-    promesse_combat(r);
+    if (!en_tour.actif) {
+        note_combat(r);
+        promesse_combat(r);
+    }
     fondu_vers(16);
     cache_sprites(0, NB_SPRITES);
     efface_ecran();
@@ -630,6 +650,6 @@ static int combat(const Dresseur *t, Echo *sauvage) {
     if (r == ACCORDE) accueille_nouveau();
     if (r == GAGNE || r == ACCORDE || r == EN_PAIX) verifie_evolutions();
     en_combat = 0;
-    a_verifier = 1;
+    if (!en_tour.actif) a_verifier = 1;
     return r;
 }

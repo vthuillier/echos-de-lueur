@@ -17,7 +17,7 @@ static int plus_haut_niveau(void) {
 
 // Rien n'est écrit tant que le joueur n'a pas sauvegardé une première fois lui-même.
 static void sauvegarde_auto(void) {
-    if (!partie.magie || partie.options & OPT_NOAUTO) return;
+    if (!partie.magie || partie.options & OPT_NOAUTO || en_tour.actif) return;
     partie.x = HEROS.x;
     partie.y = HEROS.y;
     partie.dir = HEROS.dir;
@@ -65,7 +65,9 @@ static const Medaille MEDAILLES[] = {{"Premier pas", "Choisir un partenaire."},
                                      {"Dix réponses", "Rapporter à Lila ce qu'elle cherche."},
                                      {"Cinq pages", "Réveiller les pages d'Élias."},
                                      {"Facteur", "Retrouver les 4 brouillons de Noé."},
-                                     {"Fine mouche", "Accorder les huit Échos des eaux."}};
+                                     {"Fine mouche", "Accorder les huit Échos des eaux."},
+                                     {"Dixième marche", "Passer 10 étages de la Tour sans fin."},
+                                     {"Tête dans les nuages", "Passer 30 étages de la Tour sans fin."}};
 #define NB_MEDAILLES (int)(sizeof MEDAILLES / sizeof *MEDAILLES)
 
 // La condition de la médaille i est-elle remplie ?
@@ -114,6 +116,8 @@ static int medaille_meritee(int i) {
         case 36:
             for (int k = SP_EAUX; k < SP_LEGENDE; k++) n += partie.accordes[k >> 3] >> (k & 7) & 1;
             return n == SP_LEGENDE - SP_EAUX;
+        case 37: return partie.record_tour >= 10;
+        case 38: return partie.record_tour >= 30;
         default:
             for (int k = 0; k < partie.nb_equipe; k++) {
                 u16 v = partie.equipe[k].souvenirs;

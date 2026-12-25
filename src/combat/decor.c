@@ -100,7 +100,7 @@ static void colore_decor(void) {
 }
 
 static void charge_decor_de_combat(void) {
-    decor = &DECORS[CARTES[partie.carte].ambiance];
+    decor = &DECORS[en_tour.decor ? en_tour.decor - 1 : CARTES[partie.carte].ambiance];
     charge_decor(decor->tuiles, decor->mots);
     memset(plans, 0, sizeof plans);
     memcpy(plans[0], decor->carte, 960);

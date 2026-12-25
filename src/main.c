@@ -80,6 +80,7 @@
 #include "annexe/annonces.c"
 #include "annexe/club.c"
 #include "annexe/peche.c"
+#include "annexe/tour.c"
 #include "claude/menu_claude.c"
 #include "menus/start.c"
 #include "monde/boucle.c"

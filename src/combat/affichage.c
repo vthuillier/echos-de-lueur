@@ -166,6 +166,7 @@ static void entre_en_scene(Camp *s, Echo *m, int back) {
     s->attaque = s->defense = 0;
     s->souffle = 10;
     s->trouble = s->usure = 0;
+    if (en_tour.actif && !back) s->souffle -= en_tour.souffle;
     s->pv_affiches = m->pv;
     charge_echo(s, back, back ? 1 : 0);
     s->y = back ? 48 : 10;

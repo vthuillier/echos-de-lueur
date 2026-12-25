@@ -1,5 +1,7 @@
 // Une attaque, du choix de l'adversaire jusqu'aux dégâts et aux effets.
 
+static u8 tours_passes; // voir combat/capture.c
+
 // Capacité choisie par l'adversaire. smart : 0 distrait, 1 sensé, 2 malin.
 static int meilleure_capacite(Camp *a, Camp *d, int smart) {
     int b = -1, bs = -1;
@@ -84,6 +86,9 @@ static void attaque(Camp *a, Camp *d, int k) {
         if (porte(a->echo, IT_EMBLEME + humeur)) dm = dm * 6 / 5; // six objets, dans l'ordre des humeurs
         if (porte(a->echo, IT_GANT)) dm = dm * 11 / 10;
         if (porte(d->echo, IT_ECHARPE)) dm = dm * 7 / 8;
+        if (en_tour.actif) dm = dm * (10 + (a->de_dos ? en_tour.plus : -en_tour.moins)) / 10; // les faveurs
+        // dans la Tour, un duel qui s'éternise finit toujours : deux soigneurs ne se répondront pas sans fin
+        if (en_tour.actif && tours_passes > 20) dm = dm * (tours_passes - 10) / 10;
         int cr = !hasard(chances_critique(porte(a->echo, IT_TREFLE) ? 8 : 16));
         if (ciel_combat.temps == BRUME) cr = 0;
         if (cr) dm = dm * 3 / 2;

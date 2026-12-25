@@ -96,6 +96,9 @@ static void menu_guide(void) {
                 "fait évoluer plus tôt. Il s'agrandit à chaque Lueur.");
             dit("CLAUDE|Chaque Écho peut garder un objet sur lui : Sac, rayon À donner. Gauche et droite changent "
                 "de rayon.");
+            if (drapeau(FL_FIN))
+                dit("CLAUDE|À la Tour Miroir, en bas à gauche, un escalier descend vers la Tour sans fin. On y "
+                    "monte à trois, et on n'y perd rien.");
             dit("CLAUDE|Bloqué contre quelqu'un ? Change l'ordre dans Équipe, cherche une humeur Forte, ou "
                 "gagne deux niveaux dans l'herbe. Et demande-moi où aller, je sais le niveau conseillé.");
         }

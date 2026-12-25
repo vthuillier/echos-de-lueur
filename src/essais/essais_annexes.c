@@ -45,7 +45,71 @@ static int va_voir(void (*fn)(void), int mon) {
     return 0;
 }
 
+// Une ascension sans les écrans de départ. Rend le nombre d'étages passés.
+static int essai_ascension(int robot, int jusque) {
+    static const u8 P[3] = {0, 1, 2};
+    tour_robot = robot;
+    tour_robot_max = jusque;
+    commence_ascension(P);
+    int n = monte_la_tour();
+    finit_ascension();
+    tour_robot = 0;
+    return n;
+}
+
+// L'équipe de l'essai : correcte (trois formes adultes d'humeurs différentes), ou optimisée.
+static void equipe_de_tour(int optimisee) {
+    memset(partie.equipe, 0, sizeof partie.equipe);
+    partie.nb_equipe = 3;
+    for (int i = 0; i < 3; i++) {
+        int sp;
+        if (optimisee) {
+            static const u8 S[3] = {SP_AXIARQUE, SP_KALLIGRAKEN, SP_MONTAGRAVE};
+            sp = S[i];
+        } else {
+            int double_;
+            do {
+                sp = tire_espece(TH_EQUILIBRE, 0, 50);
+                double_ = 0;
+                for (int j = 0; j < i; j++) double_ |= ESPECES[partie.equipe[j].espece].type == ESPECES[sp].type;
+            } while (double_);
+        }
+        Echo *m = &partie.equipe[i];
+        *m = nouvel_echo(sp, 50);
+        if (optimisee) {
+            static const u8 O[3] = {IT_MOUSSE, IT_HARMONICA, IT_ECHARPE};
+            m->talent = 31;
+            m->porte = O[i] + 1;
+        }
+        m->pv = pv_max(m);
+    }
+}
+
+#ifdef TOUR_EQUILIBRE
+// Vingt ascensions de chaque : bilan[136..155] équipe correcte et choix au hasard, [156..175] optimisée.
+static void essai_equilibre(void) {
+    for (int k = 0; k < 40; k++) {
+        memset(&partie, 0, sizeof partie);
+        partie.difficulte = 1;
+        partie.options = OPT_FAST | OPT_NOANIM;
+        leve(FL_TUTO1);
+        leve(FL_TUTO2);
+        leve(FL_TUTO3);
+        charge_carte(MAP_SANSFIN, 7, 6, 1);
+        for (int i = 0; i < k * 7; i++) hasard(2);
+        equipe_de_tour(k >= 20);
+        bilan[136 + k] = essai_ascension(k >= 20 ? 2 : 1, 999);
+        bilan[15] = bilan[2] = k + 1; // une ligne de suivi par ascension
+    }
+    bilan[10] = 0xF1F1F1F1;
+    for (;;) image_suivante();
+}
+#endif
+
 static void essais_annexes(void) {
+#ifdef TOUR_EQUILIBRE
+    essai_equilibre();
+#endif
     u32 ok = 0;
     int n = 0;
 #define STEP(k, c)              \
@@ -472,6 +536,113 @@ static void essais_annexes(void) {
         for (int sp = SP_EAUX; sp < SP_LEGENDE; sp++) partie.accordes[sp >> 3] |= 1 << (sp & 7);
         a |= !medaille_meritee(36) << 10;
         if (a) bilan[12] = 0x600000 | a, ok = 0; // un bit par contrôle : l'essai s'arrête là
+    }
+    { // la Tour sans fin : l'équipe rendue telle quelle, rien ne bouge en bas, récompenses une seule fois
+        static Partie avant;
+        int a = 0;
+        partie_riche();
+        partie.options |= OPT_FAST | OPT_NOANIM;
+        partie.record_tour = 0;
+        partie.promesse[P_REPOS] = PROMISE;
+        partie.promesse[P_FUIR] = PROMISE;
+        partie.annonce = 1;
+        partie.annonce_but = 9;
+        partie.equipe[0].au_repos = 1;
+        partie.equipe[1].xp = 123;
+        partie.equipe[2].pv = 0;
+        memset(partie.vus, 0, 32);
+        charge_carte(MAP_SANSFIN, 7, 6, 1);
+        fondu = 0;
+#define RIEN_NE_BOUGE(bit)                        \
+    do {                                          \
+        avant.temps = partie.temps;               \
+        avant.record_tour = partie.record_tour;   \
+        avant.tours_montees = partie.tours_montees; \
+        const u8 *x = (const u8 *)&avant, *y = (const u8 *)&partie; \
+        for (u32 i = 0; i < sizeof partie; i++)   \
+            if (x[i] != y[i]) a |= 1 << (bit);    \
+    } while (0)
+        // au départ : trois copies au niveau 50, pleines de PV, et le Sac fermé
+        static const u8 P[3] = {2, 1, 0};
+        avant = partie;
+        commence_ascension(P);
+        for (int i = 0; i < 3; i++)
+            a |= (partie.equipe[i].niveau != 50 || partie.equipe[i].pv != pv_max(&partie.equipe[i]) ||
+                  partie.equipe[i].espece != avant.equipe[2 - i].espece || partie.nb_equipe != 3)
+                 << 0;
+        en_combat = 1;
+        charge_combat();
+        a |= (ouvre_sac() != RIEN) << 1;
+        en_combat = 0;
+        partie.magie = 1; // aucune sauvegarde automatique pendant l'ascension
+        partie.lumens = 1;
+        sauvegarde_auto();
+        a |= (charge_partie() && partie.lumens == 1 && partie.nb_equipe == 3) << 2;
+        partie = avant;
+        finit_ascension();
+        partie = avant;
+        // victoires, puis redescente au premier palier
+        partie_riche();
+        partie.options |= OPT_FAST | OPT_NOANIM;
+        partie.record_tour = 0;
+        partie.promesse[P_REPOS] = partie.promesse[P_FUIR] = PROMISE;
+        partie.annonce = 1;
+        partie.annonce_but = 9;
+        partie.equipe[0].au_repos = 1;
+        partie.equipe[1].xp = 123;
+        partie.equipe[2].pv = 0;
+        memset(partie.vus, 0, 32);
+        for (int i = 0; i < 3; i++) partie.equipe[i] = nouvel_echo(i ? (i > 1 ? SP_MONTAGRAVE : SP_KALLIGRAKEN) : SP_AXIARQUE, 70);
+        avant = partie;
+        int n = essai_ascension(1, 5);
+        a |= (n != 5 || partie.record_tour != 5 || partie.tours_montees != 1) << 3;
+        RIEN_NE_BOUGE(4);
+        // défaite : trois débutants ; le record reste
+        for (int i = 0; i < 3; i++) {
+            partie.equipe[i] = nouvel_echo(i * 3, 1);
+            partie.equipe[i].talent = 0;
+        }
+        avant = partie;
+        n = essai_ascension(1, 999);
+        a |= (n >= 10 || partie.record_tour < 5 || partie.tours_montees != 2) << 5;
+        RIEN_NE_BOUGE(6);
+        // renoncer au moment de choisir ; puis par la gardienne et le bilan, sans rien gagner de nouveau
+        avant = partie;
+        static const u16 RENONCE[] = {T_SELECT, T_SELECT, T_B, 0}; // les premières passent pendant le fondu
+        presse(RENONCE);
+        ascension();
+        a |= (en_tour.actif || partie.tours_montees != 2) << 7;
+        RIEN_NE_BOUGE(8);
+        partie.record_tour = 60;
+        avant = partie;
+        tour_robot = 1;
+        tour_robot_max = 5;
+        ascension();
+        tour_robot = 0;
+        a |= (en_tour.actif || partie.record_tour != 60 || partie.tours_montees != 3) << 9;
+        RIEN_NE_BOUGE(10);
+        // une récompense par dizaine, la première fois seulement
+        memset(partie.objets, 0, 16);
+        memset(partie.objets_suite, 0, 14);
+        memset(partie.objets_plus, 0, 64);
+        recompense_tour(0, 9);
+        a |= (nombre_de(IT_MIEL) != 0) << 11;
+        recompense_tour(9, 12);
+        recompense_tour(12, 19);
+        a |= (nombre_de(IT_MIEL) != 1 || nombre_de(IT_PANIER)) << 12;
+        recompense_tour(19, 50);
+        recompense_tour(50, 90);
+        a |= (nombre_de(IT_MIEL) != 1 || nombre_de(IT_PANIER) != 1 || nombre_de(IT_SOUPE) != 1 ||
+              nombre_de(IT_VIF) != 1 || nombre_de(IT_THE) != 1)
+             << 13;
+        partie.record_tour = 29;
+        a |= (!medaille_meritee(37) || medaille_meritee(38)) << 14;
+        partie.magie = 1;
+        sauvegarde();
+        memset(&partie, 0, sizeof partie);
+        a |= (!charge_partie() || partie.record_tour != 29 || partie.tours_montees != 3) << 15;
+#undef RIEN_NE_BOUGE
+        if (a) bilan[12] = 0x900000 | a, ok = 0; // un bit par contrôle : l'essai s'arrête là
     }
     { // les objets de la version 7 : comptés à part, portés, soignants, et les Diapasons qui ont leur préférence
         partie_riche();
