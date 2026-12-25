@@ -50,5 +50,8 @@ START, Claude, « Tricher ? ». Claude réussit environ 4 fois sur 10. Ses erreu
 ## Comprendre et modifier le code
 Tout est dans [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) : où trouver quoi, recettes, essais.
 
+## Constructions automatiques
+À chaque envoi, GitHub Actions construit toutes les versions et laisse le robot jouer l'histoire entière ([construction.yml](.github/workflows/construction.yml)). Les fichiers sont joints à chaque passage. Envoyer une étiquette comme `v1.0` les publie dans une « release ».
+
 ## Dépôt Git
 Ce dépôt utilise SHA-256. Un dépôt distant doit être créé en SHA-256 lui aussi, sinon l'envoi est refusé.

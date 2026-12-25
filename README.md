@@ -35,4 +35,7 @@ Playable in English and French: choose at first launch, or later in START, Optio
 The code and its comments are in French. Start with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 The English texts are in `langues/en.json`; the build fails if one is missing.
 
+## Automatic builds
+GitHub Actions builds every version and lets the robot play the whole story on each push ([construction.yml](.github/workflows/construction.yml)). The files are attached to each run. Pushing a tag such as `v1.0` publishes them as a release.
+
 This repository uses SHA-256 object names. A remote must be created with SHA-256 too, or the push is refused.

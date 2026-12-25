@@ -47,9 +47,9 @@ def zig(*arguments):
 def installe_outils():
     if not PYTHON.exists():
         lance(sys.executable, "-m", "venv", OUTILS / "venv")
-        lance(PYTHON, "-m", "pip", "-q", "install", "ziglang", "numpy")
+        lance(PYTHON, "-m", "pip", "-q", "install", "ziglang==0.17.1", "numpy==2.5.5")
     if not WASM_OPT.exists():
-        subprocess.run("npm --prefix .toolchain/node install binaryen", shell=True, check=True)
+        subprocess.run("npm --prefix .toolchain/node install binaryen@134.0.0", shell=True, check=True)
 
 
 def prepare_sources():

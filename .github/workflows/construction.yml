@@ -1,0 +1,111 @@
+# Construit le jeu et le fait jouer par le robot, à chaque envoi et à chaque proposition.
+# Une étiquette v* publie en plus les fichiers dans une « release ».
+name: Construction
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  jeu:
+    name: GBA, web et guide
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - &sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: python3 build.py
+      - name: Traductions sans manque ni reste
+        run: .toolchain/venv/bin/python tools/langue.py | tee langue.txt && grep -q ' 0 soucis' langue.txt
+      - run: .toolchain/venv/bin/python tools/guide.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: echos-de-lueur-gba-web
+          path: dist/
+          if-no-files-found: error
+
+  console-3ds:
+    name: Nintendo 3DS
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - *sources
+      - *python
+      - *node
+      - run: python3 build.py --3ds # compile dans l'image Docker devkitpro/devkitarm
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: echos-de-lueur-3ds
+          path: dist/echos-de-lueur.3dsx
+          if-no-files-found: error
+
+  essais:
+    name: Robot, ${{ matrix.nom }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nom: histoire, options: '', images: 2000000, patience: 600000, attendu: 'tests internes 31/31' }
+          - { nom: annexes, options: '-DANNEXES', images: 2000000, patience: 1500000, attendu: 'annexes 1{32} ' }
+          - { nom: partie complète, options: '-DNATUREL -DBOTDIFF=1', images: 6000000, patience: 1500000, attendu: 'tests internes 31/31' }
+    steps:
+      - *sources
+      - *python
+      - *node
+      - run: python3 build.py --test ${{ matrix.options }}
+      - name: Le robot joue
+        env:
+          PATIENCE: ${{ matrix.patience }}
+        run: |
+          mkdir -p vues
+          node tools/run_web.mjs build/game-test.async.wasm ${{ matrix.images }} vues | tee vues/journal.txt
+          grep -E 'HISTOIRE TERMINÉE.*${{ matrix.attendu }}' vues/journal.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: essai-${{ matrix.nom }}
+          path: vues/
+
+  publication:
+    name: Publication
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [jeu, console-3ds, essais]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: fichiers
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd fichiers
+          mv index.html echos-de-lueur.html
+          zip -qr guide.zip guide
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
+            echos-de-lueur.gba echos-de-lueur.3dsx echos-de-lueur.html guide.zip
