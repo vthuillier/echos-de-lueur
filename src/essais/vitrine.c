@@ -225,6 +225,78 @@ static void vitrine(void) { // montre chaque menu ; les touches viennent du scri
     menu_marche();
     for (;;) image_suivante();
 #endif
+#if VITRINE == 17 // les Premiers Mots (-DLEGENDE=0 à 5) : énigme, arche, sanctuaire, rencontre, combat, accord
+#ifndef LEGENDE
+#define LEGENDE 0
+#endif
+    {
+        static const u8 OU[6][3] = {{MAP_BIBLI1, 17, 10}, {MAP_DUNES, 19, 7},   {MAP_MARAIS, 24, 16},
+                                    {MAP_GROTTE, 4, 3},   {MAP_SOINDRE, 20, 6}, {MAP_PORT, 21, 3}};
+        int h = LEGENDE;
+        memset(partie.legende_etat, h == 5 ? 3 : 0, 6);
+        memset(partie.legende_pas, 0, 6);
+        partie.legende_etat[h] = 0;
+        leve(FL_FIN);
+        leve(FL_FIN2);
+        leve(FL_PARLE);
+        partie.misc |= 2; // Claude a déjà expliqué comment parler
+        partie.nb_refuge = 0;
+        for (int i = 0; i < 6; i++) {
+            partie.equipe[i] = nouvel_echo(i ? i * 20 + 5 : SP_LEGENDE + (h + 3) % 6, 100); // de taille à gagner
+            partie.equipe[i].pv = pv_max(&partie.equipe[i]);
+            for (int k = 0; k < 4; k++) partie.equipe[i].capacites[k] = 0; // le script n'appuie que sur A
+        }
+        partie.equipe[0].lieu = MAP_PORT + 1;
+        partie.equipe[0].niveau_origine = 12;
+        partie.equipe[0].souvenirs = 1 << S_NEIGE;
+        partie.temps = h == M_REVE ? 800 : 200;
+        charge_carte(OU[h][0], OU[h][1], OU[h][2], 1);
+        dessine_monde();
+        attend(100);
+        if (h == 0) {
+            static const u8 ORDRE[2] = {N_CHUT, N_ECOUTE};
+            dessine_table(ORDRE, 2, 4);
+            attend(100);
+        } else if (h == 1) {
+            for (int k = 0; k < 90; k++) {
+                premiers_mots_vivent();
+                image_monde();
+            }
+            ev_enigme_chaos();
+        } else if (h == 2) {
+            dors_et_reve();
+        } else if (h == 3) {
+            for (int k = 0; k < UN_FIL * 2 + 200; k++) {
+                premiers_mots_vivent();
+                image_monde();
+            }
+            se_taire();
+        } else if (h == 4) {
+            question_niveau(&partie.equipe[0]);
+            question_souvenir(&partie.equipe[0]);
+        } else
+            conque_chante(1);
+        efface_ecran();
+        partie.legende_etat[h] = 0;
+        resolu(h);
+        attend(60);
+        entre_sanctuaire(h);
+        attend(120);
+        ev_premier_mot();
+        partie.legende_pas[h] = 0;
+        actualise_personnages();
+        recharge_monde();
+        dessine_monde();
+        fondu_vers(0);
+        attend(60);
+        scene_accord(h);
+        if (h == 0) ev_stele_mots();
+        for (;;) {
+            premiers_mots_vivent();
+            image_monde();
+        }
+    }
+#endif
 #if VITRINE == 11 // apprendre une capacité, la fiche, le Marché, le Sac, puis une marche dans les herbes
     leve(FL_PARLE);
     partie.temps = 100;

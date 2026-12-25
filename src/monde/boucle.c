@@ -16,8 +16,12 @@ static void interagit(void) {
     if (type_de_case(x, y) & 8) pecher(); // de l'eau : la ligne (annexe/peche.c)
 }
 
+static void premiers_mots_vivent(void); // histoire/legendes.c
+static void premiers_mots_pas(void);
+
 // Pendant qu'on se promène : les passants regardent autour d'eux, les objets brillent.
 static void vie_du_monde(void) {
+    premiers_mots_vivent();
     if (partie.carte == MAP_GREVE && image % 14 == 0) // des lumières montent de partout
         etincelle(E_ORBE + hasard(4), hasard(240), 60 + hasard(110), (int)hasard(5) - 2, -7 - (int)hasard(5),
                   0, 90);
@@ -81,6 +85,7 @@ static void boucle_monde(void) {
         fait_un_pas(&HEROS, d, !(touches & T_B) == !(partie.options & OPT_RUN) ? 1 : 2);
         if (++partie.pas % 10 == 0) avance_annonce(2, 0);
         suit_promesses();
+        premiers_mots_pas();
         if (c & 4) {
             franchit();
             continue;

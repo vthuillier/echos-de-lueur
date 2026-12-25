@@ -67,7 +67,8 @@ static const Medaille MEDAILLES[] = {{"Premier pas", "Choisir un partenaire."},
                                      {"Facteur", "Retrouver les 4 brouillons de Noé."},
                                      {"Fine mouche", "Accorder les huit Échos des eaux."},
                                      {"Dixième marche", "Passer 10 étages de la Tour sans fin."},
-                                     {"Tête dans les nuages", "Passer 30 étages de la Tour sans fin."}};
+                                     {"Tête dans les nuages", "Passer 30 étages de la Tour sans fin."},
+                                     {"Les Premiers Mots", "Entendre la phrase des six."}};
 #define NB_MEDAILLES (int)(sizeof MEDAILLES / sizeof *MEDAILLES)
 
 // La condition de la médaille i est-elle remplie ?
@@ -90,7 +91,12 @@ static int medaille_meritee(int i) {
         case 13: return partie.victoires >= 50;
         case 14: return partie.victoires >= 300;
         case 15: return partie.pas >= 5000;
-        case 16: return compte_bits(partie.visitees, NB_CARTES) == NB_CARTES;
+        case 16: { // les sanctuaires des Premiers Mots ne comptent pas : on n'y va que par une énigme
+            int n_ = 0;
+            for (int m = 0; m < NB_CARTES; m++)
+                n_ += (m >= MAP_SANCT0 && m <= MAP_SANCT5) || partie.visitees[m >> 3] >> (m & 7) & 1;
+            return n_ == NB_CARTES;
+        }
         case 17: return partie.lumens >= 20000;
         case 18: return plus_haut_niveau() >= 50;
         case 19: return plus_haut_niveau() >= 100;
@@ -118,6 +124,11 @@ static int medaille_meritee(int i) {
             return n == SP_LEGENDE - SP_EAUX;
         case 37: return partie.record_tour >= 10;
         case 38: return partie.record_tour >= 30;
+        case 39: { // les six Premiers Mots réunis
+            int n_ = 0;
+            for (int h = 0; h < 6; h++) n_ += partie.legende_etat[h] == 3;
+            return n_ == 6;
+        }
         default:
             for (int k = 0; k < partie.nb_equipe; k++) {
                 u16 v = partie.equipe[k].souvenirs;

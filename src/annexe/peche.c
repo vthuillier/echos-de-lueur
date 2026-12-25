@@ -505,6 +505,10 @@ static void combat_des_eaux(const Coin *c, int sp) {
 // Bouton A devant de l'eau.
 static void pecher(void) {
     const Coin *c = coin_de(partie.carte);
+    if (partie.canne && !c) { // l'eau d'un sanctuaire
+        dit("Rien ne mord ici. L'eau a l'air d'écouter.");
+        return;
+    }
     if (!partie.canne || !c || premier_debout() < 0) {
         dit("Ça clapote. Avec une canne, on saurait ce qu'il y a là-dessous.");
         return;

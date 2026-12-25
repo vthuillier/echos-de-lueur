@@ -118,9 +118,12 @@ static int est_visible(const Personnage *n) {
     return !(n->cache_si && drapeau(n->cache_si)) && !(n->visible_si && !drapeau(n->visible_si));
 }
 
+static void premiers_mots_actualise(void); // histoire/legendes.c
+
 static void actualise_personnages(void) {
     for (int i = 0; i < carte->nb_personnages; i++)
         entites[i + 2].actif = est_visible(&carte->personnages[i]);
+    premiers_mots_actualise();
 }
 
 // Recharge les dessins du monde, après un combat ou un menu.

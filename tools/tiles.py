@@ -187,6 +187,60 @@ def small(kind):
         a.p([(7, 10), (9, 10), (9, 23), (7, 23)], 'C').b([(8, 1), (13, 5), (13, 10), (8, 14), (3, 10), (3, 5)], 'A')
         a.e(8, 7.5, 2.4, 3, 'B', noline=1)
         return a
+    # ce qui annonce les six Premiers Mots (tools/sanctuaires.py) : 16 pixels de large, 24 de haut
+    if kind == 'stele':  # une pierre levée, six lignes gravées qui luisent
+        a = Art('#8d96b0', '#d8e0f0', '#4a5070', '#8ff4ff', w=16, h=24)
+        a.p([(1, 20), (15, 20), (16, 23), (0, 23)], 'C').b([(8, 0), (13, 3), (14, 20), (2, 20), (3, 3)], 'A')
+        for y in (5, 8, 11, 14):
+            a.p([(5, y), (11, y), (11, y + 1), (5, y + 1)], 15, noline=1)
+        return a
+    if kind == 'table':  # cinq colonnettes sur un socle : la table des arguments
+        a = Art('#e8dcc0', '#c9a25a', '#5a6380', '#ffe27a', w=16, h=24)
+        a.p([(0, 18), (16, 18), (15, 23), (1, 23)], 'C')
+        for x, y in ((1, 10), (4, 7), (7, 4), (10, 7), (13, 10)):
+            a.p([(x, y), (x + 2.2, y), (x + 2.2, 18), (x, 18)], 'A')
+            a.e(x + 1.1, y - 0.6, 1.5, 1.5, 15, noline=1)
+        return a
+    if kind == 'toupie':  # une grande toupie de pierre rayée, sur sa pointe
+        a = Art('#d8487a', '#fff0d0', '#3fb0a8', '#ffe94a', w=16, h=24)
+        a.p([(7, 1), (9, 1), (9, 8), (7, 8)], 'B').e(8, 2, 2, 1.6, 15)
+        a.p([(0, 11), (8, 7), (16, 11), (8, 23)], 'A').p([(1, 11), (15, 11), (13, 14), (3, 14)], 'C')
+        a.p([(5, 17), (11, 17), (9.6, 19), (6.4, 19)], 'B').e(8, 10.6, 6, 2, 'B')
+        return a
+    if kind == 'berceau':  # un lit de mousse rond, et un croissant au-dessus
+        a = Art('#5c9a6a', '#fbe4a8', '#6c5ab8', '#fff0a0', w=16, h=24)
+        a.e(8, 19, 7.8, 4.6, 'A').e(8, 18.4, 5.4, 2.8, 'C')
+        a.b([(9, 1), (13, 4), (13, 9), (8, 11), (11, 8), (11, 4)], 'B').e(3, 7, 1, 1, 15, noline=1)
+        return a
+    if kind == 'masque':  # un visage de pierre pris dans la roche, la bouche cousue de lumière
+        a = Art('#86849a', '#2a2350', '#3cc0c0', '#e8fff8', w=16, h=24)
+        a.b([(8, 1), (15, 8), (15, 22), (8, 23), (1, 22), (1, 8)], 'B')
+        a.p([(4, 6), (12, 6), (13, 16), (8, 21), (3, 16)], 'A')
+        a.l([(5, 10.5), (7, 11)], 0.6, 0.6, 1, noline=1).l([(9, 11), (11, 10.5)], 0.6, 0.6, 1, noline=1)
+        a.l([(5.5, 16), (10.5, 16)], 0.5, 0.5, 1, noline=1)
+        for x in (6, 8, 10):
+            a.l([(x, 14.6), (x, 17.4)], 0.5, 0.5, 13, noline=1)
+        return a
+    if kind == 'foyer':  # un foyer froid : un cercle de pierres, des bûches, pas de flamme
+        a = Art('#98a0b4', '#8a5a3c', '#d9e4f4', '#ff7a1e', w=16, h=24)
+        a.e(8, 19, 7.6, 4, 'A').e(8, 18.6, 5.2, 2.4, 1, noline=1)
+        a.l([(4, 20), (11, 16)], 1.3, 1.3, 'B').l([(12, 20), (5, 16)], 1.3, 1.3, 'B')
+        a.e(3, 16.4, 2, 1, 'C', noline=1).e(12, 16, 2.2, 1.1, 'C', noline=1).e(8.5, 19, 1, 0.8, 15, noline=1)
+        return a
+    if kind == 'conque':  # une grande conque rose sur son rocher
+        a = Art('#f08a9c', '#fff0d8', '#6a7294', '#ffd35a', w=16, h=24)
+        a.b([(1, 21), (4, 17), (12, 17), (15, 21), (14, 23), (2, 23)], 'C')
+        a.b([(2, 14), (6, 7), (12, 5), (15, 9), (13, 16), (7, 18)], 'A').p([(12, 5), (16, 1), (15, 9)], 'A')
+        a.e(6, 14, 3.4, 2.8, 'B', rot=-30).e(5.6, 14.4, 1.6, 1.2, 15, noline=1)
+        a.l([(8, 9), (12, 13)], 0.5, 0.5, 8, noline=1).l([(11, 7), (13.6, 11)], 0.5, 0.5, 8, noline=1)
+        return a
+    if kind == 'arche':  # le passage ouvert : une arche de pierre pleine de lumière
+        a = Art('#98a0b4', '#fff6c0', '#8fe8ff', '#ffffff', w=16, h=24)
+        a.b([(1, 23), (1, 9), (4, 3), (8, 1), (12, 3), (15, 9), (15, 23)], 'A')
+        a.p([(4, 23), (4, 10), (6, 6), (8, 5), (10, 6), (12, 10), (12, 23)], 'B', noline=1)
+        a.p([(6, 23), (6, 11), (8, 8), (10, 11), (10, 23)], 'C', noline=1)
+        a.p([(7.4, 23), (7.4, 13), (8.6, 13), (8.6, 23)], 15, noline=1)
+        return a
     if kind == 'feuille':  # une feuille pliée, sous un caillou
         a = Art('#f4efe0', '#98a0b4', '#c9bfa4', w=16, h=16)
         a.p([(3, 5), (13, 3), (14, 13), (4, 15)], 'A', flat=1).p([(8, 4), (13, 3), (13.5, 8), (8.5, 9)], 'C', flat=1)

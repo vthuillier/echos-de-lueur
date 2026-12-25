@@ -28,7 +28,7 @@ Les dessins, cartes, dialogues de passants, Échos et musiques sont décrits en 
 | `src/combat/` | Règles, décor, affichage, attaques, parole, Échos nés d'un mot, progression, déroulement. |
 | `src/monde/` | Cartes, ciel, lumières, déplacements, rencontres, boucle principale. |
 | `src/cinema/` | Les cinématiques : le projecteur (gestes de base), les films, les évolutions. |
-| `src/histoire/` | Les scènes. Une fonction `ev_*` par personnage. `villes1.c` et `villes2.c` : les villes de chaque acte. `veillees.c` : les douze soirs au coin du feu. `trouvailles.c` : les brouillons de Noé et les pages d'Élias. |
+| `src/histoire/` | Les scènes. Une fonction `ev_*` par personnage. `villes1.c` et `villes2.c` : les villes de chaque acte. `veillees.c` : les douze soirs au coin du feu. `trouvailles.c` : les brouillons de Noé et les pages d'Élias. `legendes.c` : les six Premiers Mots (stèle, énigmes, rencontres) ; leurs cartes sont dans `tools/sanctuaires.py`. |
 | `src/claude/` | Le menu de Claude : aide, conseils, triche. |
 | `src/annexe/` | Médailles, annonces, club, promesses, souvenirs, la question de Lila, la Tour sans fin (`tour.c`). |
 | `src/menus/` | Un fichier par écran. L'Échodex : `echodex.c` (liste et filtres) et `echodex_fiche.c` (fiche en cinq pages). |

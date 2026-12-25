@@ -32,6 +32,7 @@
 #include "combat/progression.c"
 #include "combat/attaque.c"
 #include "combat/capture.c"
+#include "combat/entree.c"
 #include "combat/parole.c"
 #include "combat/combat.c"
 
@@ -73,6 +74,7 @@
 #include "histoire/acte2.c"
 #include "histoire/veillees.c"
 #include "histoire/finale.c"
+#include "histoire/legendes.c"
 #include "annexe/medailles.c"
 #include "histoire/naissance.c"
 #include "annexe/question.c"

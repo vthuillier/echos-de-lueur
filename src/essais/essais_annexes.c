@@ -471,6 +471,7 @@ static void essais_annexes(void) {
         partie_riche();
         int a = 0;
         for (int m = 0; m < NB_CARTES; m++) { // de l'eau dans les quatorze coins, et nulle part ailleurs
+            if (m >= MAP_SANCT0 && m <= MAP_SANCT5) continue; // celle des sanctuaires n'a pas de poisson
             charge_carte(m, 1, 1, 0);
             int bord = 0, eau = 0;
             for (int y = 0; y < carte->h; y++)
@@ -479,7 +480,7 @@ static void essais_annexes(void) {
                     eau++;
                     for (int d = 0; d < 4; d++) bord |= !(type_de_case(x - DX[d], y - DY[d]) & 1);
                 }
-            a |= (coin_de(m) ? !bord : eau) << 0;
+            a |= (coin_de(m) ? !bord : !!eau) << 0;
         }
         for (int sp = SP_EAUX; sp < SP_LEGENDE; sp++) { // chaque famille se pêche, les deux rares en deux coins
             a |= (!ou_pecher(sp)) << 1;
@@ -643,6 +644,220 @@ static void essais_annexes(void) {
         a |= (!charge_partie() || partie.record_tour != 29 || partie.tours_montees != 3) << 15;
 #undef RIEN_NE_BOUGE
         if (a) bilan[12] = 0x900000 | a, ok = 0; // un bit par contrôle : l'essai s'arrête là
+    }
+    { // les six Premiers Mots : énigmes, passages, sauvegarde, échec sans perte, capture unique
+        int a = 0;
+#define CHK(k, c)          \
+    do {                   \
+        bilan[201] = (k);        \
+        if (!(c) && !a) a = (k); \
+    } while (0)
+        static const u16 BON[] = {T_DROITE, T_DROITE, T_A, T_GAUCHE, T_GAUCHE, T_A, T_GAUCHE, T_A,
+                                  T_GAUCHE, T_A, T_GAUCHE, T_GAUCHE, T_A, 0};
+        static const u16 MAUVAIS[] = {T_A, T_DROITE, T_A, T_DROITE, T_A, T_DROITE, T_A, T_DROITE, T_A, 0};
+        partie_riche();
+        partie.drapeau[FL_FIN2 >> 3] &= ~(1 << (FL_FIN2 & 7));
+        charge_carte(MAP_BIBLI1, 17, 10, 1);
+        fondu = 0;
+        ev_enigme_raison(); // avant la fin de l'acte II : rien ne commence
+        CHK(1, !partie.legende_etat[M_RAISON] && !mot_pret(M_CHAOS) && mot_pret(M_VERBE));
+        leve(FL_FIN2);
+        presse(MAUVAIS);
+        CHK(2, range_les_mots() == 0);
+        presse(BON);
+        CHK(3, range_les_mots() == 1);
+        t_scr = 0;
+        for (int h = 0; h < 6; h++) { // l'arche n'est là qu'une fois l'énigme résolue
+            static const u8 CARTE[6] = {MAP_BIBLI1, MAP_DUNES, MAP_MARAIS, MAP_GROTTE, MAP_SOINDRE, MAP_PORT};
+            charge_carte(CARTE[h], 4, 4, 0);
+            int i = 0;
+            while (i < carte->nb_personnages && carte->personnages[i].action != ENIGMES[h]) i++;
+            CHK(4, i < carte->nb_personnages && entites[i + 2].apparence != LK_ARCHE);
+            partie.legende_etat[h] = 2;
+            actualise_personnages();
+            CHK(5, entites[i + 2].apparence == LK_ARCHE);
+            partie.legende_etat[h] = 0;
+        }
+        { // la toupie : lui obéir ne donne rien, la contrarier trois tours l'arrête
+            static const s8 X[8] = {-1, 0, 1, 1, 1, 0, -1, -1}, Y[8] = {-1, -1, -1, 0, 1, 1, 1, 0};
+            charge_carte(MAP_DUNES, 19, 7, 1);
+            fondu = 0;
+            int c = 0;
+#define MARCHE(s)                                  \
+    do {                                           \
+        c = (c + 8 + (s)) % 8;                     \
+        HEROS.x = 19 + X[c];                       \
+        HEROS.y = 6 + Y[c];                        \
+        premiers_mots_pas();                       \
+    } while (0)
+            MARCHE(0);
+            for (int k = 0; k < 24; k++) MARCHE(1);
+            CHK(6, !partie.legende_pas[M_CHAOS]);
+            for (int k = 0; k < 8; k++) MARCHE(-1);
+            CHK(7, partie.legende_pas[M_CHAOS] == 1);
+            MARCHE(-1); // il n'a pas changé de sens : tout est perdu
+            CHK(8, !partie.legende_pas[M_CHAOS]);
+            for (int t = 0; t < 3; t++)
+                for (int k = 0; k < 8; k++) MARCHE(t & 1 ? 1 : -1);
+            CHK(9, partie.legende_pas[M_CHAOS] == 3);
+            ev_enigme_chaos();
+            CHK(10, partie.legende_etat[M_CHAOS] == 2);
+#undef MARCHE
+        }
+        partie.temps = 800;
+        partie.sommeil = 0;
+        charge_carte(MAP_MARAIS, 24, 16, 1);
+        fondu = 0;
+        t_choix = 1; // « Oui »
+        t_mots = 2;
+        ev_enigme_reve();
+        CHK(11, partie.legende_etat[M_REVE] == 1 && !fait_nuit()); // mauvaise réponse : réveil au jour
+        t_mots = 1;
+        ev_enigme_reve();
+        CHK(12, partie.legende_etat[M_REVE] == 2);
+        t_choix = 0;
+        charge_carte(MAP_GROTTE, 4, 3, 1);
+        fondu = 0;
+        t_mots = 2; // on remue : rien ne vient
+        for (int k = 0; k < UN_FIL * 4; k++) {
+            silence_attend();
+            image_suivante();
+        }
+        CHK(13, !silence && partie.legende_etat[M_SILENCE] < 2 && !se_taire());
+        t_mots = 1;
+        for (int k = 0; k < UN_FIL * 3 + 4 && partie.legende_etat[M_SILENCE] < 2; k++) {
+            silence_attend();
+            image_suivante();
+        }
+        CHK(14, partie.legende_etat[M_SILENCE] == 2);
+        charge_carte(MAP_SOINDRE, 20, 6, 1);
+        fondu = 0;
+        partie.equipe[0].souvenirs = 0;
+        ev_enigme_coeur();
+        CHK(15, partie.legende_etat[M_COEUR] == 1);
+        partie.equipe[0].souvenirs = 1 << S_NEIGE;
+        partie.equipe[0].lieu = MAP_PORT + 1;
+        t_mots = 2;
+        ev_enigme_coeur();
+        t_mots = 1;
+        ev_enigme_coeur(); // tout de suite : le foyer ne répond pas
+        CHK(16, partie.legende_etat[M_COEUR] == 1);
+        partie.pas += 64;
+        ev_enigme_coeur();
+        CHK(17, partie.legende_etat[M_COEUR] == 2);
+        t_mots = 0;
+        {
+            static const u16 C0[] = {T_HAUT, T_BAS, T_DROITE, T_GAUCHE, 0},
+                             C1[] = {T_DROITE, T_DROITE, T_GAUCHE, T_HAUT, T_BAS, 0},
+                             C2[] = {T_BAS, T_GAUCHE, T_HAUT, T_HAUT, T_DROITE, T_GAUCHE, 0},
+                             FAUX[] = {T_HAUT, T_HAUT, 0}, PART[] = {T_B, 0};
+            presse(C0);
+            CHK(18, rends_le_chant(0) == 1);
+            presse(C1);
+            CHK(19, rends_le_chant(1) == 1);
+            presse(C2);
+            CHK(20, rends_le_chant(2) == 1);
+            presse(FAUX);
+            CHK(21, rends_le_chant(0) == 0);
+            presse(PART);
+            CHK(22, rends_le_chant(0) == -1);
+            t_scr = 0;
+            efface_ecran();
+            charge_carte(MAP_PORT, 21, 3, 1);
+            fondu = 0;
+            partie.legende_pas[M_VERBE] = 3; // les trois airs rendus
+            ev_enigme_verbe();
+            CHK(23, partie.legende_etat[M_VERBE] == 2);
+        }
+        partie.legende_etat[M_RAISON] = 2;
+        partie.legende_pas[M_RAISON] = 0;
+        sauvegarde(); // on quitte, on revient
+        memset(partie.legende_etat, 0, 6);
+        CHK(24, charge_partie());
+        for (int h = 0; h < 6; h++) CHK(25, partie.legende_etat[h] == 2);
+        for (int h = 0; h < 6; h++) { // chaque arche mène à son sanctuaire, et l'on en revient
+            charge_carte(MAP_PORT, 18, 8, 0);
+            fondu = 0;
+            t_choix = 1;
+            entre_sanctuaire(h);
+            t_choix = 0;
+            CHK(26, partie.carte == MAP_SANCT0 + h && entites[2].actif && entites[2].echo == SP_LEGENDE + h);
+            HEROS.x = carte->passages[0].x;
+            HEROS.y = carte->passages[0].y;
+            franchit();
+            CHK(27, partie.carte == MAP_PORT && HEROS.x == 18 && HEROS.y == 8);
+        }
+        // battu, ou le joueur vaincu : rien n'est perdu
+        charge_carte(MAP_SANCT0, 8, 12, 1);
+        fondu = 0;
+        affronte(0);
+        CHK(28, partie.legende_etat[0] == 2 && partie.legende_pas[0] == 1 && !entites[2].actif);
+        soigne_tout();
+        actualise_personnages();
+        CHK(29, !partie.legende_pas[0] && entites[2].actif);
+        for (int i = 0; i < 6; i++) {
+            partie.equipe[i] = nouvel_echo(9, 2);
+            partie.equipe[i].pv = 1;
+        }
+        affronte(0);
+        CHK(30, partie.legende_etat[0] == 2 && !partie.legende_pas[0]);
+        // plus de place nulle part : la rencontre n'a pas lieu
+        partie_riche();
+        for (int h = 0; h < 6; h++) partie.legende_etat[h] = 2;
+        partie.nb_refuge = PLACES_REFUGE;
+        charge_carte(MAP_SANCT0, 8, 12, 1);
+        fondu = 0;
+        t_choix = 1;
+        ev_premier_mot();
+        CHK(31, partie.legende_etat[0] == 2 && partie.nb_refuge == PLACES_REFUGE);
+        partie.nb_refuge = 0;
+        t_catch = 1;
+        for (int h = 0; h < 6; h++) {
+            charge_carte(MAP_SANCT0 + h, carte->passages[0].x, carte->passages[0].y - 1, 1);
+            fondu = 0;
+            CHK(32, !medaille_meritee(39));
+            ev_premier_mot();
+            const Echo *m = &partie.refuge[h];
+            CHK(33, partie.legende_etat[h] == 3 && partie.nb_refuge == h + 1 && m->espece == SP_LEGENDE + h);
+            CHK(34, m->niveau == 60 + 2 * h && m->talent == 31 && !m->porte);
+            CHK(35, entites[2].apparence == LK_STELE && entites[2].echo < 0);
+            ev_premier_mot(); // une seule fois
+            CHK(36, partie.nb_refuge == h + 1);
+        }
+        CHK(37, medaille_meritee(39));
+        t_catch = 0;
+        t_choix = 0;
+        { // à la main : combien de Diapasons étoilés pour un Premier Mot au quart de ses PV ?
+            partie_riche();
+            charge_carte(MAP_SANCT0, 8, 12, 1);
+            fondu = 0;
+            Echo m = premier(0);
+            CHK(38, m.porte == IT_EMBLEME + 1);
+            dresseur = 0;
+            en_combat = 1;
+            memset(&parole, 0, sizeof parole);
+            entre_en_scene(&adverse, &m, 0);
+            entre_en_scene(&allie, &partie.equipe[0], 1);
+            charge_combat();
+            int essais = 0, reussis = 0;
+            m.pv = pv_max(&m) / 4;
+            while (reussis < 40 && essais < 600) {
+                essais++;
+                reussis += capture(IT_DIAPET);
+            }
+            bilan[200] = essais * 10 / 40; // moyenne, en dixièmes
+            CHK(39, essais >= 40 * 5 && essais <= 40 * 12);
+            en_combat = 0;
+            fondu_vers(16);
+            cache_sprites(0, NB_SPRITES);
+            efface_ecran();
+        }
+        partie_riche();
+        partie.medailles[0] = 0;
+        for (int m = MAP_SANCT0; m <= MAP_SANCT5; m++) partie.visitees[m >> 3] &= ~(1 << (m & 7));
+        CHK(40, medaille_meritee(16)); // les sanctuaires ne comptent pas parmi les lieux à voir
+        if (a) bilan[12] = 0x600000 | a, ok = 0;
+#undef CHK
     }
     { // les objets de la version 7 : comptés à part, portés, soignants, et les Diapasons qui ont leur préférence
         partie_riche();

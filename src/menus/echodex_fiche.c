@@ -16,7 +16,9 @@ static const char *ex_numero(int sp) {
 
 // D'autres façons de rencontrer une espèce, hors des herbes et des grottes. 0 : aucune.
 static const char *ou_pecher(int sp); // annexe/peche.c
+static const char *piste_legende(int sp); // histoire/legendes.c
 static const char *lieu_special(int sp) {
+    if (est_legendaire(sp)) return piste_legende(sp);
     if (sp && ESPECES[sp - 1].evolue_a) return 0; // la page le dit déjà
     return ou_pecher(sp);
 }

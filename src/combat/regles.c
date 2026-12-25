@@ -81,6 +81,8 @@ static Echo nouvel_echo(int sp, int lv) {
 
 static void soigne_tout(void) {
     for (int i = 0; i < partie.nb_equipe; i++) partie.equipe[i].pv = pv_max(&partie.equipe[i]);
+    for (int h = 0; h < 6; h++) // un Premier Mot qui s'était éloigné revient pendant qu'on se repose
+        if (partie.legende_etat[h] == 2) partie.legende_pas[h] = 0;
 }
 
 // Premier Écho encore debout, ou -1.

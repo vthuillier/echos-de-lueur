@@ -88,6 +88,7 @@ static void prepare_ennemis(Echo *sauvage) {
 
 static int musique_de_combat(void) {
     const Dresseur *t = dresseur;
+    if (premier_mot_en_combat) return SONG_BOSS;
     if (!t) return SONG_BATTLE;
     if (t == &DRESSEURS[TR_CLAUDE] || t == &DRESSEURS[TR_OMBLANC]) return SONG_DERNIER;
     if (t >= &DRESSEURS[TR_AR1] && t <= &DRESSEURS[TR_AR5]) return SONG_CHAMP;
@@ -122,7 +123,10 @@ static void ouvre_combat(void) {
     int m = musique_de_combat();
     joue_musique(m);
     joue_ambiance(-1, 0);
-    transition(m == SONG_BATTLE ? 0 : m == SONG_DUEL ? 1 : 2);
+    if (premier_mot_en_combat)
+        transition_premier_mot();
+    else
+        transition(m == SONG_BATTLE ? 0 : m == SONG_DUEL ? 1 : 2);
     charge_combat();
     efface_ecran();
     entre_en_scene(&adverse, &duel_.ennemis[0], 0);
@@ -138,14 +142,16 @@ static void ouvre_combat(void) {
     commence_temps();
     colore_decor();
     for (int i = 0; i < 26; i++) {
-        adverse.x = 240 - (88 * i / 25);
+        if (!premier_mot_en_combat) adverse.x = 240 - (88 * i / 25);
         allie.x = -64 + 92 * i / 25;
         images_combat(1);
     }
+    if (premier_mot_en_combat) apparition_premier_mot(&adverse);
     affiche_etats();
     cri_de(adverse.echo);
     gerbe(dresseur ? E_ETOILE : E_FEUILLE, milieu_x(&adverse), 68, 9, 24);
-    message(dresseur ? formate("%s envoie %s !", dresseur->nom, nom_de(adverse.echo))
+    message(premier_mot_en_combat ? formate("%s se dresse devant toi !", nom_de(adverse.echo))
+            : dresseur ? formate("%s envoie %s !", dresseur->nom, nom_de(adverse.echo))
                      : formate("Un %s sauvage apparaît !", nom_de(adverse.echo)));
     if (adverse.echo->iris) {
         eclat(&adverse);
@@ -579,7 +585,9 @@ static void accueille_nouveau(void) {
     adverse.echo->porte = 0; // ce que porte un adversaire ne nous revient jamais
     avance_annonce(1, ESPECES[adverse.echo->espece].type);
     if (fait_nuit()) partie.misc |= MISC_NUIT;
-    int place = accueille(*adverse.echo);
+    Echo venu = *adverse.echo;
+    if (est_legendaire(venu.espece)) venu.porte = 0; // l'emblème d'un Premier Mot reste chez lui
+    int place = accueille(venu);
     charge_combat();
     efface_ecran();
     place_sprite(4, 88, 30, 320, 3, 0, 1);

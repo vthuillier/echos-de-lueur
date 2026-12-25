@@ -3,7 +3,7 @@
 import sys, os, numpy as np
 from collections import deque
 from pix import png, rgb, rgb15, Art, iris
-import tiles as T, creatures as K, content as C, contenu2, villes, fin, route, bestiaire, mots, langue, tableaux, lumieres, decors
+import tiles as T, creatures as K, content as C, contenu2, villes, fin, route, sanctuaires, bestiaire, mots, langue, tableaux, lumieres, decors
 import instruments, musique, partition, objets, peche
 
 OUT = []
@@ -72,6 +72,7 @@ clin_d_oeil('clin_echo', K.SPECIES + bestiaire.ARTS, SP)
 arr('u16', 'face_pal', [rgb15(c) for a in PP for c in a.pal])
 # --- personnages : 9 images de 16x32 (mêmes tuiles pour tous les objets)
 looks = list(T.LOOKS) + ['item', 'livre', 'statue', 'claude', 'fuite', 'lampion', 'souche', 'feuille']
+looks += ['stele', 'table', 'toupie', 'berceau', 'masque', 'foyer', 'conque', 'arche']  # les Premiers Mots
 LI = {k: i for i, k in enumerate(looks)}
 g = []
 pl = []
@@ -331,10 +332,10 @@ for mi, (key, m) in enumerate(C.MAPS.items()):
                 spot = (x, y)
             if c in WARP:
                 marks.setdefault(c, []).append((x, y))
-            if c in 'TtS=#!"' and outdoor or c.isdigit() or c == '@' or (c in WARP and outdoor):
+            if c in 'TtS=#!"' and outdoor or c.isdigit() or c == '@' or (c in WARP + 'D' and outdoor):
                 nb = [rows[y][x - 1] if x else '', rows[y][x + 1] if x < W - 1 else '']
                 g = '.'
-                if c in WARP:
+                if c in WARP + 'D':  # 'D' dehors : la sortie d'un sanctuaire
                     g = ':'
                 elif c.isdigit() or c in '!@':
                     for q in nb:
@@ -927,10 +928,13 @@ for t in TB:
         for y in range(0, p.h, 8):
             for x in range(0, 256, 8):
                 a = p.i[y : y + 8, x : x + 8]
-                if a.tobytes() not in tuiles:
-                    tuiles[a.tobytes()] = len(liste)
+                for bits, b in ((0, a), (1024, a[:, ::-1]), (2048, a[::-1]), (3072, a[::-1, ::-1])):
+                    if b.tobytes() in tuiles:  # la même, ou son reflet : la console sait retourner une tuile
+                        n = tuiles[b.tobytes()] | (bits if b.any() else 0)
+                        break
+                else:
+                    n = tuiles[a.tobytes()] = len(liste)
                     liste.append(t8(a))
-                n = tuiles[a.tobytes()]
                 carte.append(n | k << 12 if n else 0)
     assert len(liste) <= 1024, (t['nom'], len(liste), 'tuiles')
     arr('u32', 'tab_tuiles_' + t['nom'], [x for a in liste for x in a])
