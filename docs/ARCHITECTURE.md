@@ -47,8 +47,11 @@ Les dessins, cartes, dialogues de passants, Échos et musiques sont décrits en 
 | `tools/objets.py` | La suite des objets, leurs rayons, et le dessin de tous. À lancer seul pour les voir. |
 | `tools/gens.py` | Les personnages qui marchent : `marcheur(peau, cheveux, habit, ...)`. |
 | `tools/tableaux.py` | Les grandes images des cinématiques. À lancer seul pour les voir. |
-| `tools/creatures.py` | Dessin des 27 premiers Échos et des portraits. |
-| `tools/bestiaire.py` | Les 148 autres Échos, dont huit des eaux et six Premiers Mots. |
+| `tools/atelier.py` | De quoi dessiner un Écho : palette, courbes, matières, yeux, et la planche de contrôle. |
+| `tools/echos_a.py` à `echos_h.py` | Le dessin de 161 Échos, par sortes : oiseaux, quadrupèdes, dragons, pierre et machines, objets, eaux, insectes, plantes. |
+| `tools/legendes.py` | Le dessin des six Premiers Mots. |
+| `tools/creatures.py` | Les portraits, et le premier dessin de 27 Échos. |
+| `tools/bestiaire.py` | La liste de tous les dessins. Ceux de l'atelier y remplacent les anciens. |
 | `tools/mots.py` | Échos nés d'un mot : silhouettes, couleurs, lexique des humeurs. |
 | `tools/langue.py` | Contrôle des traductions. À lancer seul pour lister les oublis. |
 | `tools/guide.py` | Construit le guide dans `dist/guide/`. |
@@ -87,6 +90,8 @@ Les dessins, cartes, dialogues de passants, Échos et musiques sont décrits en 
   personnage qui bouche le chemin, `barre='1'` fait vérifier par `gen.py` qu'on n'atteint pas le personnage 1 sans lui.
 - **Ajouter un objet** : à la fin de `SUITE` dans `tools/objets.py`, avec son rayon et sa Lueur, puis son dessin à la fin de
   `DESSINS`. Son effet va dans `src/menus/sac.c`, ou dans `src/combat/` s'il se porte (`porte(m, IT_...)`). 94 au plus.
+- **Redessiner un Écho** : sa fonction est dans `ARTS`, en bas de son `tools/echos_*.py`. Pour la regarder (face, dos,
+  icône, silhouette, yeux fermés, irisé) : `.toolchain/venv/bin/python tools/atelier.py echos_a planche.png Logibou`.
 - **Ajouter une musique** : une fonction dans `tools/musique.py`, son nom dans la liste du bas, ses lieux dans `LIEUX`.
 - **Écouter une musique** : `python3 build.py --test`, puis
   `node tools/ecoute.mjs build/game-test.async.wasm . 60 m:0` écrit `m00.wav`.
