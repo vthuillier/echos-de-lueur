@@ -79,6 +79,7 @@
 #include "menus/options.c"
 #include "annexe/annonces.c"
 #include "annexe/club.c"
+#include "annexe/peche.c"
 #include "claude/menu_claude.c"
 #include "menus/start.c"
 #include "monde/boucle.c"

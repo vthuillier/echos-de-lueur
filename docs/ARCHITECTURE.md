@@ -56,6 +56,7 @@ Les dessins, cartes, dialogues de passants, Échos et musiques sont décrits en 
 | `tools/partition.py` | De quoi écrire une musique : accords, chant, arpèges, nappes, basse, batterie. |
 | `tools/musique.py` | Les 44 morceaux, et le lieu où chacun se joue. |
 | `tools/ecoute.mjs` | Écrit un morceau ou un bruitage en `.wav`, sans lancer le jeu. |
+| `tools/peche.py` | La canne, le bouchon, les ronds dans l'eau, ce qu'on remonte, et les cases où pêcher. |
 | `tools/tiles.py` | Décors, maisons et meubles des cartes. |
 | `tools/decors.py` | Les quinze décors de combat. |
 | `tools/lumieres.py` | Halos des lampes et ombres des nuages. |

@@ -15,9 +15,10 @@ static const char *ex_numero(int sp) {
 }
 
 // D'autres façons de rencontrer une espèce, hors des herbes et des grottes. 0 : aucune.
+static const char *ou_pecher(int sp); // annexe/peche.c
 static const char *lieu_special(int sp) {
-    (void)sp;
-    return 0;
+    if (sp && ESPECES[sp - 1].evolue_a) return 0; // la page le dit déjà
+    return ou_pecher(sp);
 }
 
 // Charge le dessin d'une espèce avec ses couleurs, ou sa silhouette. i : son sprite, et ses couleurs.

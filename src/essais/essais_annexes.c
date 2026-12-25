@@ -403,6 +403,76 @@ static void essais_annexes(void) {
         dresseur = 0;
         if (a) bilan[12] = 0x80000000u | a, ok = 0;
     }
+    { // la pêche : l'eau reconnue, les tables, le geste dans tous ses dénouements, le pêcheur et la médaille
+        partie_riche();
+        int a = 0;
+        for (int m = 0; m < NB_CARTES; m++) { // de l'eau dans les quatorze coins, et nulle part ailleurs
+            charge_carte(m, 1, 1, 0);
+            int bord = 0, eau = 0;
+            for (int y = 0; y < carte->h; y++)
+                for (int x = 0; x < carte->w; x++) {
+                    if (!(type_de_case(x, y) & 8)) continue;
+                    eau++;
+                    for (int d = 0; d < 4; d++) bord |= !(type_de_case(x - DX[d], y - DY[d]) & 1);
+                }
+            a |= (coin_de(m) ? !bord : eau) << 0;
+        }
+        for (int sp = SP_EAUX; sp < SP_LEGENDE; sp++) { // chaque famille se pêche, les deux rares en deux coins
+            a |= (!ou_pecher(sp)) << 1;
+            if (ESPECES[sp - 1].evolue_a) continue;
+            int n = 0;
+            for (int i = 0; i < NB_COINS; i++)
+                for (int k = 0; k < 4; k++) n += COINS[i].p[k].sp == sp && COINS[i].p[k].poids;
+            a |= (sp == SP_TORTENDRE || sp == SP_BROCHAOS ? n != 2 : n < 3) << 2;
+        }
+        a |= (!!ou_pecher(0)) << 1;
+        for (int i = 0; i < NB_COINS; i++) // à chaque heure, seulement ce qui doit mordre
+            for (int h = 0; h < 1200; h += 100) {
+                partie.temps = h;
+                charge_carte(COINS[i].carte, 1, 1, 0);
+                for (int q = 0; q < 60; q++) {
+                    int sp = tire_prise(&COINS[i]), ok_ = sp < 0;
+                    for (int k = 0; k < 4; k++) ok_ |= COINS[i].p[k].sp == sp && poids_prise(&COINS[i].p[k]);
+                    a |= !ok_ << 3;
+                }
+                a |= (poids_prise(&COINS[i].p[0]) == 0) << 4;
+            }
+        partie.temps = 100;
+        charge_carte(MAP_PORT, 20, 10, 3);
+        fondu = 0;
+        a |= (poids_prise(&COINS[1].p[1]) != 0 || type_de_case(21, 10) != 9 || type_de_case(19, 10) & 8) << 4;
+        partie.temps = 850;
+        a |= (!poids_prise(&COINS[1].p[1])) << 4;
+        partie.temps = 100;
+        static const u8 ISSUES[6] = {P_TOT, P_TARD, P_PRIS, P_CASSE, P_PARTI, P_ABANDON};
+        static const u8 QUI[3] = {SP_CLAPOTIN, SP_SILUROT, SP_BROCHAOS};
+        for (int k = 0; k < 8; k++) { // trop tôt, trop tard, ferré, casse, filé, abandon ; puis les plus coriaces
+            t_peche = k < 6 ? k + 1 : 3;
+            int sp = QUI[k < 6 ? 0 : k - 5], r = joue_ligne(sp);
+            a |= (r != ISSUES[t_peche - 1]) << 5;
+            for (int i = 1; i < 8; i++) a |= sprites[i].actif << 6;
+            if (t_peche == 3) a |= (ligne.duree < 240 || ligne.duree > 540) << 7; // de 4 à 9 secondes
+            bilan[62] = bilan[62] * 1000 + ligne.duree;
+        }
+        t_peche = 0;
+        combat_des_eaux(coin_de(MAP_PORT), SP_CLAPOTIN);
+        a |= (partie.peches != 1 || !(partie.vus[SP_CLAPOTIN >> 3] >> (SP_CLAPOTIN & 7) & 1)) << 8;
+        for (int i = 1; i < 8; i++) a |= sprites[i].actif << 6;
+        t_choix = 1;
+        pecher(); // sans canne : une phrase, et c'est tout
+        a |= (partie.peches != 1) << 9;
+        va_voir(ev_pecheur, -1);
+        ev_pecheur();
+        a |= (partie.canne != 1) << 9;
+        ev_pecheur(); // reparlé : un conseil
+        a |= (partie.canne != 1 || !partie.prises[0]) << 9;
+        t_choix = 0;
+        memset(partie.accordes, 0, 32);
+        a |= medaille_meritee(36) << 10;
+        for (int sp = SP_EAUX; sp < SP_LEGENDE; sp++) partie.accordes[sp >> 3] |= 1 << (sp & 7);
+        a |= !medaille_meritee(36) << 10;
+        if (a) bilan[12] = 0x600000 | a, ok = 0; // un bit par contrôle : l'essai s'arrête là
+    }
     { // les objets de la version 7 : comptés à part, portés, soignants, et les Diapasons qui ont leur préférence
         partie_riche();
         int a = 0;

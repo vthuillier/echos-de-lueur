@@ -86,6 +86,8 @@ static void menu_guide(void) {
                 "il accepte. Troublé ou usé, encore plus.");
             dit("CLAUDE|Ton équipe compte six Échos. Les suivants t'attendent au Refuge, dans n'importe "
                 "quelle Halte, la maison rose au coeur.");
+            dit("CLAUDE|Certains Échos ne vivent que dans l'eau. Un pêcheur de Port-Question, après ta première "
+                "Lueur, a une canne à donner. Face à l'eau, presse A.");
         }
         if (r == 3) {
             dit("CLAUDE|Seuls les Échos qui se battent gagnent de l'expérience. À certains niveaux, ils "

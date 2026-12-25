@@ -26,3 +26,5 @@ for k, (carte, x, y) in enumerate((('bois', 3, 9), ('digue', 22, 9), ('filon', 9
 for k, (carte, x, y) in enumerate((('brumeval', 12, 18), ('port', 19, 2), ('franche', 17, 13), ('soindre', 18, 13), ('choeur', 20, 18))):
     pose(carte, x, y, ev('feuille', 0, 'page_blanche', hide=f'PB{k + 1}'))
 pose('brumeval', 20, 14, ev('lila', 0, 'lila'))
+# le pêcheur du quai : il donne la canne (src/annexe/peche.c)
+pose('port', 19, 6, ev('pecheur', 3, 'pecheur', show='L1'))

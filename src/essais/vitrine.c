@@ -20,6 +20,48 @@ static void vitrine(void) { // montre chaque menu ; les touches viennent du scri
     fondu = 0;
     int t;
     charge_carte(MAP_ENCRIER, 12, 12, 0);
+#if VITRINE == 15 // la pêche : le don, puis des lancers de jour, de nuit, sous la pluie et face aux quatre côtés
+#ifdef VITRINE_ANGLAIS
+    partie.options |= OPT_ANGLAIS;
+#endif
+    leve(FL_PARLE);
+    partie.canne = 0;
+    memset(partie.accordes, 0, 32);
+    partie.temps = 100;
+    charge_carte(MAP_PORT, 18, 6, 3);
+    fondu = 0;
+    dessine_monde();
+    interagit(); // le don
+    interagit(); // puis un conseil
+    {
+        static const struct {
+            u8 carte, x, y, dir;
+            u16 heure;
+            u8 mode;
+            s16 sp;
+        } V[] = {{MAP_PORT, 20, 10, 3, 100, 3, SP_CLAPOTIN},  {MAP_BRUMEVAL, 17, 15, 0, 850, 3, SP_MERLUTIN},
+                 {MAP_DIGUE, 13, 4, 1, 100, 3, SP_BROCHAOS},  {MAP_MARAIS, 18, 6, 2, 250, 3, BOTTE},
+                 {MAP_PORT, 20, 10, 3, 100, 1, SP_CLAPOTIN},  {MAP_PORT, 20, 10, 3, 100, 2, ALGUE},
+                 {MAP_PORT, 20, 10, 3, 100, 4, SP_SILUROT},   {MAP_PORT, 20, 10, 3, 100, 5, BOUTEILLE},
+                 {MAP_PORT, 20, 10, 3, 100, 3, TROUVAILLE},   {MAP_PORT, 20, 10, 3, 100, 6, ALGUE}};
+
+        for (int i = 0; i < 10; i++) {
+            partie.temps = V[i].heure;
+            charge_carte(V[i].carte, V[i].x, V[i].y, V[i].dir);
+            fondu = 0;
+            for (int k = 0; k < 20; k++) image_monde();
+            t_peche = V[i].mode;
+            int sp = V[i].sp, r = joue_ligne(sp);
+            t_peche = 0;
+            if (r == P_PRIS && sp >= 0 && !i) // un seul combat : les autres se ressemblent
+                combat_des_eaux(coin_de(partie.carte), sp);
+            else if (r != P_PRIS || sp < 0)
+                raconte(r, sp);
+            for (int k = 0; k < 20; k++) image_monde();
+        }
+        for (;;) image_monde();
+    }
+#endif
 #if VITRINE == 8 // chaque musique pendant huit secondes, sur la vraie console
     joue_ambiance(-1, 0);
     for (int i = 0; i < NB_MORCEAUX; i++) {

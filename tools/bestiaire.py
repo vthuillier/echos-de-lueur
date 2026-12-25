@@ -1565,7 +1565,7 @@ EAUX = [
     ),
     (
         D('Tortendre'),
-        C_,
+        K,
         '',
         1,
         ('#6cc4a8', '#fff0cc', '#c8667c', '#ffb0c0'),

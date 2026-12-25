@@ -4,7 +4,7 @@ import sys, os, numpy as np
 from collections import deque
 from pix import png, rgb, rgb15, Art, iris
 import tiles as T, creatures as K, content as C, contenu2, villes, fin, route, bestiaire, mots, langue, tableaux, lumieres, decors
-import instruments, musique, partition, objets
+import instruments, musique, partition, objets, peche
 
 OUT = []
 w = OUT.append
@@ -628,6 +628,7 @@ w(
 )
 print('tuiles par carte, au plus :', max((len(j.tarr), n) for n, j in JEUX.items()), 'en tout :', sum(len(j.tarr) for j in JEUX.values()))
 arr('u32', 'touffe_gfx', [x for t in (0, 1) for x in t8(T.touffe(t))])
+peche.tables(w, arr, t8, rgb15)
 # --- événements
 w('enum{' + ','.join('MAP_' + k.upper() for k in MK) + f'}};\n#define NB_CARTES {len(MK)}')
 SG = list(partition.MORCEAUX)
@@ -653,6 +654,7 @@ def fl(n):
 for k, m in C.MAPS.items():
     at = [('A_SOLID', 1)]
     A = m['solid'].copy()
+    peche.marque(m['mood'], m['kind'], A, T.OUT)  # les cases où lancer la ligne
     for y in range(m['H']):
         for x in range(m['W']):
             if m['kind'][y][x] == '"':

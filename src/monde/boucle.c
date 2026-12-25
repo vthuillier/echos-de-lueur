@@ -1,6 +1,6 @@
 // La boucle principale : lit les touches et fait avancer le héros.
 
-// Bouton A : parler ou lire ce qu'il y a devant.
+// Bouton A : parler ou lire ce qu'il y a devant, ou pêcher.
 static void interagit(void) {
     int x = HEROS.x + DX[HEROS.dir], y = HEROS.y + DY[HEROS.dir], i = entite_en(x, y);
     if (!i && type_de_case(x, y) & 1) i = entite_en(x + DX[HEROS.dir], y + DY[HEROS.dir]);
@@ -13,6 +13,7 @@ static void interagit(void) {
             dit(carte->panneaux[k].texte);
             return;
         }
+    if (type_de_case(x, y) & 8) pecher(); // de l'eau : la ligne (annexe/peche.c)
 }
 
 // Pendant qu'on se promène : les passants regardent autour d'eux, les objets brillent.

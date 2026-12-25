@@ -64,7 +64,8 @@ static const Medaille MEDAILLES[] = {{"Premier pas", "Choisir un partenaire."},
                                      {"Douze feux", "Vivre toutes les veillées."},
                                      {"Dix réponses", "Rapporter à Lila ce qu'elle cherche."},
                                      {"Cinq pages", "Réveiller les pages d'Élias."},
-                                     {"Facteur", "Retrouver les 4 brouillons de Noé."}};
+                                     {"Facteur", "Retrouver les 4 brouillons de Noé."},
+                                     {"Fine mouche", "Accorder les huit Échos des eaux."}};
 #define NB_MEDAILLES (int)(sizeof MEDAILLES / sizeof *MEDAILLES)
 
 // La condition de la médaille i est-elle remplie ?
@@ -110,6 +111,9 @@ static int medaille_meritee(int i) {
         case 33: return drapeau(FL_LILA2);
         case 34: return drapeau(FL_PB_LU);
         case 35: return drapeau(FL_LN1) && drapeau(FL_LN2) && drapeau(FL_LN3) && drapeau(FL_LN4);
+        case 36:
+            for (int k = SP_EAUX; k < SP_LEGENDE; k++) n += partie.accordes[k >> 3] >> (k & 7) & 1;
+            return n == SP_LEGENDE - SP_EAUX;
         default:
             for (int k = 0; k < partie.nb_equipe; k++) {
                 u16 v = partie.equipe[k].souvenirs;
