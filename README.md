@@ -39,3 +39,6 @@ The English texts are in `langues/en.json`; the build fails if one is missing.
 GitHub Actions builds every version and lets the robot play the whole story on each push ([construction.yml](.github/workflows/construction.yml)). The files are attached to each run. Pushing a tag such as `v1.0` publishes them as a release.
 
 This repository uses SHA-256 object names. A remote must be created with SHA-256 too, or the push is refused.
+
+## License
+[MIT](LICENSE): code, drawings, music and texts. You may reuse, change and share them, as long as you keep the copyright notice.

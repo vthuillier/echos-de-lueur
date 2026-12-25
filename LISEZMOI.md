@@ -55,3 +55,6 @@ Tout est dans [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) : où trouver quoi, r
 
 ## Dépôt Git
 Ce dépôt utilise SHA-256. Un dépôt distant doit être créé en SHA-256 lui aussi, sinon l'envoi est refusé.
+
+## Licence
+[MIT](LICENSE) : code, dessins, musiques et textes. On peut les réutiliser, les modifier et les partager, en gardant la mention du droit d'auteur.
