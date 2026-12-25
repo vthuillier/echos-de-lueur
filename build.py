@@ -2,7 +2,8 @@
 """Construit le jeu : la ROM Game Boy Advance, la page web, et la version Nintendo 3DS.
 
     python3 build.py                 construit dist/echos-de-lueur.gba et dist/index.html
-    python3 build.py --3ds           construit seulement dist/echos-de-lueur.3dsx
+    python3 build.py --3ds           construit seulement dist/echos-de-lueur-3d.3dsx
+    python3 build.py --cia           idem, et dist/echos-de-lueur-3d.cia, qui s'installe dans le menu
     python3 build.py --test          construit la version jouée par le robot (build/test.gba et .wasm)
     python3 build.py --test -DNOM    idem, avec une option de compilation (voir docs/ARCHITECTURE.md)
 
@@ -13,6 +14,7 @@ Rien n'est installé dans le système. La version 3DS demande en plus devkitARM 
 
 import base64
 import os
+import platform
 import pathlib
 import shutil
 import subprocess
@@ -24,10 +26,18 @@ OUTILS = RACINE / ".toolchain"
 PYTHON = OUTILS / "venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 WASM_OPT = OUTILS / "node/node_modules/binaryen/bin/wasm-opt"
 GBAFIX = OUTILS / "gbafix"
+CTR = "https://github.com/3DSGuy/Project_CTR/releases/download"
+MAKEROM = OUTILS / "3ds/cia/makerom/makerom"
+BANNERTOOL = OUTILS / "3ds/cia/bannertool/bannertool"
+BANNERTOOL_SOURCE = (
+    "https://github.com/carstene1ns/3ds-bannertool/releases/download/1.2.3/bannertool-1.2.3.tar.gz"
+)
+VERSION_CIA = "1024"  # 1.0.0 ; à augmenter à chaque version installée
 GBAFIX_SOURCE = "https://raw.githubusercontent.com/devkitPro/gba-tools/master/src/gbafix.c"
 
 ESSAI = "--test" in sys.argv
-TROIS_DS = "--3ds" in sys.argv
+CIA = "--cia" in sys.argv  # la version 3DS, plus son installateur
+TROIS_DS = "--3ds" in sys.argv or CIA
 DEFINITIONS = [a for a in sys.argv if a.startswith("-D")] + (["-DTEST"] if ESSAI else [])
 OPTIONS_C = [
     "-std=gnu11", "-O2", "-g0", "-ffreestanding", "-fno-sanitize=all", "-fno-stack-protector",
@@ -138,17 +148,57 @@ def construit_3ds():
     print("3DS", (RACINE / sortie).stat().st_size // 1024, "Ko")
 
 
+def installe_outils_cia():
+    """makerom (Project_CTR) et bannertool, pris aux sources de leurs auteurs."""
+    if not MAKEROM.exists():
+        machine = {"Darwin": f"macos_{platform.machine()}", "Linux": "ubuntu_x86_64"}[platform.system()]
+        MAKEROM.parent.mkdir(parents=True, exist_ok=True)
+        archive = MAKEROM.parent / "makerom.zip"
+        urllib.request.urlretrieve(f"{CTR}/makerom-v0.19.0/makerom-v0.19.0-{machine}.zip", archive)
+        lance("unzip", "-oq", archive, "-d", MAKEROM.parent)
+        MAKEROM.chmod(0o755)
+    if not BANNERTOOL.exists():
+        dossier = BANNERTOOL.parent
+        dossier.mkdir(parents=True, exist_ok=True)
+        urllib.request.urlretrieve(BANNERTOOL_SOURCE, dossier / "bannertool.tar.gz")
+        lance("tar", "xzf", dossier / "bannertool.tar.gz", "-C", dossier, "--strip-components", "1")
+        source = dossier / "source/3ds/lz11.cpp"  # une ligne que clang refuse
+        source.write_text(source.read_text().replace("u8 pad[padLength] = {0};", "u8 pad[4] = {0};"))
+        zig("c++", "-std=c++17", "-O2", "-w", '-DVERSION="1.2.3"', "-DSTBI_ONLY_PNG", "-DSTBI_NO_LINEAR",
+            "-DSTBI_NO_STDIO", "-DSTB_VORBIS_NO_PUSHDATA_API", "-DSTB_VORBIS_NO_STDIO", "-DDR_WAV_NO_STDIO",
+            f"-I{dossier}/source/pc", f"-I{dossier}/source", "-o", BANNERTOOL,
+            *sorted((dossier / "source").rglob("*.cpp")))  # fmt: skip
+
+
+def construit_cia():
+    """La version qui s'installe dans le menu de la console, à partir du programme de construit_3ds()."""
+    installe_outils_cia()
+    nom = f"build/n3ds{'-test' if ESSAI else ''}"
+    sortie = nom + ".cia" if ESSAI else "dist/echos-de-lueur-3d.cia"
+    lance(PYTHON, "tools/carillon.py", "build/carillon.wav")
+    lance(BANNERTOOL, "makebanner", "-i", "installeur/banniere.png", "-a", "build/carillon.wav",
+          "-o", "build/n3ds.bnr")  # fmt: skip
+    lance(BANNERTOOL, "makesmdh", "-s", "Échos de Lueur 3D", "-l", "Échos de Lueur 3D", "-es", "Echoes of Glimmer 3D",
+          "-el", "Echoes of Glimmer 3D", "-p", "Claumon", "-i", "build/icone.png", "-f", "visible,allow3d,recordusage",
+          "-o", "build/n3ds.icn")  # fmt: skip
+    lance(MAKEROM, "-f", "cia", "-target", "t", "-exefslogo", "-rsf", "installeur/cia.rsf", "-elf", nom + ".elf",
+          "-icon", "build/n3ds.icn", "-banner", "build/n3ds.bnr", "-ver", VERSION_CIA, "-o", sortie)  # fmt: skip
+    print("CIA", (RACINE / sortie).stat().st_size // 1024, "Ko")
+
+
 if __name__ == "__main__":
     os.chdir(RACINE)
     installe_outils()
     for dossier in ("build", "dist"):
         os.makedirs(dossier, exist_ok=True)
-    lance(PYTHON, "tools/gen.py", *(a for a in sys.argv if a in ("--sans-controle", "--3ds")))
+    lance(PYTHON, "tools/gen.py", *(a for a in sys.argv if a in ("--sans-controle", "--3ds")), *(["--3ds"] if CIA else []))
     if TROIS_DS:
         lance(PYTHON, "tools/modeles3d.py")
     prepare_sources()
     if TROIS_DS:
         construit_3ds()
+        if CIA:
+            construit_cia()
     else:
         construit_gba()
         construit_web()
