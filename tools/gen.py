@@ -839,7 +839,7 @@ w(
     + f'}};\n#define NB_CHAPITRES {len(C.CHAPTERS)}'
 )
 # tout Écho doit pouvoir être obtenu
-ob = {C.SI[a[0]] for m in C.MAPS.values() for a in m['wild']} | {0, 3, 6} | {C.SI[x] for x in C.SPECIAL}
+ob = {C.SI[a[0]] for m in C.MAPS.values() for a in m['wild']} | {0, 3, 6} | {C.SI[x] for x in C.SPECIAL + C.PECHE + C.LEGENDES}
 for i in range(len(C.SPECIES)):
     if i in ob and C.SPECIES[i][6]:
         ob.add(i + 1)

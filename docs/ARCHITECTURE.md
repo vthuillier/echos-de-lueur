@@ -48,7 +48,7 @@ Les dessins, cartes, dialogues de passants, Échos et musiques sont décrits en 
 | `tools/gens.py` | Les personnages qui marchent : `marcheur(peau, cheveux, habit, ...)`. |
 | `tools/tableaux.py` | Les grandes images des cinématiques. À lancer seul pour les voir. |
 | `tools/creatures.py` | Dessin des 27 premiers Échos et des portraits. |
-| `tools/bestiaire.py` | Les 134 autres Échos. |
+| `tools/bestiaire.py` | Les 148 autres Échos, dont huit des eaux et six Premiers Mots. |
 | `tools/mots.py` | Échos nés d'un mot : silhouettes, couleurs, lexique des humeurs. |
 | `tools/langue.py` | Contrôle des traductions. À lancer seul pour lister les oublis. |
 | `tools/guide.py` | Construit le guide dans `dist/guide/`. |

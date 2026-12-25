@@ -25,7 +25,7 @@ static int cadeau_carnet(void) { // cadeaux du Carnet
     } G[] = {{30, FL_DX1, IT_DIAPOR, 3},
              {60, FL_DX2, IT_ECLAT, 1},
              {100, FL_DX3, IT_THE, 1},
-             {NB_ESPECES, FL_DX4, IT_INFUS, 3}};
+             {161, FL_DX4, IT_INFUS, 3}}; // 161 : les Échos des eaux et les Premiers Mots restent en plus
 
     int c = 0;
     for (int i = 0; i < NB_ESPECES; i++) c += partie.accordes[i >> 3] >> (i & 7) & 1;
@@ -35,7 +35,7 @@ static int cadeau_carnet(void) { // cadeaux du Carnet
             dit(formate("COLOMBE|%d Échos accordés ! Montre, montre ! Tu mérites bien ceci.", c));
             donne(G[i].it, G[i].q);
             if (i == 3)
-                dit("COLOMBE|Le Carnet est complet, @. Tous ces mots, et quelqu'un pour écouter chacun "
+                dit("COLOMBE|Tu l'as fait, @. Tous ces mots, et quelqu'un pour écouter chacun "
                     "d'eux. C'était mon rêve de gamine.");
             return 1;
         }

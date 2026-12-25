@@ -169,6 +169,15 @@ typedef struct {
     u32 sommeil; // secondes dormies au coin du feu : elles comptent pour l'heure, pas pour le temps de jeu
     // ajouté en version 7
     u8 objets_plus[64]; // objets 30 et suivants
+    // ajouté en version 8
+    u16 record_tour;    // plus haut étage de la Tour sans fin
+    u16 tours_montees;  // nombre d'ascensions
+    u16 peches;         // poissons ferrés
+    u8 canne;           // 1 quand on a la canne à pêche
+    u8 legende_etat[6]; // par humeur : 0 rien, 1 énigme commencée, 2 résolue, 3 l'Écho a été accordé
+    u8 legende_pas[6];  // avancement propre à chaque énigme
+    u8 prises[8];       // réservé à la pêche
+    u8 libre[40];       // pour plus tard, à zéro
 } Partie;
 
 typedef struct {
@@ -192,6 +201,9 @@ static Partie partie;
     (*((i) < 16 ? &partie.objets[i] : (i) < 30 ? &partie.objets_suite[(i) - 16] : &partie.objets_plus[(i) - 30]))
 #define TAILLE_V5 __builtin_offsetof(Partie, drapeau_suite)           // les versions 4 et 5 s'arrêtaient là
 #define TAILLE_V6 __builtin_offsetof(Partie, objets_plus)
+#define TAILLE_V7 __builtin_offsetof(Partie, record_tour)
+_Static_assert(sizeof(Partie) <= 32768, "la sauvegarde dépasse la SRAM");
+_Static_assert(TAILLE_V7 % 4 == 0, "la version 7 finissait sur un mot");
 #define TAILLE_V2 ((__builtin_offsetof(PartieV3, options) + 3) & ~3u) // taille d'une sauvegarde de version 2
 
 enum { OPT_FAST = 1, OPT_NOANIM = 2, OPT_NOAUTO = 4, OPT_RUN = 8, OPT_MUTE = 16, OPT_ANGLAIS = 32 };

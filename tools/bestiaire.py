@@ -1,4 +1,4 @@
-"""134 Échos supplémentaires : anatomies paramétrées, puis une ligne par famille."""
+"""148 Échos supplémentaires : anatomies paramétrées, puis une ligne par famille."""
 
 import math
 from pix import Art
@@ -624,6 +624,123 @@ def corps_objet(a, o, g):
     hd(a, o, 32, 14, g)
 
 
+def nageoire(a, pts, c='C', **o):
+    """une nageoire et ses rayons, du premier point vers les autres"""
+    a.p(pts, c, **o)
+    x, y = pts[0]
+    for u, v in pts[2:-1]:
+        a.l([(x, y), ((x + u * 2) / 3, (y + v * 2) / 3)], 0.7, 0.6, 1, noline=1)
+
+
+def corps_truite(a, o, g):
+    if not g:  # l'alevin : tout rond, une grande queue
+        nageoire(a, [(43, 44), (58, 30), (54, 43), (59, 56), (46, 49)])
+        nageoire(a, [(30, 31), (30, 16), (38, 20), (43, 33)])
+        a.e(28, 44, 19, 16, 'A').e(27, 51, 13, 8, 'B', **F)
+        for x, y in ((36, 35), (41, 42), (30, 33)):
+            a.e(x, y, 2, 1.8, 'C', **N)
+        eyes(a, 22, 41, 7.5, 3.8)
+        a.e(22, 51, 3.4, 2.6, 1, **F)
+        a.e(11, 17, 3.2, 3.2, 'B', face=1).e(17, 9, 2, 2, 'B', face=1).e(9, 7, 1.4, 1.4, 'B', face=1)
+        return
+    nageoire(a, [(45, 24), (62, 6), (57, 19), (63, 32), (50, 30)])
+    nageoire(a, [(28, 25), (27, 8), (38, 6), (45, 14), (47, 30)])
+    a.b([(5, 46), (8, 30), (24, 20), (42, 20), (54, 26), (50, 40), (38, 56), (18, 60)], 'A')
+    a.b([(7, 46), (22, 46), (36, 40), (46, 32), (38, 54), (18, 59)], 'B', **F)
+    a.l([(12, 40), (26, 37), (38, 32), (49, 27)], 2.2, 1.4, 'C', **N)
+    for x, y in ((31, 26), (39, 27), (46, 25), (25, 29), (35, 33)):
+        a.e(x, y, 1.5, 1.5, 1, face=1, **N)
+    nageoire(a, [(32, 47), (45, 48), (46, 56), (41, 62), (34, 56)])
+    eyes(a, 19, 34, 7.5, 3.6)
+    a.b([(9, 46), (19, 44), (29, 46), (24, 55), (14, 55)], 1, **F).e(19, 52, 5, 2.6, 'C', **FL)
+    a.e(58, 48, 4, 4, 'B', face=1).e(53, 57, 2.6, 2.6, 'B', face=1)
+
+
+def corps_baudroie(a, o, g):
+    if g:
+        nageoire(a, [(46, 44), (62, 32), (58, 44), (62, 58), (48, 52)])
+        a.b([(6, 44), (10, 28), (28, 18), (46, 24), (54, 42), (46, 58), (26, 62), (10, 56)], 'A')
+        for x in (34, 41, 48):
+            a.p([(x - 4, 24), (x + 2, 12), (x + 4, 27)], 'C')
+        nageoire(a, [(39, 45), (54, 46), (55, 56), (45, 59)], 'C')
+        a.l([(24, 22), (22, 7), (12, 4), (7, 12)], 1.6, 1.2, 'C').e(7, 18, 6.4, 6.4, 15).e(5, 16, 2, 2, 2, **N)
+        eyes(a, 25, 33, 9, 4)
+        a.b([(8, 44), (25, 42), (42, 44), (36, 56), (25, 58), (14, 55)], 1, **F)
+        for x in (13, 20, 27, 34):
+            a.p([(x - 2.4, 43), (x + 2.4, 43), (x, 49)], 2, **FL)
+            a.p([(x + 1, 56), (x + 5.4, 56), (x + 3, 51)], 2, **FL)
+        a.e(47, 34, 2.6, 2.6, 15, **N).e(44, 52, 2, 2, 15, **N).e(36, 24, 1.6, 1.6, 15, **N)
+    else:
+        nageoire(a, [(44, 46), (57, 38), (54, 47), (57, 56), (46, 52)])
+        a.e(30, 44, 18, 17, 'A').e(30, 52, 12, 8, 'B', **F)
+        nageoire(a, [(42, 48), (54, 52), (50, 60), (41, 57)], 'C')
+        nageoire(a, [(19, 48), (8, 52), (10, 60), (20, 57)], 'C')
+        a.l([(31, 29), (33, 15), (24, 11), (18, 17)], 1.5, 1.2, 'C').e(17, 21, 5, 5, 15).e(15.6, 19.4, 1.6, 1.6, 2, **N)
+        eyes(a, 29, 42, 8, 4.4)
+        a.l([(25, 52), (29, 54), (33, 52)], 0.9, 0.9, 1, face=1, **N)
+        a.p([(26, 53), (29, 53.6), (27.6, 56.4)], 2, **FL)
+
+
+def corps_silure(a, o, g):
+    if g:
+        a.l([(38, 47), (53, 50), (57, 36), (48, 28)], 10, 3, 'A')
+        nageoire(a, [(49, 29), (38, 15), (46, 18), (52, 13), (58, 20), (53, 29)])
+        a.l([(40, 53), (53, 54), (60, 44)], 2.4, 1.2, 'C')
+        nageoire(a, [(22, 24), (26, 7), (34, 14), (34, 25)])
+        a.b([(6, 40), (12, 26), (28, 21), (44, 29), (48, 46), (40, 59), (16, 59), (7, 52)], 'A')
+        a.b([(9, 50), (27, 45), (45, 50), (38, 58), (17, 58)], 'B', **F)
+        a.l([(15, 45), (5, 41), (2, 28), (6, 20)], 2.3, 1.2, 'B').l([(39, 45), (50, 39), (59, 24), (55, 12)], 2.3, 1.2, 'B')
+        a.l([(20, 52), (10, 57), (6, 63)], 1.9, 1.1, 'B').l([(34, 52), (44, 58), (54, 62)], 1.9, 1.1, 'B')
+        eyes(a, 26, 34, 10, 2.8, 'dodo')
+        a.l([(12, 46), (18, 49), (27, 49.6), (36, 49), (42, 46)], 1.2, 1.2, 1, face=1, **N)
+        a.e(27, 27, 2.4, 2.4, 15, **N).e(40, 34, 1.6, 1.6, 15, **N)
+        for x, y in ((20, 30), (31, 36), (24, 43), (37, 45)):  # les taches du dos
+            a.e(x, y, 3, 2.4, 'C', back=1, **N)
+    else:
+        a.l([(34, 48), (46, 54), (52, 44)], 7, 2.6, 'A')
+        nageoire(a, [(51, 45), (45, 34), (54, 36), (61, 33), (58, 47)])
+        a.e(27, 43, 17, 15, 'A').e(27, 51, 11, 7, 'B', **F)
+        nageoire(a, [(41, 44), (52, 46), (48, 54), (39, 52)], 'C')
+        a.l([(16, 47), (6, 45), (4, 35)], 2.1, 1.1, 'B').l([(38, 47), (47, 38), (46, 27)], 2.1, 1.1, 'B')
+        a.l([(21, 55), (15, 62)], 1.7, 1, 'B').l([(33, 55), (39, 62)], 1.7, 1, 'B')
+        eyes(a, 27, 40, 7.6, 3.8)
+        a.e(27, 50, 2.6, 2, 1, **F)
+
+
+def corps_tortue(a, o, g):
+    a.l([(50, 50), (60, 54)], 3, 1.2, 'A')
+    a.b([(44, 48), (56, 54), (58, 62), (46, 60)], 'A')
+    a.b([(18, 46), (10, 56), (6, 62), (22, 60), (28, 50)], 'A')
+    a.b([(17, 45), (21, 24), (36, 14), (52, 22), (59, 44), (52, 52), (26, 52)], 'C')
+    a.l([(17, 47), (28, 52), (48, 52), (59, 45)], 2.6, 2.6, 'B')
+    a.b([(31, 26), (37, 20), (40, 27), (44, 20), (49, 27), (40, 39)], 15, **N)
+    for p, q in (((24, 34), (31, 40)), ((50, 34), (47, 41)), ((28, 46), (31, 40)), ((47, 41), (50, 47))):
+        a.l([p, q], 0.8, 0.8, 1, **N)
+    a.l([(20, 42), (16, 36)], 6, 6, 'A')
+    a.e(16, 29, 13, 12, 'A').e(16, 36, 7, 4, 'B', **F)
+    eyes(a, 16, 28, 5.6, 3.2)
+    a.l([(13, 36), (16, 37.6), (19, 36)], 0.9, 0.9, 1, face=1, **N)
+    a.e(7, 33, 2.4, 1.5, 15, **FL).e(25, 33, 2.4, 1.5, 15, **FL)
+    a.e(55, 10, 3.4, 3.4, 'B', face=1).e(60, 19, 1.8, 1.8, 'B', face=1)
+
+
+def corps_brochet(a, o, g):
+    nageoire(a, [(45, 27), (61, 8), (55, 21), (63, 28), (50, 33)])
+    nageoire(a, [(32, 28), (30, 8), (36, 17), (40, 5), (44, 18), (52, 12), (47, 30)])
+    a.b([(4, 55), (13, 40), (29, 27), (48, 23), (56, 29), (47, 40), (30, 53), (14, 62)], 'A')
+    a.l([(14, 58), (30, 50), (46, 38), (52, 32)], 3.4, 1.6, 'B', face=1, **N)
+    for x, y in ((33, 32), (40, 29), (47, 28)):
+        a.l([(x, y), (x + 4, y + 8)], 1.8, 1, 'C', **N)
+    nageoire(a, [(36, 46), (50, 46), (48, 51), (52, 56), (38, 54)])
+    nageoire(a, [(22, 57), (30, 60), (26, 63), (19, 62)])
+    eyes(a, 21, 40, 6.2, 3.2, 'mad')
+    a.b([(3, 51), (16, 49), (31, 44), (27, 52), (13, 60), (5, 59)], 1, **F)
+    for x, y in ((8, 51), (13, 50), (18, 48.6), (23, 47)):
+        a.p([(x - 2, y), (x + 2, y - 0.6), (x + 0.4, y + 4.4)], 2, **FL)
+    for x, y in ((11, 58), (17, 55.4), (23, 52)):
+        a.p([(x - 2, y + 0.6), (x + 2, y - 0.6), (x - 0.4, y - 3.6)], 2, **FL)
+
+
 BODY = dict(
     quad=corps_quad,
     bip=corps_bip,
@@ -640,6 +757,11 @@ BODY = dict(
     tentacules=corps_tentacules,
     dragon=corps_dragon,
     objet=corps_objet,
+    truite=corps_truite,
+    baudroie=corps_baudroie,
+    silure=corps_silure,
+    tortue=corps_tortue,
+    brochet=corps_brochet,
 )
 TEX = dict(
     quad='poil',
@@ -652,6 +774,9 @@ TEX = dict(
     golem='pierre',
     coquille='pierre',
     chauve='poil',
+    truite='ecaille',
+    brochet='ecaille',
+    tortue='pierre',
 )
 
 
@@ -1400,6 +1525,138 @@ FAM = [
         D("Elle ne se souvient pas à ta place. Elle s'assied, et elle t'aide à retrouver."),
     ),
 ]
+# --- les eaux : huit Échos qu'on n'obtient qu'à la pêche (ni carte, ni herbes)
+EAUX = [
+    (
+        D('Clapotin|Baratruite'),
+        B,
+        '',
+        1,
+        ('#8fc86a', '#fff3d6', '#e0705a', '#ffd84a'),
+        'truite',
+        dict(),
+        D(
+            "Il clapote pour dire bonjour. Il clapote aussi pour le reste.|Elle te raconte sa remontée de la rivière. Elle en est à la troisième fois."
+        ),
+    ),
+    (
+        D('Merlutin|Merlueur'),
+        V,
+        '',
+        1,
+        ('#4a4486', '#b9a8ee', '#2c2a5c', '#fff27a'),
+        'baudroie',
+        dict(),
+        D(
+            "Il dort avec sa veilleuse allumée. La veilleuse, c'est lui.|Au fond de l'eau, il lit des histoires à ceux qui n'arrivent pas à dormir."
+        ),
+    ),
+    (
+        D('Silurot|Silurence'),
+        S,
+        '',
+        1,
+        ('#7d8694', '#f3e6cc', '#4a7f8c', '#9ff0e4'),
+        'silure',
+        dict(),
+        D(
+            "Il ouvre grand la bouche, puis il se ravise. Toujours.|Ses barbillons entendent ce que tu n'oses pas dire. Ils le gardent pour eux."
+        ),
+    ),
+    (
+        D('Tortendre'),
+        C_,
+        '',
+        1,
+        ('#6cc4a8', '#fff0cc', '#c8667c', '#ffb0c0'),
+        'tortue',
+        dict(),
+        D("Elle met une heure à dire « je t'aime ». Elle le dit jusqu'au bout."),
+    ),
+    (
+        D('Brochaos'),
+        C_,
+        '',
+        1,
+        ('#8f9a3e', '#f0e6b0', '#d8502e', '#ffe04a'),
+        'brochet',
+        dict(),
+        D("Il coupe la parole aux bulles. Elles éclatent, il est ravi."),
+    ),
+]
+# --- les Premiers Mots : ceux d'avant toutes les langues, un par humeur, dans l'ordre des humeurs
+PREMIERS = [
+    (
+        D('Axiarque'),
+        R,
+        '',
+        0,
+        ('#4f7fd0', '#f6f0d8', '#e0b04a', '#ffe06a'),
+        'bip',
+        dict(gros=1, q='fine', d=('cristal+couronne',), oe='rond', dos='cape'),
+        D("Avant toutes les langues, il y eut Pourquoi. Il attend encore la réponse, et il est très patient."),
+    ),
+    (
+        D('Tourmalice'),
+        C_,
+        '',
+        0,
+        ('#d8487a', '#fff0d0', '#3fb0a8', '#ffe94a'),
+        'dragon',
+        dict(leg=1, d=('eclair+huppe',), bo='crocs', **{'or': 'nageoire'}),
+        D("C'est le premier Et si. Depuis, plus rien ne tient tout à fait en place, et c'est tant mieux."),
+    ),
+    (
+        D('Onirelle'),
+        V,
+        '',
+        0,
+        ('#a890e8', '#ffffff', '#5f6fc0', '#fff0a0'),
+        'fantome',
+        dict(robe=1, d=('lune+cornes',), oe='dodo'),
+        D("Le premier qui a dit Imagine, c'était elle. Personne n'avait encore de quoi, alors elle a prêté."),
+    ),
+    (
+        D('Mutombre'),
+        S,
+        '',
+        0,
+        ('#3d3a58', '#a8a4c8', '#1f1c34', '#8ff0e0'),
+        'fantome',
+        dict(masque2=1, d=('cornes',), bo=''),
+        D("Il est le premier silence, celui où les autres ont pu naître. Il n'a jamais demandé qu'on le remercie."),
+    ),
+    (
+        D('Cordialion'),
+        K,
+        '',
+        0,
+        ('#f0a040', '#fff0c8', '#d0503a', '#ffd84a'),
+        'quad',
+        dict(criniere=1, q='touffe', bo='museau', d=('coeur',), **{'or': 'rond'}),
+        D("Le premier Reste a été rugi tout bas. Ceux qui l'ont entendu sont encore là."),
+    ),
+    (
+        D('Logorque'),
+        B,
+        '',
+        0,
+        ('#26386a', '#f4f8ff', '#4f94d0', '#ffd35a'),
+        'poisson',
+        dict(d=('couronne',)),
+        D("Elle a chanté Écoute avant qu'il y ait des oreilles. L'océan s'est tu, pour voir."),
+    ),
+]
+# statistiques (pv, attaque, défense, vitesse) et capacités, les meilleures de l'humeur
+LEGENDES = dict(
+    Axiarque=((118, 122, 130, 90), '1:Carapace,1:Analyse,1:Théorème,1:Eurêka,50:Axiome'),
+    Tourmalice=((104, 138, 96, 122), '1:Élan vif,1:Pagaille,1:Tohu-bohu,1:Big Bang,50:Cataclysme'),
+    Onirelle=((112, 134, 100, 114), '1:Berceuse,1:Vol de songe,1:Rêverie,1:Nuit étoilée,50:Songe absolu'),
+    Mutombre=((122, 112, 132, 94), '1:Étouffer,1:Mutisme,1:Riposte,1:Néant,50:Silence blanc'),
+    Cordialion=((138, 126, 108, 88), '1:Réconfort,1:Racines,1:Grand élan,1:Coeur battant,50:Embrasement'),
+    Logorque=((142, 118, 104, 96), "1:Rumeur,1:Soif d'encre,1:Tirade,1:Plaidoyer,50:Dernier mot"),
+)
+FAM += EAUX + PREMIERS
 ARTS = []
 INFO = []
 for names, ty, maps_, rar, cols, body, o, desc in FAM:
@@ -1408,6 +1665,16 @@ for names, ty, maps_, rar, cols, body, o, desc in FAM:
     for g in range(n):
         ARTS.append(lambda b=body, c=cols, o=o, g=g, n=n: draw(b, c, o, g, n))
         INFO.append((names[g], ty, g, n, maps_.split(), rar, body, desc[g], names[0]))
+# les vrais dessins des Premiers Mots : s'il y a un tools/legendes.py, son dictionnaire ARTS (nom : fabrique d'Art
+# de 64x64) remplace le dessin provisoire
+try:
+    import legendes
+except ModuleNotFoundError as e:
+    if e.name != 'legendes':
+        raise
+else:
+    for i, x in enumerate(INFO):
+        ARTS[i] = getattr(legendes, 'ARTS', {}).get(x[0], ARTS[i])
 print('nouveaux Échos', len(ARTS)) if __name__ == '__main__' else None
 if __name__ == '__main__':
     import numpy as np

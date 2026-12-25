@@ -8,6 +8,16 @@ static int niveau_adverse(int lv, int boss) {
     return lv < 2 ? 2 : lv > 100 ? 100 : lv;
 }
 
+// les huit Échos des eaux (pêche), puis les six Premiers Mots : les quatorze dernières espèces
+#define SP_EAUX SP_CLAPOTIN
+#define SP_LEGENDE SP_AXIARQUE
+
+// Est-ce un Écho des eaux, qu'on n'obtient qu'à la pêche ?
+static int est_des_eaux(int sp) { return sp >= SP_EAUX && sp < SP_LEGENDE; }
+
+// Est-ce l'un des six Premiers Mots ?
+static int est_legendaire(int sp) { return sp >= SP_LEGENDE && sp < NB_ESPECES; }
+
 #define IS_DIAP(i) (OBJETS[i].rayon == R_DIAPASONS)
 
 // Un Écho porte-t-il cet objet ?

@@ -74,6 +74,11 @@ W = dict(
     tentacules=(1, 1.1, 0.9, 1),
     dragon=(1, 1.2, 0.95, 0.85),
     objet=(0.95, 1, 1.15, 0.9),
+    truite=(1.05, 0.95, 0.9, 1.1),
+    baudroie=(1.1, 1.05, 1.05, 0.8),
+    silure=(1.2, 1, 1.05, 0.75),
+    tortue=(1.15, 0.85, 1.4, 0.6),
+    brochet=(0.85, 1.2, 0.85, 1.1),
 )
 TM = [
     ('Déduction', 'Analyse', 'Théorème', 'Eurêka', 'Axiome', 'Riposte'),
@@ -100,7 +105,13 @@ for i, (nm, ty, g, n, maps_, rar, body, desc, base) in enumerate(bestiaire.INFO)
     up = ('Carapace', 'Élan vif', 'Regard noir')[i % 3]
     l = f"1:Bousculade,{3 + i % 3}:{a},{7 + i % 4}:{b},{11 + i % 3}:{SEC[(ty + i % 3) % 6]},{14 + i % 3}:{c},{19 + i % 4}:{up},{24 + i % 3}:{s2},{30 + i % 4}:{d},{38 + i % 4}:{f},{47 + i % 4}:{e}"
     rate = 45 if leg else [190, 90, 50][g] if n == 3 else [180, 75][g] if n == 2 else 110
+    if nm in bestiaire.LEGENDES:  # les Premiers Mots : à part, et au-dessus de tous
+        st, l = list(bestiaire.LEGENDES[nm][0]), bestiaire.LEGENDES[nm][1]
+        evo, rate = 0, 12
     C.SPECIES.append((nm, ty, *st, evo, rate, l, desc))
+# ceux qu'aucune carte ne porte : la pêche et les énigmes
+C.PECHE = [n for x in bestiaire.EAUX for n in x[0]]
+C.LEGENDES = list(bestiaire.LEGENDES)
 C.SI.update({s[0]: i for i, s in enumerate(C.SPECIES)})
 # --- dresseurs (toujours ajouter à la fin : les sauvegardes s'appuient sur l'ordre)
 T = C.TRAINERS

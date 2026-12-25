@@ -95,7 +95,7 @@ static void essais_annexes(void) {
     va_voir(ev_colombe, -1);
     memset(partie.accordes, 0, 32);
     n = 0;
-    static const u8 N[] = {30, 60, 100, NB_ESPECES};
+    static const u8 N[] = {30, 60, 100, 161};
     for (int i = 0; i < 4; i++) {
         for (int k = 0; k < N[i]; k++) partie.accordes[k >> 3] |= 1 << (k & 7);
         ev_colombe();
@@ -158,6 +158,36 @@ static void essais_annexes(void) {
         reprend_objet(&partie.equipe[1]);
         a += nombre_de(IT_GRELOT) == 1 && !partie.equipe[1].porte;
         if (a != 2) bilan[60] = 0xBAD10 | a, ok = 0;
+    }
+    { // sauvegarde 8 : les Échos nés d'un mot d'avant sont repoussés après les espèces ajoutées
+        partie_riche();
+        int a = 0;
+        partie.nb_refuge = 1;
+        partie.equipe[0] = partie.refuge[0] = nouvel_echo(9, 5);
+        partie.equipe[0].espece = partie.refuge[0].espece = 163;
+        memcpy(partie.equipe[0].mot, "Lune", 5);
+        memcpy(partie.refuge[0].mot, "Lune", 5);
+        memset(partie.accordes, 0, 32);
+        partie.accordes[163 >> 3] |= 1 << (163 & 7);
+        partie.record_tour = 7;
+        partie.magie = VERSION(7); // une partie de version 7 : plus courte
+        partie.controle = somme(&partie, TAILLE_V7);
+        ecrit_sauvegarde(&partie, sizeof partie);
+        memset(&partie, 0, sizeof partie);
+        a |= (!charge_partie() || partie.record_tour) << 0;
+        a |= (partie.equipe[0].espece != NB_ESPECES + 2 || !commence_par("Lune", partie.equipe[0].mot, 5)) << 1;
+        a |= (partie.refuge[0].espece != NB_ESPECES + 2 || !commence_par("Lune", partie.refuge[0].mot, 5)) << 2;
+        int b = NB_ESPECES + 2;
+        a |= (partie.accordes[163 >> 3] >> (163 & 7) & 1 || !(partie.accordes[b >> 3] >> (b & 7) & 1)) << 3;
+        partie.equipe[1] = nouvel_echo(163, 5); // en version 8, 163 est une vraie espèce : on n'y touche pas
+        partie.nb_equipe = 2;
+        partie.record_tour = 7;
+        sauvegarde();
+        memset(&partie, 0, sizeof partie);
+        a |= (!charge_partie() || partie.equipe[1].espece != 163 || partie.equipe[0].espece != NB_ESPECES + 2 ||
+              partie.record_tour != 7)
+             << 4;
+        if (a) bilan[12] = 0x800000 | a, ok = 0; // un bit par contrôle : l'essai s'arrête là
     }
     { // les objets de la version 7 : comptés à part, portés, soignants, et les Diapasons qui ont leur préférence
         partie_riche();
