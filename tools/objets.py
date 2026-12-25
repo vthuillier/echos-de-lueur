@@ -59,6 +59,8 @@ SUITE = [
     ('GLIVRE_SILENCE', 'Grand livre du Silence', 2400, "Apprend Néant à un Écho.", 5, 4),
     ('GLIVRE_COEUR', 'Grand livre du Coeur', 2400, "Apprend Coeur battant à un Écho.", 5, 4),
     ('GLIVRE_VERBE', 'Grand livre du Verbe', 2400, "Apprend Plaidoyer à un Écho.", 5, 4),
+    # le temps qu'il fait
+    ('GIROUETTE', 'Girouette', 200, "Appelle le temps de ton Écho.", 3, 2),
 ]
 GRANDS_LIVRES = ['Eurêka', 'Big Bang', 'Nuit étoilée', 'Néant', 'Coeur battant', 'Plaidoyer']
 
@@ -539,6 +541,18 @@ def appat():
     return s
 
 
+def girouette():
+    s = art('#4a78d8', '#f2c12e', '#8a5a34', '#e8574f')
+    s.l([(16, 11), (16, 29)], 1.6, 1.6, 'C')
+    s.p([(9, 27), (23, 27), (25, 30), (7, 30)], 'C')
+    s.l([(8, 21), (24, 21)], 1, 1, 'C').e(7.5, 21, 2, 2, 'B').e(24.5, 21, 2, 2, 'B')
+    s.l([(6, 11), (25, 11)], 1.5, 1.5, 'A')
+    s.p([(22, 5.5), (31, 11), (22, 16.5)], 'B')
+    s.p([(1, 5), (8, 5), (11, 11), (8, 17), (1, 17), (4, 11)], 'A')
+    s.e(16, 5, 3, 3, 'B')
+    return s
+
+
 DESSINS = [
     diapason('#aab4c4'), diapason('#f2c12e'), pot('#7fc8a0', '#e8574f', 7), pot('#5ab0d8', '#f2c12e', 9),
     souvenir('#a8c8e8'), bouffee(), diapason('#7ad0f0', '#4a3a78', 'etoile'), pot('#b080e8', '#f2c12e', 10, etoiles=1),
@@ -552,6 +566,7 @@ DESSINS = [
     diapason('#5a68b8', '#2a2a48', 'lune'), diapason('#f08a4a', '#8a3a2c', 'eclair'),
     diapason('#b8a0d8', '#5a4a78', 'voile'), diapason('#f49ab0', '#a8485c', 'coeur'),
     bougie(), appat(), *[livre(c, True) for c in HUMEURS],
+    girouette(),
 ]  # fmt: skip
 assert len(DESSINS) == len(C.ITEMS) == len(RANGEMENT)
 

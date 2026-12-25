@@ -39,6 +39,53 @@ static void vitrine(void) { // montre chaque menu ; les touches viennent du scri
             for (int k = 0; k < 120; k++) image_monde();
         }
 #endif
+#if VITRINE == 13 // un combat sous chaque temps avec le choix des capacités (B : le suivant), puis la Girouette
+    {
+        static const u16 L[][2] = {{MAP_BRAISES, 0}, {MAP_MARAIS, 250}, {MAP_CRETE, 0},
+                                   {MAP_DUNES, 0},   {MAP_MARAIS, 0},   {MAP_SENTIER, 900}};
+        fondu = 0;
+        for (int i = 0; i < 7; i++) { // le septième : en intérieur, pour la Girouette
+            partie.temps = i < 6 ? L[i][1] : 0;
+            partie.sommeil = 0;
+            charge_carte(i < 6 ? L[i][0] : MAP_MAISON, 5, 5, 0);
+            fondu = 0;
+            en_combat = 1;
+            efface_ecran();
+            charge_combat();
+            Echo w = nouvel_echo(9, 40), *m = &partie.equipe[0];
+            *m = nouvel_echo(i < 6 ? 0 : 3, 40);
+            entre_en_scene(&adverse, &w, 0);
+            entre_en_scene(&allie, m, 1);
+            adverse.x = 152;
+            allie.x = 28;
+            commence_temps();
+            colore_decor();
+            int aime = i < 6 ? TEMPS[ciel_combat.temps].aime : 0, n = 0;
+            for (int k = 0; k < (int)(sizeof CAPACITES / sizeof *CAPACITES) && n < 3; k++)
+                if (CAPACITES[k].puissance && CAPACITES[k].type == (n == 0 ? aime : n == 1 ? (aime + 3) % 6 : (aime + 1) % 6))
+                    m->capacites[n++] = k, k = -1;
+            adverse.trouble = allie.usure = i & 1;
+            allie.trouble = adverse.usure = !(i & 1);
+            affiche_etats();
+            annonce_temps();
+            if (i == 6) {
+                memset(partie.objets, 0, sizeof partie.objets);
+                memset(partie.objets_suite, 0, sizeof partie.objets_suite);
+                memset(partie.objets_plus, 0, sizeof partie.objets_plus);
+                nombre_de(IT_GIROUETTE) = 2;
+                ouvre_sac();
+                images_combat(60);
+                choisit_capacite();
+                for (int t = 0; t < 6; t++) passe_temps() ? montre_temps("Le ciel se calme.") : (void)0;
+                images_combat(60);
+            } else
+                choisit_capacite();
+            oublie_temps();
+            en_combat = 0;
+        }
+        for (;;) image_suivante();
+    }
+#endif
 #if VITRINE == 11 // apprendre une capacité, la fiche, le Marché, le Sac, puis une marche dans les herbes
     leve(FL_PARLE);
     partie.temps = 100;

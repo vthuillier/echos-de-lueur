@@ -102,6 +102,11 @@ static const char *empechement(int it, int battle) {
     if ((r == R_DONNER || r == R_PROGRES || r == R_DIVERS || it == IT_INFUS) && battle)
         return "Pas pendant un combat.";
     if (it == IT_TISANE && !allie.trouble && !allie.usure) return "Il n'est ni troublé, ni usé.";
+    if (it == IT_GIROUETTE) {
+        int t = temps_de(ESPECES[allie.echo->espece].type);
+        if (!t) return "La girouette reste immobile.";
+        if (t == ciel_combat.temps) return "Ce temps est déjà là.";
+    }
     if (it == IT_FUMEE && dresseur) return "On ne fuit pas un duel !";
     if (it == IT_BRUIT && adverse.trouble) return "Il est déjà troublé.";
     if (it == IT_POIVRE && adverse.attaque == -4) return "Son Attaque ne peut plus baisser.";

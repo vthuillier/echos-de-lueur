@@ -78,6 +78,8 @@ static void menu_guide(void) {
                 "reviennent à chaque tour. Garde les grosses pour le bon moment.");
             dit("CLAUDE|Il n'y a pas de réserve qui s'épuise : au combat suivant, ton Souffle est plein. "
                 "Utiliser une capacité de la même humeur que ton Écho la rend plus forte.");
+            dit("CLAUDE|Le temps suit les combats. Il renforce une humeur, et affaiblit celle d'en face sur la "
+                "roue. La Girouette appelle celui de ton Écho, pour cinq tours.");
         }
         if (r == 2) {
             dit("CLAUDE|Affaiblis un Écho sauvage dans l'herbe, puis Sac, Diapason. Moins il a de PV, plus "

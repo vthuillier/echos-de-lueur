@@ -27,6 +27,33 @@ static void envoie_allie(int i) {
     promesse_entree(&partie.equipe[i]);
 }
 
+// ---- le temps qu'il fait
+
+static void annonce_temps(void) {
+    if (ciel_combat.temps) message(TEMPS[ciel_combat.temps].annonce);
+}
+
+// Le décor et l'étiquette suivent le temps qu'il fait, puis on le dit.
+static void montre_temps(const char *calme) {
+    colore_decor();
+    affiche_etats();
+    if (ciel_combat.temps)
+        annonce_temps();
+    else {
+        cache_sprites(PREMIER_SPRITE_CIEL, PREMIER_SPRITE_CIEL + 16);
+        message(calme);
+    }
+}
+
+// La Girouette : le temps favorable à l'Écho qui se bat.
+static void tourne_girouette(void) {
+    cache_sprites(PREMIER_SPRITE_CIEL, PREMIER_SPRITE_CIEL + 16);
+    appelle_temps(temps_de(ESPECES[allie.echo->espece].type));
+    joue_son(SON_MONTE);
+    message("La Girouette tourne... Le ciel change !");
+    montre_temps("Le ciel se calme.");
+}
+
 // ---- avant le combat
 
 static void prepare_ennemis(Echo *sauvage) {
@@ -102,6 +129,8 @@ static void ouvre_combat(void) {
         presente_dresseur();
     else
         fondu = 0;
+    commence_temps();
+    colore_decor();
     for (int i = 0; i < 26; i++) {
         adverse.x = 240 - (88 * i / 25);
         allie.x = -64 + 92 * i / 25;
@@ -116,6 +145,7 @@ static void ouvre_combat(void) {
         eclat(&adverse);
         message("Il est irisé ! C'est très, très rare.");
     }
+    annonce_temps();
 }
 
 // Une leçon de Claude, donnée une seule fois.
@@ -168,6 +198,17 @@ static void detaille_capacite(int k) {
     if (e != 2) ecrit_a_droite(234, 143, e == 3 ? "Fort" : "Faible", e == 3 ? TURQUOISE : ROUGE);
 }
 
+// Une petite flèche : le temps aide la capacité (vers le haut) ou la gêne (vers le bas).
+static void fleche_du_temps(int k) {
+    int f = CAPACITES[k].puissance ? force_du_temps(humeur_capacite(k, allie.echo))
+            : CAPACITES[k].effet == EF_HEAL && ciel_combat.temps == SOLEIL ? 120
+                                                                           : 100;
+    if (f == 100) return;
+    rectangle(223, 131, 11, 11, CREME);
+    for (int i = 0; i < 4; i++) rectangle(228 - i, f > 100 ? 133 + i : 139 - i, 1 + 2 * i, 1, f > 100 ? VERT : ROUGE);
+    rectangle(227, f > 100 ? 137 : 133, 3, 3, f > 100 ? VERT : ROUGE);
+}
+
 static int choisit_capacite(void) {
     int possible = 0;
     for (int i = 0; i < 4; i++) {
@@ -193,7 +234,7 @@ static int choisit_capacite(void) {
         }
         int k = allie.echo->capacites[duel_.choix_capacite];
         rectangle(163, 116, 1, 40, ORANGE);
-        if (k != 255) detaille_capacite(k);
+        if (k != 255) detaille_capacite(k), fleche_du_temps(k);
         do images_combat(1);
         while (!touches_neuves);
         if (touches_neuves & (T_GAUCHE | T_DROITE)) duel_.choix_capacite ^= 1;
@@ -243,7 +284,10 @@ static int ouvre_sac(void) {
         adverse.defense = adverse.defense < -2 ? -4 : adverse.defense - 2;
     else if (it == IT_BRUIT)
         adverse.trouble = 3;
-    else if (it == IT_FUMEE) {
+    else if (it == IT_GIROUETTE) {
+        tourne_girouette();
+        return SAC;
+    } else if (it == IT_FUMEE) {
         joue_son(SON_PORTE);
         message("Un nuage de fumée ! Tu t'éclipses.");
         duel_.resultat = FUITE;
@@ -396,7 +440,7 @@ static void echange_de_coups(int fait) {
 static void fin_de_tour(void) {
     for (int i = 0; i < 2; i++) {
         Camp *s = i ? &adverse : &allie;
-        if (s->usure && allie.echo->pv && adverse.echo->pv) {
+        if (s->usure && ciel_combat.temps != PLUIE && allie.echo->pv && adverse.echo->pv) {
             int d = pv_max(s->echo) / 12 + 1;
             s->echo->pv = s->echo->pv > d ? s->echo->pv - d : 0;
             redessine_combat();
@@ -411,6 +455,7 @@ static void fin_de_tour(void) {
             message(formate("La mousse apaise %s.", nom_de(s->echo)));
         }
         int air = s->souffle + 3 + porte(s->echo, IT_HARMONICA);
+        if (ciel_combat.temps == NEIGE && tours_passes & 1) air--; // le froid coupe le Souffle un tour sur deux
         s->souffle = air > 10 ? 10 : air;
     }
     redessine_combat();
@@ -477,6 +522,7 @@ static void joue_tour(void) {
     if (duel_.resultat != EN_COURS) return;
     echange_de_coups(fait);
     fin_de_tour();
+    if (passe_temps() && adverse.echo->pv && allie.echo->pv) montre_temps("Le ciel se calme.");
     if (!adverse.echo->pv) adversaire_tombe();
     if (!allie.echo->pv) allie_tombe();
     for (int i = 0; i < partie.nb_equipe; i++)
@@ -570,6 +616,7 @@ static int combat(const Dresseur *t, Echo *sauvage) {
     fondu_vers(16);
     cache_sprites(0, NB_SPRITES);
     efface_ecran();
+    oublie_temps();
     if (r == ACCORDE) accueille_nouveau();
     if (r == GAGNE || r == ACCORDE || r == EN_PAIX) verifie_evolutions();
     en_combat = 0;

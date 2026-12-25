@@ -68,6 +68,7 @@ static void affiche_etats(void) {
     else if (allie.usure)
         ecrit(126, 63, "usé", ROUGE);
     affiche_confiance();
+    affiche_temps();
 }
 
 // Place les deux Échos à l'écran.
@@ -94,6 +95,7 @@ static void images_combat(int n) {
         dessine_camps();
         cligne_echo();
         anime_decor();
+        anime_meteo();
         image_suivante();
     }
 }
@@ -153,6 +155,7 @@ static void charge_combat(void) {
     charge_sprites(512, type_gfx, sizeof type_gfx / 4);
     for (int i = 0; i < 7; i++) memcpy(palette + 256 + (3 + i) * 16, type_pal + i * 16, 32);
     charge_particules();
+    charge_motif_du_temps();
 }
 
 // Place un Écho dans un camp et remet ses états à zéro.

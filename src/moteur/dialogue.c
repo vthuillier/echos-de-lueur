@@ -33,9 +33,12 @@ static void cligne(void) {
         paupieres(448, clin_face_debut, clin_face_tuiles, face_gfx, visage, !t);
 }
 
+static void anime_meteo(void); // dans combat/meteo.c
+
 // Une image de dialogue : derrière la boîte, le monde continue de vivre.
 static void image_dialogue(void) {
     if (monde_visible) dessine_monde();
+    if (en_combat && !menu_ouvert) anime_meteo();
     cligne();
     image_suivante();
 }
@@ -179,7 +182,7 @@ static void dit(const char *s) { dit_et_garde(s, 0); }
 
 // Liste de choix. Rend le numéro choisi, ou -1 si annulé.
 static int choisit(int x, int y, int w, const char *const *o, int n, int d, int cancel) {
-#if defined TEST && VITRINE != 11 // cette vitrine montre les vrais menus
+#if defined TEST && VITRINE != 11 && VITRINE != 13 // ces vitrines montrent les vrais menus
     {
         int f = choix_force(o, n);
         if (f >= 0) return f;

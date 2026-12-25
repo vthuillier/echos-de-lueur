@@ -24,6 +24,7 @@
 // Combat : des règles jusqu'au déroulement complet d'un duel
 #include "combat/mots.c"
 #include "combat/regles.c"
+#include "combat/meteo.c"
 #include "combat/decor.c"
 #include "combat/affichage.c"
 #include "combat/effets.c"

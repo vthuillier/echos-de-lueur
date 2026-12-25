@@ -189,6 +189,84 @@ static void essais_annexes(void) {
              << 4;
         if (a) bilan[12] = 0x800000 | a, ok = 0; // un bit par contrôle : l'essai s'arrête là
     }
+    { // le temps qu'il fait en combat
+        partie_riche();
+        int a = 0;
+        static const u16 OU[][3] = {{MAP_MAISON, 0, CALME},   {MAP_GROTTE, 0, CALME},   {MAP_TOUR1, 900, CALME},
+                                    {MAP_SENTIER, 900, ETOILES}, {MAP_CRETE, 0, NEIGE}, {MAP_DUNES, 0, SABLE},
+                                    {MAP_MARAIS, 0, BRUME},   {MAP_MARAIS, 250, PLUIE}, {MAP_BRAISES, 0, SOLEIL},
+                                    {MAP_BRAISES, 900, CALME}};
+        partie.sommeil = 0;
+        for (int i = 0; i < (int)(sizeof OU / sizeof *OU); i++) {
+            partie.temps = OU[i][1];
+            charge_carte(OU[i][0], 5, 5, 0);
+            a |= (temps_du_monde() != OU[i][2]) << 0;
+        }
+        for (int t = SOLEIL; t < NB_TEMPS; t++) { // +20 %, -15 % en face, rien ailleurs
+            ciel_combat.temps = t;
+            int h = TEMPS[t].aime;
+            a |= (force_du_temps(h) != 120 || force_du_temps((h + 3) % 6) != 85) << 1;
+            a |= (force_du_temps((h + 1) % 6) != 100 || force_du_temps(6) != 100 || temps_de(h) != t) << 2;
+        }
+        oublie_temps();
+        a |= (force_du_temps(2) != 100 || chances_critique(16) != 16) << 3;
+        Echo *m = &partie.equipe[0], w = nouvel_echo(9, 50);
+        *m = nouvel_echo(0, 50); // Raison : le temps appelé sera le ciel étoilé
+        dresseur = 0;
+        en_combat = 1;
+        partie.temps = 250;
+        charge_carte(MAP_MARAIS, 5, 5, 0);
+        charge_combat();
+        entre_en_scene(&allie, m, 1);
+        entre_en_scene(&adverse, &w, 0);
+        commence_temps(); // il pleut
+        nombre_de(IT_GIROUETTE) = 1;
+        a |= (empechement(IT_GIROUETTE, 1) != 0 || !empechement(IT_GIROUETTE, 0)) << 4;
+        static const u16 SAC_[] = {T_A, 0};
+        memset(partie.objets, 0, sizeof partie.objets); // elle est seule dans le sac
+        memset(partie.objets_suite, 0, sizeof partie.objets_suite);
+        memset(partie.objets_plus, 0, sizeof partie.objets_plus);
+        nombre_de(IT_GIROUETTE) = 1;
+        presse(SAC_);
+        a |= (ouvre_sac() != SAC || nombre_de(IT_GIROUETTE)) << 5;
+        a |= (ciel_combat.temps != ETOILES || !empechement(IT_GIROUETTE, 1)) << 6;
+        int n = 0;
+        while (!passe_temps() && n < 20) n++;
+        a |= (n != TOURS_APPELES || ciel_combat.temps != PLUIE) << 7; // le tour de l'appel, puis cinq
+        for (n = 0; n < 20; n++) a |= passe_temps() << 8;                // celui du monde ne finit pas
+        m->pv = pv_max(m);
+        w.pv = pv_max(&w);
+        allie.usure = adverse.usure = 1; // sous la pluie, l'usure ne ronge pas
+        fin_de_tour();
+        a |= (m->pv != pv_max(m) || w.pv != pv_max(&w)) << 9;
+        allie.usure = adverse.usure = 0;
+        ciel_combat.temps = NEIGE; // un point de Souffle en moins un tour sur deux
+        allie.souffle = 2;
+        tours_passes = 0;
+        fin_de_tour();
+        a |= (allie.souffle != 5) << 10;
+        tours_passes = 1;
+        fin_de_tour();
+        a |= (allie.souffle != 7) << 11;
+        int k = 0; // le même coup, au même hasard : plus fort sous son temps
+        while (!CAPACITES[k].puissance || CAPACITES[k].type != 0 || CAPACITES[k].precision < 100) k++;
+        int dm[2];
+        for (int i = 0; i < 2; i++) {
+            oublie_temps();
+            if (i) ciel_combat.temps = ETOILES;
+            entre_en_scene(&allie, m, 1);
+            w.pv = pv_max(&w);
+            entre_en_scene(&adverse, &w, 0);
+            graine = 12345;
+            attaque(&allie, &adverse, k);
+            dm[i] = pv_max(&w) - w.pv;
+        }
+        a |= (dm[1] <= dm[0]) << 12;
+        oublie_temps();
+        tours_passes = 0;
+        en_combat = 0;
+        if (a) bilan[12] = 0x800000 | a, ok = 0;
+    }
     { // les objets de la version 7 : comptés à part, portés, soignants, et les Diapasons qui ont leur préférence
         partie_riche();
         int a = 0;
