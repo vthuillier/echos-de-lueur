@@ -57,4 +57,8 @@ Tout est dans [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) : où trouver quoi, r
 Ce dépôt utilise SHA-256. Un dépôt distant doit être créé en SHA-256 lui aussi, sinon l'envoi est refusé.
 
 ## Licence
-[MIT](LICENSE) : code, dessins, musiques et textes. On peut les réutiliser, les modifier et les partager, en gardant la mention du droit d'auteur.
+Deux licences, © 2026 Valentin THUILLIER :
+- **Code** : [MIT](LICENSE). Le moteur, les menus, les règles, les outils et la construction.
+- **Contenu** : [CC BY-NC 4.0](LICENSE-CONTENT). Dessins, cartes, musiques, personnages, histoire et textes, y compris là où ils sont décrits dans du code (`tools/`, `langues/`, `src/histoire/`, `src/cinema/`, `web/guide.html`). On peut les partager et les adapter en citant l'auteur, sans usage commercial.
+
+Le jeu construit (ROM, page web, version 3DS) contient ce contenu : il ne peut donc pas être vendu.

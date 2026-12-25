@@ -41,4 +41,8 @@ GitHub Actions builds every version and lets the robot play the whole story on e
 This repository uses SHA-256 object names. A remote must be created with SHA-256 too, or the push is refused.
 
 ## License
-[MIT](LICENSE): code, drawings, music and texts. You may reuse, change and share them, as long as you keep the copyright notice.
+Two licenses, © 2026 Valentin THUILLIER:
+- **Code**: [MIT](LICENSE). The engine, the menus, the rules, the tools and the build scripts.
+- **Content**: [CC BY-NC 4.0](LICENSE-CONTENT). Drawings, maps, music, characters, story and texts, including where they are described in code (`tools/`, `langues/`, `src/histoire/`, `src/cinema/`, `web/guide.html`). You may share and adapt them with credit, not for commercial use.
+
+The built game (ROM, web page, 3DS version) contains the content, so it may not be sold.
