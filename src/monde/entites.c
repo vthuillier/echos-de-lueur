@@ -19,7 +19,7 @@ static s32 libre_x, libre_y; // position du héros en 256es de pixel, quand il m
 #define HEROS entites[0]
 #define LANTERNE entites[1]
 
-// Bits d'une case : 1 mur, 2 herbes, 4 porte.
+// Bits d'une case : 1 mur, 2 herbes, 4 porte, 8 eau où lancer la ligne.
 static int type_de_case(int x, int y) {
     if (x < 0 || y < 0 || x >= carte->w || y >= carte->h) return 1;
     return carte->carte[y * carte->w + x] >> 12;

@@ -87,6 +87,17 @@ static void note_lieu_de_soin(void) {
     memcpy(partie.soin_retour, &partie.retour_carte, 3);
 }
 
+// Le Fil du retour : on rentre au dernier lieu de soin, sans rien soigner.
+static void suit_le_fil(void) {
+    joue_son(SON_PORTE);
+    fondu_vers(16);
+    memcpy(&partie.retour_carte, partie.soin_retour, 3);
+    charge_carte(partie.soin_carte, partie.soin_x, partie.soin_y, 1);
+    efface_ecran();
+    dessine_monde();
+    fondu_vers(0);
+}
+
 // Après une défaite : retour au dernier lieu de soin.
 static void retour_au_soin(void) {
     memcpy(&partie.retour_carte, partie.soin_retour, 3);

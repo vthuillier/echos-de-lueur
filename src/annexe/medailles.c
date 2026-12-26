@@ -17,7 +17,7 @@ static int plus_haut_niveau(void) {
 
 // Rien n'est écrit tant que le joueur n'a pas sauvegardé une première fois lui-même.
 static void sauvegarde_auto(void) {
-    if (!partie.magie || partie.options & OPT_NOAUTO) return;
+    if (!partie.magie || partie.options & OPT_NOAUTO || en_tour.actif) return;
     partie.x = HEROS.x;
     partie.y = HEROS.y;
     partie.dir = HEROS.dir;
@@ -38,7 +38,7 @@ static const Medaille MEDAILLES[] = {{"Premier pas", "Choisir un partenaire."},
                                      {"Dix amis", "Accorder 10 espèces."},
                                      {"Bonne oreille", "Accorder 50 espèces."},
                                      {"Cent voix", "Accorder 100 espèces."},
-                                     {"Carnet complet", "Accorder toutes les espèces."},
+                                     {"Échodex complet", "Accorder toutes les espèces."},
                                      {"Coup de chance", "Accorder un Écho irisé."},
                                      {"Arc-en-ciel", "Accorder 5 espèces irisées."},
                                      {"Ça pousse", "Voir une évolution."},
@@ -64,12 +64,17 @@ static const Medaille MEDAILLES[] = {{"Premier pas", "Choisir un partenaire."},
                                      {"Douze feux", "Vivre toutes les veillées."},
                                      {"Dix réponses", "Rapporter à Lila ce qu'elle cherche."},
                                      {"Cinq pages", "Réveiller les pages d'Élias."},
-                                     {"Facteur", "Retrouver les 4 brouillons de Noé."}};
+                                     {"Facteur", "Retrouver les 4 brouillons de Noé."},
+                                     {"Fine mouche", "Accorder les huit Échos des eaux."},
+                                     {"Dixième marche", "Passer 10 étages de la Tour sans fin."},
+                                     {"Tête dans les nuages", "Passer 30 étages de la Tour sans fin."},
+                                     {"Les Premiers Mots", "Entendre la phrase des six."}};
 #define NB_MEDAILLES (int)(sizeof MEDAILLES / sizeof *MEDAILLES)
 
-// La condition de la médaille i est-elle remplie ?
-static int medaille_meritee(int i) {
-    int c = compte_bits(partie.accordes, NB_ESPECES), ir = compte_bits(partie.iris, NB_ESPECES), n = 0;
+// La condition de la médaille i est-elle remplie ? c : nombre d'espèces accordées, ir : d'espèces irisées. On les
+// compte une seule fois pour toutes les médailles : les recompter à chacune figeait l'image après chaque dialogue.
+static int medaille_meritee(int i, int c, int ir) {
+    int n = 0;
     switch (i) {
         case 0: return drapeau(FL_STARTER);
         case 1: return drapeau(FL_L4);
@@ -87,7 +92,12 @@ static int medaille_meritee(int i) {
         case 13: return partie.victoires >= 50;
         case 14: return partie.victoires >= 300;
         case 15: return partie.pas >= 5000;
-        case 16: return compte_bits(partie.visitees, NB_CARTES) == NB_CARTES;
+        case 16: { // les sanctuaires des Premiers Mots ne comptent pas : on n'y va que par une énigme
+            int n_ = 0;
+            for (int m = 0; m < NB_CARTES; m++)
+                n_ += (m >= MAP_SANCT0 && m <= MAP_SANCT5) || partie.visitees[m >> 3] >> (m & 7) & 1;
+            return n_ == NB_CARTES;
+        }
         case 17: return partie.lumens >= 20000;
         case 18: return plus_haut_niveau() >= 50;
         case 19: return plus_haut_niveau() >= 100;
@@ -110,6 +120,16 @@ static int medaille_meritee(int i) {
         case 33: return drapeau(FL_LILA2);
         case 34: return drapeau(FL_PB_LU);
         case 35: return drapeau(FL_LN1) && drapeau(FL_LN2) && drapeau(FL_LN3) && drapeau(FL_LN4);
+        case 36:
+            for (int k = SP_EAUX; k < SP_LEGENDE; k++) n += partie.accordes[k >> 3] >> (k & 7) & 1;
+            return n == SP_LEGENDE - SP_EAUX;
+        case 37: return partie.record_tour >= 10;
+        case 38: return partie.record_tour >= 30;
+        case 39: { // les six Premiers Mots réunis
+            int n_ = 0;
+            for (int h = 0; h < 6; h++) n_ += partie.legende_etat[h] == 3;
+            return n_ == 6;
+        }
         default:
             for (int k = 0; k < partie.nb_equipe; k++) {
                 u16 v = partie.equipe[k].souvenirs;
@@ -121,9 +141,9 @@ static int medaille_meritee(int i) {
 
 // Remet les médailles gagnées depuis la dernière fois.
 static void verifie_medailles(void) {
-    int n = 0, k = 0;
+    int n = 0, k = 0, c = compte_bits(partie.accordes, NB_ESPECES), ir = compte_bits(partie.iris, NB_ESPECES);
     for (int i = 0; i < NB_MEDAILLES; i++)
-        if (!(partie.medailles[i >> 3] >> (i & 7) & 1) && medaille_meritee(i)) {
+        if (!(partie.medailles[i >> 3] >> (i & 7) & 1) && medaille_meritee(i, c, ir)) {
             partie.medailles[i >> 3] |= 1 << (i & 7);
             n++;
             k = i;

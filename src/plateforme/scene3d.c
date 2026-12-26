@@ -424,6 +424,8 @@ static void filme_le_combat(float sx, float sy) {
     regarde(FVec3_New(ox + sx, oy + sy, oz), FVec3_New(sx + x * .55f, sy, -d * cosf(PENTE)), CHAMP_COMBAT);
 }
 
+static void prepare_la_peche(void);
+
 bool scene3d_prepare(void) {
     scene3d_triangles = 0;
     if (!pret || scene.genre == SCENE_PLATE) return false;
@@ -443,6 +445,8 @@ bool scene3d_prepare(void) {
     if (!ouvre(l, scene.genre == SCENE_MONDE ? scene.carte : 200 + scene.ambiance)) return false;
     for (int i = 0; i < 3; i++) teinte[i] = l == &arene && l->e->brille ? 1 : scene.teinte[i] / 32.f;
     nuit = (28 - scene.teinte[1]) / 11.f;
+    if (l == &arene)
+        for (int i = 0; i < 3; i++) teinte[i] *= scene.temps[i] / 32.f;
     nuit = nuit < 0 || (l == &arene && l->e->brille) ? 0 : nuit > 1 ? 1 : nuit;
     horloge_eau = scene.image;
     float sx = decalage_x, sy = decalage_y;
@@ -456,6 +460,7 @@ bool scene3d_prepare(void) {
         camera.loin = 45;
         for (int i = 0; i < scene.nb_acteurs; i++) // les Échos qui se promènent
             if (scene.acteurs[i].echo >= 0) casier(scene.acteurs[i].echo, 0, 0);
+        if (scene.peche.active) prepare_la_peche();
     } else {
         filme_le_combat(sx * .02f, sy * .02f);
         camera.focale = 4.6f;
@@ -669,7 +674,7 @@ static void dessine_acteur(const Acteur *a) {
         peau(casiers[c].donnees, &casiers[c].m);
         return;
     }
-    if (a->apparence >= nb_gens) return;
+    if (a->apparence >= nb_gens - 9) return; // après : le matériel de pêche
     float ex, ey;
     projette(x, .7f, z, &ex, &ey);
     if (ex < -40 || ex > 280 || ey < -30 || ey > 190) return;
@@ -684,8 +689,9 @@ static void dessine_acteur(const Acteur *a) {
         os(0, &m);
         float r = a->anim ? 0 : sinf(t * 2) * .012f;
         articule(1, &m, 0, .72f, 0, r * 2, p * .035f);
-        articule(2, &m, -.19f, .62f, 0, p * .75f, r * 2);
-        articule(3, &m, .19f, .62f, 0, -p * .75f, -r * 2);
+        bool canne = scene.peche.active && !a->numero; // les deux mains sur la canne
+        articule(2, &m, -.19f, .62f, 0, canne ? -1 : p * .75f, canne ? .5f : r * 2);
+        articule(3, &m, .19f, .62f, 0, canne ? -1.15f : -p * .75f, -r * 2);
         articule(4, &m, -.1f, .36f, 0, -p * .7f, 0);
         articule(5, &m, .1f, .36f, 0, p * .7f, 0);
     }
@@ -708,6 +714,134 @@ static void tourne_les_acteurs(void) { // on se retourne en quelques images
         while (d < -M_PI) d += 2 * M_PI;
         *a += neuf ? d : d * .35f;
     }
+}
+
+// ---- la pêche. Les modèles suivent les personnages dans gens.bin, dans l'ordre de peche() (tools/gens3d.py).
+enum { P_CANNE, P_BOUCHON = 3, P_GOUTTE, P_ROND, P_BOTTE, NB_MODELES_PECHE = 9 };
+#define EAU_Y -.12f
+#define SEG_FIL 14
+
+static struct {
+    C3D_FVec bout, bouchon; // du fil
+    Sommet3 *fil;           // deux jeux de sommets : la puce lit encore l'un pendant qu'on écrit l'autre
+    u32 debut;
+} peche;
+static Modele modele_fil;
+
+static const Modele *materiel(int n) { return &fiche_gens[nb_gens - NB_MODELES_PECHE + n]; }
+
+static void prepare_la_peche(void) { // le bout de la canne, le bouchon et la courbe du fil
+    static const float CANNES3[3][3] = {{.24f, 1.55f, -.75f}, {.16f, 1.3f, 1.25f}, {.16f, .82f, 1.42f}};
+    const Peche *q = &scene.peche;
+    if (q->saut && q->prise >= 0) casier(q->prise, 0, 0);
+    if (!peche.fil) {
+        peche.fil = linearAlloc(2 * (SEG_FIL + 1) * 2 * sizeof(Sommet3) + SEG_FIL * 12);
+        if (!peche.fil) return;
+        u16 *f = (u16 *)(peche.fil + 4 * (SEG_FIL + 1));
+        for (int i = 0; i < SEG_FIL; i++) {
+            u16 c[6] = {i * 2, i * 2 + 1, i * 2 + 3, i * 2, i * 2 + 3, i * 2 + 2};
+            memcpy(f + i * 6, c, sizeof c);
+        }
+        GSPGPU_FlushDataCache(f, SEG_FIL * 12);
+    }
+    const float *c = CANNES3[q->pose % 3];
+    float a = angles[0], X = scene.acteurs[0].px / 16.f + .5f, Z = scene.acteurs[0].py / 16.f + .6f;
+    C3D_FVec b = FVec3_New(X + c[0] * cosf(a) + c[2] * sinf(a), c[1], Z - c[0] * sinf(a) + c[2] * cosf(a));
+    float t = q->vol / 26.f, x = q->x / 16.f, z = q->y / 16.f, y = EAU_Y + .02f;
+    if (q->bouchon == 0) y += sinf(scene.image * .074f) * .025f;
+    if (q->bouchon == 1) y -= .07f;
+    if (q->bouchon == 2) y -= .17f;
+    C3D_FVec d = FVec3_New(b.x + (x - b.x) * t, b.y + (y - b.y) * t * t + 1.5f * t * (1 - t) * 2, b.z + (z - b.z) * t);
+    peche.bout = b;
+    peche.bouchon = d;
+    int jeu = scene.image & 1;
+    Sommet3 *s = peche.fil + jeu * 2 * (SEG_FIL + 1);
+    float mou = q->mou / 16.f, L = .016f, ux = d.z - b.z, uz = b.x - d.x, n = sqrtf(ux * ux + uz * uz);
+    ux = n > .5f ? ux / n * L : L; // l'épaisseur du fil se voit d'en haut comme de face
+    uz = n > .5f ? uz / n * L : 0;
+    for (int i = 0; i <= SEG_FIL; i++) {
+        float v = i / (float)SEG_FIL, g = 4 * v * (1 - v) * mou * .7f, py = b.y + (d.y + .24f - b.y) * v - g;
+        if (py < EAU_Y + .01f && i < SEG_FIL) py = EAU_Y + .01f; // le fil se pose sur l'eau
+        float px = b.x + (d.x - b.x) * v, pz = b.z + (d.z - b.z) * v;
+        for (int k = 0; k < 2; k++) {
+            int e = k ? 1 : -1;
+            s[i * 2 + k] = (Sommet3){(px + e * ux) * 256, (py + e * L * .6f) * 256, (pz + e * uz) * 256, 0, 0, 127, 0, 0, 250, 244, 226, 255};
+        }
+    }
+    GSPGPU_FlushDataCache(s, 2 * (SEG_FIL + 1) * sizeof(Sommet3));
+    modele_fil = (Modele){jeu * 2 * (SEG_FIL + 1) * sizeof(Sommet3), 2 * (SEG_FIL + 1), 4 * (SEG_FIL + 1) * sizeof(Sommet3), SEG_FIL * 6, 0};
+}
+
+static void place(float x, float y, float z, float t, float tour) {
+    C3D_Mtx m;
+    Mtx_Identity(&m);
+    Mtx_Translate(&m, x, y, z, true);
+    if (tour) Mtx_RotateY(&m, tour, true);
+    Mtx_Scale(&m, t, t, t);
+    os(0, &m);
+}
+
+static void dessine_la_peche(void) {
+    const Peche *q = &scene.peche;
+    if (!q->active || !peche.fil) return;
+    float X = scene.acteurs[0].px / 16.f + .5f, Z = scene.acteurs[0].py / 16.f + .6f, x = q->x / 16.f, z = q->y / 16.f;
+    encre(GPU_TEXTURE0, &tex_rampe, 0);
+    eclaire();
+    if (q->saut) { // la prise sort de l'eau et vole vers le héros
+        float t = (q->saut - 1) / 30.f, x1 = X + sinf(angles[0]) * .5f, z1 = Z + cosf(angles[0]) * .5f;
+        float y = EAU_Y + (1.15f - EAU_Y) * t + 2.6f * t * (1 - t) * 2;
+        place(x + (x1 - x) * t, y, z + (z1 - z) * t, q->prise >= 0 ? .7f : 1.1f, t * 2 * M_PI);
+        if (q->prise >= 0) {
+            int c = casier(q->prise, 0, 0);
+            if (c >= 0) peau(casiers[c].donnees, &casiers[c].m);
+        } else if (q->prise >= -3)
+            peau(gens, materiel(P_BOTTE - 1 - q->prise));
+        return;
+    }
+    place(X, 0, Z, 1, angles[0]);
+    peau(gens, materiel(P_CANNE + q->pose % 3));
+    if (q->bouchon >= 0) {
+        place(peche.bouchon.x, peche.bouchon.y, peche.bouchon.z, 1, 0);
+        peau(gens, materiel(P_BOUCHON));
+    }
+    if (q->fil && q->bouchon >= 0) {
+        place(0, 0, 0, 1, 0);
+        maniere(PEINT);
+        C3D_CullFace(GPU_CULL_NONE);
+        faces((u8 *)peche.fil, &modele_fil, modele_fil.nb_indices);
+    }
+    if (q->gerbe) // des gouttes en couronne
+        for (int i = 0; i < 9; i++) {
+            float t = (18 - q->gerbe) / 18.f, a = i * .698f, r = .12f + .45f * t;
+            place(x + cosf(a) * r, EAU_Y + (i & 1 ? 2.6f : 1.8f) * t * (1 - t), z + sinf(a) * r * .8f, 1.3f - .6f * t, 0);
+            maniere(PEINT);
+            faces(gens, materiel(P_GOUTTE), materiel(P_GOUTTE)->nb_indices);
+        }
+    if (q->alerte) {
+        eclaire();
+        place(x, .32f + .05f * sinf(scene.image * .5f), z, .75f, 0);
+        peau(formes, &exclamation);
+    }
+    encre(0, 0, 0);
+    if (q->ombre) { // ce qui rôde sous l'eau
+        maniere(OMBRE);
+        couleur_unie(.06f, .1f, .24f);
+        uni(u_reglage, 1, .75f, 0, 0);
+        float ox = x + q->ombre_x / 16.f, sens = q->ombre_x < 0 ? -1 : 1;
+        dessine_disque(ox, EAU_Y + .03f, z + .06f, .42f, .17f, false);
+        dessine_disque(ox + sens * .38f, EAU_Y + .03f, z + .06f + sinf(scene.image * .3f) * .05f, .17f, .14f, false);
+    }
+    if (q->ronds) {
+        maniere(HALO);
+        couleur_unie(.8f, .95f, 1);
+        float t = 1 - q->ronds / 24.f;
+        uni(u_reglage, 1, .8f * (1 - t), 0, 0);
+        for (int k = 0; k < 2; k++) {
+            place(x, EAU_Y + .035f, z, .2f + .75f * t * (k ? .55f : 1), 0);
+            faces(gens, materiel(P_ROND), materiel(P_ROND)->nb_indices);
+        }
+    }
+    eclaire();
 }
 
 static void ombres_et_halos_du_monde(void) {
@@ -818,10 +952,26 @@ static void dessine_combattants(void) {
             encre(GPU_TEXTURE0, &tex_rampe, 0);
             eclaire();
             os(0, &m);
-            eclaircit(0x7FFF, choc > .75f ? .75f : 0);
+            if (c->blanc)
+                eclaircit(c->lumiere, c->blanc / 16.f);
+            else
+                eclaircit(0x7FFF, choc > .75f ? .75f : 0);
             peau(casiers[q].donnees, &casiers[q].m);
             eclaircit(0, 0);
         }
+}
+
+static void nappes_de_brume(void) { // elles dérivent, entre et devant les Échos
+    encre(0, 0, 0);
+    maniere(OMBRE);
+    couleur_unie(.93f, .97f, 1);
+    for (int i = 0; i < 9; i++) {
+        float t = scene.image / 60.f, z = -13.5f + i * 1.15f, L = 9 - z * .5f;
+        float x = fmodf(i * 5.3f + t * (.28f + .1f * (i & 1)), 2 * L) - L;
+        uni(u_reglage, 1, .34f + .08f * sinf(t * .6f + i), 0, 0);
+        dessine_disque(x, .55f + .35f * (i % 3), z, 3.2f + (i & 1), .5f + .15f * (i % 3), true);
+    }
+    eclaire();
 }
 
 // Un Écho seul, au milieu d'un menu ou d'une scène de cinéma, à la place de son dessin de 64 pixels.
@@ -875,8 +1025,11 @@ void scene3d_dessine(float ecart) {
                 uni(u_lampe, k ? -1.35f : 2.3f, .9f, k ? -4.6f : -8, 1 / 30.f);
                 couleur_du_choc(u_flamme, scene.camps[k].choc / 24.f);
             }
+        eclaircit(0x7FFF, scene.brume ? .22f : 0);
         dessine_lieu(&arene);
+        eclaircit(0, 0);
         dessine_combattants();
+        if (scene.brume) nappes_de_brume();
     } else {
         float f[3] = {0};
         for (int i = 0; i < scene.nb_acteurs; i++)
@@ -901,6 +1054,7 @@ void scene3d_dessine(float ecart) {
                 peau(formes, &exclamation);
             }
         }
+        dessine_la_peche();
         ombres_et_halos_du_monde();
     }
 }

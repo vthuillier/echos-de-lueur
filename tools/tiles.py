@@ -187,6 +187,60 @@ def small(kind):
         a.p([(7, 10), (9, 10), (9, 23), (7, 23)], 'C').b([(8, 1), (13, 5), (13, 10), (8, 14), (3, 10), (3, 5)], 'A')
         a.e(8, 7.5, 2.4, 3, 'B', noline=1)
         return a
+    # ce qui annonce les six Premiers Mots (tools/sanctuaires.py) : 16 pixels de large, 24 de haut
+    if kind == 'stele':  # une pierre levée, six lignes gravées qui luisent
+        a = Art('#8d96b0', '#d8e0f0', '#4a5070', '#8ff4ff', w=16, h=24)
+        a.p([(1, 20), (15, 20), (16, 23), (0, 23)], 'C').b([(8, 0), (13, 3), (14, 20), (2, 20), (3, 3)], 'A')
+        for y in (5, 8, 11, 14):
+            a.p([(5, y), (11, y), (11, y + 1), (5, y + 1)], 15, noline=1)
+        return a
+    if kind == 'table':  # cinq colonnettes sur un socle : la table des arguments
+        a = Art('#e8dcc0', '#c9a25a', '#5a6380', '#ffe27a', w=16, h=24)
+        a.p([(0, 18), (16, 18), (15, 23), (1, 23)], 'C')
+        for x, y in ((1, 10), (4, 7), (7, 4), (10, 7), (13, 10)):
+            a.p([(x, y), (x + 2.2, y), (x + 2.2, 18), (x, 18)], 'A')
+            a.e(x + 1.1, y - 0.6, 1.5, 1.5, 15, noline=1)
+        return a
+    if kind == 'toupie':  # une grande toupie de pierre rayée, sur sa pointe
+        a = Art('#d8487a', '#fff0d0', '#3fb0a8', '#ffe94a', w=16, h=24)
+        a.p([(7, 1), (9, 1), (9, 8), (7, 8)], 'B').e(8, 2, 2, 1.6, 15)
+        a.p([(0, 11), (8, 7), (16, 11), (8, 23)], 'A').p([(1, 11), (15, 11), (13, 14), (3, 14)], 'C')
+        a.p([(5, 17), (11, 17), (9.6, 19), (6.4, 19)], 'B').e(8, 10.6, 6, 2, 'B')
+        return a
+    if kind == 'berceau':  # un lit de mousse rond, et un croissant au-dessus
+        a = Art('#5c9a6a', '#fbe4a8', '#6c5ab8', '#fff0a0', w=16, h=24)
+        a.e(8, 19, 7.8, 4.6, 'A').e(8, 18.4, 5.4, 2.8, 'C')
+        a.b([(9, 1), (13, 4), (13, 9), (8, 11), (11, 8), (11, 4)], 'B').e(3, 7, 1, 1, 15, noline=1)
+        return a
+    if kind == 'masque':  # un visage de pierre pris dans la roche, la bouche cousue de lumière
+        a = Art('#86849a', '#2a2350', '#3cc0c0', '#e8fff8', w=16, h=24)
+        a.b([(8, 1), (15, 8), (15, 22), (8, 23), (1, 22), (1, 8)], 'B')
+        a.p([(4, 6), (12, 6), (13, 16), (8, 21), (3, 16)], 'A')
+        a.l([(5, 10.5), (7, 11)], 0.6, 0.6, 1, noline=1).l([(9, 11), (11, 10.5)], 0.6, 0.6, 1, noline=1)
+        a.l([(5.5, 16), (10.5, 16)], 0.5, 0.5, 1, noline=1)
+        for x in (6, 8, 10):
+            a.l([(x, 14.6), (x, 17.4)], 0.5, 0.5, 13, noline=1)
+        return a
+    if kind == 'foyer':  # un foyer froid : un cercle de pierres, des bûches, pas de flamme
+        a = Art('#98a0b4', '#8a5a3c', '#d9e4f4', '#ff7a1e', w=16, h=24)
+        a.e(8, 19, 7.6, 4, 'A').e(8, 18.6, 5.2, 2.4, 1, noline=1)
+        a.l([(4, 20), (11, 16)], 1.3, 1.3, 'B').l([(12, 20), (5, 16)], 1.3, 1.3, 'B')
+        a.e(3, 16.4, 2, 1, 'C', noline=1).e(12, 16, 2.2, 1.1, 'C', noline=1).e(8.5, 19, 1, 0.8, 15, noline=1)
+        return a
+    if kind == 'conque':  # une grande conque rose sur son rocher
+        a = Art('#f08a9c', '#fff0d8', '#6a7294', '#ffd35a', w=16, h=24)
+        a.b([(1, 21), (4, 17), (12, 17), (15, 21), (14, 23), (2, 23)], 'C')
+        a.b([(2, 14), (6, 7), (12, 5), (15, 9), (13, 16), (7, 18)], 'A').p([(12, 5), (16, 1), (15, 9)], 'A')
+        a.e(6, 14, 3.4, 2.8, 'B', rot=-30).e(5.6, 14.4, 1.6, 1.2, 15, noline=1)
+        a.l([(8, 9), (12, 13)], 0.5, 0.5, 8, noline=1).l([(11, 7), (13.6, 11)], 0.5, 0.5, 8, noline=1)
+        return a
+    if kind == 'arche':  # le passage ouvert : une arche de pierre pleine de lumière
+        a = Art('#98a0b4', '#fff6c0', '#8fe8ff', '#ffffff', w=16, h=24)
+        a.b([(1, 23), (1, 9), (4, 3), (8, 1), (12, 3), (15, 9), (15, 23)], 'A')
+        a.p([(4, 23), (4, 10), (6, 6), (8, 5), (10, 6), (12, 10), (12, 23)], 'B', noline=1)
+        a.p([(6, 23), (6, 11), (8, 8), (10, 11), (10, 23)], 'C', noline=1)
+        a.p([(7.4, 23), (7.4, 13), (8.6, 13), (8.6, 23)], 15, noline=1)
+        return a
     if kind == 'feuille':  # une feuille pliée, sous un caillou
         a = Art('#f4efe0', '#98a0b4', '#c9bfa4', w=16, h=16)
         a.p([(3, 5), (13, 3), (14, 13), (4, 15)], 'A', flat=1).p([(8, 4), (13, 3), (13.5, 8), (8.5, 9)], 'C', flat=1)
@@ -483,6 +537,17 @@ ENG = full(
 )
 
 
+# la Halte, le Marché, et deux autres façons de décorer une maison : mêmes places que INT
+def interieur(sol, mur, tapis, bois='#6b4a35'):
+    return full(['#1a1426', '#1a1426', '#ffffff', *sol, *mur, *tapis, bois, '#4a3550', '#2c2140', '#8fd3e8'])
+
+
+HALTE = interieur(('#e0b8bc', '#f2dcda', '#fdf2ee'), ('#e58ca6', '#f5b8c8', '#fde0e6'), ('#3f8fa8', '#5cb4c8', '#e6fbff'), '#a85a70')
+MARCHE = interieur(('#6f9a84', '#8fb89c', '#b2d2b6'), ('#c08848', '#dcae68', '#f4d69c'), ('#a8483c', '#c8644c', '#ffe0a0'))
+LOGIS2 = interieur(('#8a5a3c', '#a4704a', '#bc8a60'), ('#6f9a7c', '#98bea0', '#cbe2ca'), ('#3f66a8', '#5a86c8', '#d6e6ff'))
+LOGIS3 = interieur(('#9a7a64', '#b4947a', '#ccb096'), ('#c48a5c', '#e2b486', '#f8dab2'), ('#6a4a94', '#8a68b8', '#ecdcff'))
+
+
 def moods():
     base = dict(
         day=(GROUND, '#4cae5c'),
@@ -522,6 +587,10 @@ def moods():
         ('englouti', ENG),
         ('bibli', BIB),
         ('blanc', BLA),
+        ('halte', HALTE),
+        ('marche', MARCHE),
+        ('logis2', LOGIS2),
+        ('logis3', LOGIS3),
     ):
         f = Art('#b9793f', '#6fa8dc', '#d9574c', '#ffe27a').pal
         if k == 'tower':
@@ -608,7 +677,12 @@ def grass(x, y, cx, cy):
             c = 2
     if v == 8 and 3 < x < 13 and 4 < y < 12 and (x * 3 + y * 5) % 11 == 0:
         c = 2
+    if v == 0 and lieu in ('sand', 'snow') and (y - 9 - round(1.5 * np.sin(x * 0.4))) in (0, 1):
+        c = 4 if y % 2 else 2  # le vent a ridé le sable ou la neige
     return c
+
+
+motif = 0  # le pavage et les papiers peints de la carte en cours, donné par gen.py
 
 
 def path(x, y, cx, cy):
@@ -619,10 +693,27 @@ def path(x, y, cx, cy):
                 return 7
             if (x - ox, y - oy) in ((0, 1), (1, 1), (2, 0)):
                 return 5
+    w = h2(cx, cy, 11) % 7
+    if w == 0 and (x - 8) ** 2 + (y - 8) ** 2 * 2 < 14:  # une pierre plate
+        return 7 if y < 8 else 5 if (x - 8) ** 2 + (y - 8) ** 2 * 2 > 8 else 6
+    if w == 1 and y in (4, 11) and 2 < x < 13 and x % 5:  # des ornières
+        return 5
+    if w == 2 and (x * 7 + y * 3) % 29 == 0:  # du gravier
+        return 7
+    if w == 3 and (x, y) in ((5, 9), (6, 8), (7, 8), (10, 4), (11, 4)):  # une brindille, une feuille
+        return 1
     return 6
 
 
 def plaza(x, y):
+    if motif == 1:  # de grandes dalles et un petit carreau aux angles
+        u, v = x % 16, y % 16
+        if min(u, 15 - u) + min(v, 15 - v) < 4:
+            return 5 if min(u, 15 - u) + min(v, 15 - v) == 3 else 7
+        return 5 if u == 15 or v == 15 else 7 if u == 0 or v == 0 else 6
+    if motif == 2:  # des galets
+        u, v = (x + y // 4 % 2 * 3) % 6, y % 4
+        return 5 if v == 3 or u == 5 else 7 if v == 0 and u < 3 else 6
     r = y // 8
     xx = (x + (r % 2) * 8) % 16
     return 5 if y % 8 == 7 or xx == 15 else (7 if y % 8 == 0 or xx == 0 else 6)
@@ -709,6 +800,29 @@ def paroi(X, Y, style):
         if style == 'tower' and r == 1 and X // 16 % 3 == 1 and 4 < X % 16 < 12 and 1 < (Y - 4) % 6 < 4:
             return 10
         return 7 if h2(X // 16, r, 3) % 6 else 8
+    if lieu == 'halte':  # carreaux blancs en bas, petits coeurs en haut
+        if Y < 3:
+            return 8
+        if Y > 22:
+            return 12
+        if Y > 13:
+            return 6 if Y == 14 else 7 if X % 6 == 0 or (Y - 15) % 4 == 3 else 2
+        u, v = (X + 2) % 16, Y - 6
+        return 6 if (u, v) in ((3, 0), (5, 0), (3, 1), (4, 1), (5, 1), (4, 2), (2, 1), (6, 1), (3, 2), (5, 2), (4, 3)) else 7 if Y == 3 else 8
+    if lieu == 'marche' or style == 'planches':  # un mur de planches, avec ses clous
+        if Y < 3 or Y > 21:
+            return 8 if Y < 3 else 12
+        if X % 12 == 0 or Y == 3:
+            return 6
+        if X % 12 in (3, 9) and Y in (6, 19):
+            return 12
+        return 8 if X % 12 == 1 else 6 if h2(X // 12, Y // 2, 3) % 11 == 0 and X % 12 in (5, 6, 7) else 7
+    if style == 'briques':
+        if Y < 3 or Y > 22:
+            return 8 if Y < 3 else 12
+        r = (Y - 3) // 5
+        u = (X + r % 2 * 6) % 12
+        return 6 if (Y - 3) % 5 == 4 or u == 11 else 8 if (Y - 3) % 5 == 0 or h2((X + r % 2 * 6) // 12 % 9, r) % 5 == 0 else 7
     # papier peint, puis boiseries
     if Y < 3:
         return 8
@@ -722,6 +836,11 @@ def paroi(X, Y, style):
         if Y == 18:
             return 5
         return 12 if X % 10 == 0 else 3 if X % 10 == 1 or Y == 22 else 4
+    if style == 'fleurs':  # un semis de fleurs au lieu des rayures
+        u, v = (X + Y // 7 % 2 * 6) % 12, Y % 7
+        return 10 if (u, v) == (5, 2) else 6 if abs(u - 5) + abs(v - 2) == 1 or (u, v) == (5, 4) else 8
+    if style == 'losanges':
+        return 6 if (X + Y) % 10 == 0 or (X - Y) % 10 == 0 else 7 if (X + Y) % 10 < 5 else 8
     if (X + 4) % 12 == 5 and Y % 6 == 2 or (X + 4) % 12 in (4, 6) and Y % 6 == 1:
         return 6
     return 8 if X // 6 % 2 else 7
@@ -764,7 +883,20 @@ def plancher(x, y, cx, cy, style):
         if x == 15 or y == 15:
             return 3
         return (4, 5)[(cx + cy) % 2] if x and y else 5
-    if lieu == 'bibli':  # parquet à chevrons
+    if lieu == 'halte':  # carrelage clair, une croix de temps en temps
+        if x == 15 or y == 15:
+            return 3
+        if (cx + cy) % 4 == 0 and (abs(x - 7) < 2 and abs(y - 7) < 5 or abs(y - 7) < 2 and abs(x - 7) < 5):
+            return 5
+        return 5 if x == 0 or y == 0 else 4
+    if lieu == 'marche':  # damier usé
+        c = 4 if (X // 8 + Y // 8) % 2 else 5
+        return 3 if X % 8 == 7 and Y % 8 == 7 or h2(X // 8, Y // 8, 5) % 13 == 0 and (x + y) % 5 == 0 else c
+    if style == 'briques':  # tomettes
+        r = Y // 8
+        u = (X + r % 2 * 4) % 8
+        return 3 if Y % 8 == 7 or u == 7 else 5 if h2((X + r % 2 * 4) // 8, r, 6) % 4 == 0 else 4
+    if lieu == 'bibli' or style in ('fleurs', 'losanges'):  # parquet à chevrons
         d = (Y + (x % 8 if x < 8 else 7 - x % 8)) % 8
         return 3 if d == 0 or x in (7, 15) and d % 2 else 5 if d == 1 else 4
     r = Y // 8  # lames de parquet
@@ -799,7 +931,12 @@ def inner_px(k, x, y, cx, cy, mur, meme, style):
             c = 9 if d < 1 else 11 if d < 2 else 10
         else:
             m = abs(x - 7.5) + abs(y - 7.5)
-            c = 11 if 4 < m < 6 or m < 2 else 9 if m > 13 else 10
+            if style in ('phare', 'tower') or motif == 0:
+                c = 11 if 4 < m < 6 or m < 2 else 9 if m > 13 else 10
+            elif motif == 1:  # à rayures
+                c = 11 if y % 8 == 3 else 9 if y % 8 in (2, 4) else 10
+            else:  # à fleurs
+                c = 11 if m in (3, 4) and abs(x - 7.5) != abs(y - 7.5) or m < 1.5 else 9 if m > 12 and (x + y) % 2 else 10
     else:
         c = plancher(x, y, cx, cy, style)
     if mur(0, -1) and (y < 2 or y < 5 and (x + y) % 2):  # l'ombre du mur
@@ -868,12 +1005,45 @@ def arbre(ambiance, n):
         return sapin(n % 2)
     if ambiance in ('dusk', 'dawn', 'day') and n < 3:
         return bouleau()
+    if n in (5, 6) and ambiance != 'forest':
+        return chene()
+    if n == 7:
+        return peuplier()
     g = tree()
     if n in (3, 4) and ambiance != 'forest':  # en fleurs, ou chargé de fruits
         for x, y in ((9, 12), (17, 6), (21, 16), (12, 21), (24, 27), (6, 29), (17, 27), (12, 35), (25, 36), (19, 37)):
             if g[y, x] > 2 and g[y + 1, x + 1] > 2:
                 g[y : y + 2, x : x + 2] = 15
                 g[y, x] = 2
+    return g
+
+
+def chene():
+    """Large et bas, avec un creux dans le tronc."""
+    a = Art('#000', '#000', '#000', w=32, h=48)
+    a.p([(11, 32), (21, 32), (22, 42), (27, 47), (5, 47), (10, 42)], 'B')
+    for x, y, r in ((8, 27, 8), (24, 27, 8), (6, 18, 6), (26, 18, 6), (16, 28, 9), (11, 12, 8), (21, 12, 8), (16, 18, 10)):
+        a.e(x, y, r, r * 0.9, 'A')
+    g = leaves(a.render(), 9)
+    g[39:43, 15:18] = 1
+    for x, y in ((8, 24), (20, 13), (25, 23), (13, 30)):  # des glands
+        if g[y, x] > 2:
+            g[y, x], g[y + 1, x] = 9, 8
+    return g
+
+
+def peuplier():
+    """Haut et mince."""
+    a = Art('#000', '#000', '#000', w=32, h=48)
+    a.p([(14, 38), (18, 38), (20, 47), (12, 47)], 'B')
+    a.b([(16, 0), (21, 10), (24, 24), (22, 36), (16, 41), (10, 36), (8, 24), (11, 10)], 'A')
+    g = leaves(a.render(), 6)
+    for y in range(8, 38, 5):
+        for i in range(3):
+            if g[y + i, 16 + i] in (4, 5):
+                g[y + i, 16 + i] -= 1
+            if g[y + i, 15 - i] in (4, 5):
+                g[y + i, 15 - i] -= 1
     return g
 
 
@@ -1040,58 +1210,160 @@ def lamp():
     return p.a
 
 
-def tallg(t=0):
-    g = np.zeros((16, 16), np.uint8)
-    for ox, oy in ((0, 1), (8, 1), (4, 8), (12, 8), (-4, 8)):
-        for x, y, c in [
-            (3, 0, 6),
-            (4, 1, 6),
-            (3, 1, 5),
-            (1, 2, 5),
-            (2, 3, 5),
-            (3, 2, 5),
-            (3, 3, 5),
-            (4, 2, 5),
-            (4, 3, 4),
-            (5, 3, 5),
-            (6, 2, 6),
-            (1, 3, 4),
-            (2, 4, 5),
-            (3, 4, 4),
-            (4, 4, 5),
-            (5, 4, 4),
-            (6, 3, 4),
-            (2, 5, 4),
-            (3, 5, 3),
-            (4, 5, 4),
-            (5, 5, 3),
-            (2, 6, 3),
-            (3, 6, 3),
-            (4, 6, 3),
-            (5, 6, 3),
-            (1, 4, 3),
-            (6, 4, 3),
-            (1, 5, 3),
-            (6, 5, 3),
-        ]:
-            X, Y = (x + ox + (t > 1 and y < 3)) % 16, y + oy
-            if 0 <= Y < 16:
-                g[Y, X] = c
+def brin(g, x, base, h, penche, clair, vent=0, pied=3):
+    """Un brin d'herbe : sombre au pied, clair à la pointe, plié par le vent."""
+    for j in range(h):
+        u = j / h
+        X, Y = round(x + penche * u * u + (vent if u > 0.5 else 0)), base - 1 - j
+        c = min(6, (pied if u < 0.2 else 4 if u < 0.4 else 5) + (clair if u > 0.4 else 0))
+        for i, k in ((0, c), (1, max(3, c - 1))):
+            if 0 <= Y < 16 and 0 <= X + i < 16 and (i == 0 or u < 0.6):
+                g[Y, X + i] = k
+
+
+def tallg(t=0, n=0, libre=lambda dx, dy: False):
+    """Une case de hautes herbes, vue de derrière celui qui y marche. n : une des huit touffes ; libre(dx, dy) : pas
+    d'herbe de ce côté. Les brins de devant sont dans touffe()."""
+    g = np.full((16, 16), 4, np.uint8)
+    for y in range(16):  # le pied des herbes, dans l'ombre par endroits
+        for x in range(16):
+            if (x * 5 + y * 3 + n) % 9 == 0:
+                g[y, x] = 3
+    if libre(0, -1):
+        g[:4] = 0
+    if libre(0, 1):
+        g[15:] = 0
+    if libre(-1, 0):
+        g[:, :2] = 0
+    if libre(1, 0):
+        g[:, 14:] = 0
+    vent = (0, 0, 1, 1)[(t + n) % 4]
+    for r, base in enumerate((7, 11, 15)):  # trois rangs, du fond vers l'avant
+        for k in range(5):
+            z = h2(k, r, n + 20)
+            x = k * 3 + 1 + z % 2
+            if libre(-1, 0) and x < 2 or libre(1, 0) and x > 12:
+                continue
+            brin(g, x, base, 6 + z // 2 % 3, (-2, 2, -1, 1)[z // 8 % 4], z // 32 % 3 == 0, vent, 3 if r == 2 and libre(0, 1) else 4)
+    if lieu == 'snow':  # du givre sur les pointes
+        for x in range(1, 15, 3):
+            y = next((y for y in range(16) if g[y, x] > 4), None)
+            if y is not None:
+                g[y, x] = 2
+    x, y = 3 + n % 4 * 3, 3 + n // 4 * 5
+    p = lambda i, j, c: g.__setitem__((y + j, min(15, x + i + vent)), c)
+    if lieu in ('day', 'dawn', 'dusk') and n in (1, 4, 6):  # une fleur des champs
+        for i, j in ((0, -1), (-1, 0), (1, 0), (0, 1)):
+            p(i, j, 15 if n != 4 else 2)
+        p(0, 0, 2 if n != 4 else 9)
+    if lieu in ('sand', 'dusk') and n % 3 == 0 or lieu == 'day' and n == 3:  # un épi
+        for j in range(4):
+            p(j % 2, j - 1, 10 if j < 2 else 9)
+    if lieu == 'marsh' and n % 3 == 0:  # une massette
+        for j in range(4):
+            p(0, j - 1, 8)
+            p(1, j - 1, 9)
+    if lieu == 'forest' and n in (2, 5):  # une crosse de fougère
+        for i, j in ((0, 0), (1, -1), (2, -1), (3, 0), (3, 1), (2, 1)):
+            p(i, j, 6)
+    if lieu == 'lava' and n % 3 == 1:  # une braise dans les herbes sèches
+        p(0, 0, 15)
+        p(1, 1, 14)
     return g
 
 
+def touffe(t=0):
+    """Les brins de devant : le jeu les pose sur les pieds de celui qui traverse les herbes. t : 0 au repos, 1 remué."""
+    g = np.zeros((16, 16), np.uint8)
+    for k in range(7):
+        z = h2(k, 3, 41)
+        x = k * 2 + z % 2 + 1
+        brin(g, x, 16, 7 + z // 2 % 4 - (t and k % 2), (-2, 2, -1, 1)[z // 8 % 4] * (1 + t), k % 2)
+    return g
+
+
+def broutille(ambiance, n):
+    """Une petite chose au sol, sur laquelle on marche : touffe, fougère, champignons, galets. None si rien."""
+    p = Px(16, 16)
+    k = n % 6
+    if k == 0:  # trois cailloux
+        for x, y, l in ((3, 10, 4), (8, 8, 5), (7, 12, 3)):
+            p.r(x, y, l, 3, 12).r(x, y, l - 1, 1, 14).r(x, y + 1, l - 1, 1, 13).r(x + 1, y + 3, l - 1, 1, 11)
+        return p.a
+    if ambiance in ('sand', 'lava'):
+        if k == 1:  # un os, une branche sèche
+            p.r(4, 8, 8, 2, 10 if ambiance == 'sand' else 8).r(3, 7, 2, 2, 10 if ambiance == 'sand' else 9)
+            return p.r(11, 9, 2, 2, 9).r(4, 10, 8, 1, 7).a
+        if k > 3:
+            return None
+    if ambiance == 'snow' and k == 1:  # un petit tas de neige
+        return p.r(4, 9, 8, 3, 5).r(5, 8, 6, 2, 6).r(6, 7, 3, 1, 2).r(4, 12, 8, 1, 4).a
+    if k in (1, 2):  # une touffe
+        for i in range(5):
+            brin(p.a, 4 + i * 2, 13, 5 + (i * 3 + n) % 4, i - 2, i % 2)
+        if k == 2 and ambiance in ('day', 'dawn', 'dusk'):
+            p.r(5, 5, 2, 2, 15).r(10, 6, 2, 2, 15).r(5, 5, 1, 1, 2).r(10, 6, 1, 1, 2)
+        return p.a
+    if k == 3 and ambiance in ('forest', 'marsh', 'day'):  # des champignons
+        p.r(5, 9, 5, 2, 15).r(6, 8, 3, 1, 15).r(6, 8, 1, 1, 2).r(8, 9, 1, 1, 2).r(6, 11, 2, 2, 2).r(8, 11, 1, 2, 14)
+        return p.r(10, 11, 3, 1, 15).r(11, 10, 1, 1, 15).r(11, 12, 1, 1, 2).a
+    if k == 4 and ambiance in ('forest', 'marsh', 'dawn', 'day'):  # une fougère
+        for i in range(-6, 7):
+            y = 12 - (6 - abs(abs(i) - 3))
+            p.r(8 + i, y, 1, 3, 4).r(8 + i, y, 1, 1, 6 if i % 2 else 5)
+        return p.r(7, 9, 2, 4, 3).a
+    if k == 5 and ambiance in ('forest', 'dusk', 'dawn'):  # des feuilles mortes
+        for x, y, c in ((3, 6, 9), (8, 4, 15), (11, 9, 9), (6, 11, 10), (12, 13, 8)):
+            p.r(x, y, 2, 1, c).r(x + 1, y + 1, 2, 1, c)
+        return p.a
+    return None
+
+
 def house(kind, v=0):
-    """Une maison. v : 0 simple, 1 volets et cheminée, 2 pignon à lucarne."""
+    """Une maison. v % 3 : 0 simple, 1 volets et cheminée, 2 pignon à lucarne ; v // 3 : les matériaux."""
     W, H = 80, 72
+    m, v = v // 3, v % 3
     p = Px(W, H)
-    p.box(4, 34, 72, 37, 9).r(5, 35, 70, 3, 7).r(5, 66, 70, 4, 8)
+    p.box(4, 34, 72, 37, 9)
+    if m == 1:  # colombages
+        for x in (5, 25, 52, 72):
+            p.r(x, 35, 3, 31, 12).r(x, 35, 1, 31, 13)
+        p.r(5, 43, 70, 2, 12).r(5, 43, 70, 1, 13)
+        for i in range(12):
+            p.r(9 + i, 64 - i, 2, 1, 12).r(69 - i, 64 - i, 2, 1, 12)
+    if m == 2:  # briques
+        for y in range(38, 66):
+            for x in range(5, 75):
+                u = (x + y // 4 % 2 * 4) % 8
+                if y % 4 == 3 or u == 7:
+                    p.a[y, x] = 8
+                elif h2((x + y // 4 % 2 * 4) // 8, y // 4) % 5 == 0:
+                    p.a[y, x] = 10
+    if m == 3:  # planches couchées
+        for y in range(38, 66, 4):
+            p.r(5, y, 70, 1, 8).r(5, y + 1, 70, 1, 10)
+    p.r(5, 35, 70, 3, 7).r(5, 66, 70, 4, 8)
     for y in range(4, 36):
         k = max(0, 6 - (y - 4) // 2) if y < 16 else 0
         p.r(k, y, W - 2 * k, 1, 1).r(k + 1, y, W - 2 * k - 2, 1, [6, 5, 5, 5, 5, 4, 3, 1][y % 8] if y < 34 else 3)
     p.r(6, 4, W - 12, 1, 1).r(7, 5, W - 14, 2, 6)
-    for y in range(8, 34, 8):
-        for x in range(((y // 8) % 2) * 5 + 4, W - 4, 10):
-            p.r(x, y, 1, 6, 4)
+    dedans = lambda x, y: 0 < y < 34 and p.a[y, x] > 1
+    if m in (0, 3):
+        for y in range(8, 34, 8):
+            for x in range(((y // 8) % 2) * 5 + 4, W - 4, 10):
+                p.r(x, y, 1, 6, 4)
+    elif m == 1:  # chaume : des brins qui pendent
+        for y in range(7, 34):
+            for x in range(1, W - 1):
+                if dedans(x, y):
+                    z = h2(x, y // 5, 3) % 7
+                    p.a[y, x] = 3 if y % 9 == 8 and x % 3 else 4 if z < 2 else 6 if z == 2 else 5
+    else:  # ardoises en écailles
+        for y in range(7, 34):
+            for x in range(1, W - 1):
+                if dedans(x, y):
+                    u = (x + y // 5 % 2 * 3) % 6
+                    p.a[y, x] = 3 if y % 5 == 4 and 0 < u < 5 or y % 5 == 3 and u in (0, 5) else 6 if y % 5 == 0 and u in (2, 3) else 5
     p.box(32, 46, 16, 25, 12).r(34, 48, 12, 21, 13).r(43, 58, 2, 2, 15).r(33, 46, 14, 2, 11).r(31, 69, 18, 2, 5)
     for x in (12, 54):
         p.box(x, 46, 14, 13, 15).r(x + 1, 47, 12, 2, 2).r(x + 6, 47, 2, 11, 1).r(x + 1, 52, 12, 1, 1).r(
@@ -1123,17 +1395,29 @@ def house(kind, v=0):
             if y > 9:
                 p.r(40 - k + 2, y, max(0, 2 * k - 4), 1, 9 if y > 12 else 10)
         p.box(33, 20, 14, 13, 15).r(34, 21, 12, 2, 2).r(39, 21, 2, 11, 1).r(34, 26, 12, 1, 1).r(31, 33, 18, 2, 12)
-    if kind == 'C':
-        p.box(27, 14, 26, 20, 2)
+    if kind == 'C':  # la Halte : une grande enseigne au coeur, deux drapeaux, une marquise au-dessus de la porte
+        p.box(25, 9, 30, 25, 6).box(27, 11, 26, 21, 2)
         for y, (x0, w) in enumerate(
             [(33, 5), (32, 7), (32, 8), (32, 16), (33, 14), (34, 12), (35, 10), (36, 8), (37, 6), (38, 4), (39, 2)]
         ):
-            p.r(x0, 18 + y, w, 1, 5)
-        p.r(42, 18, 5, 1, 5).r(41, 19, 7, 1, 5).r(40, 20, 8, 1, 5)
-    if kind == 'M':
-        p.box(26, 14, 28, 20, 2).box(32, 21, 16, 10, 5).r(36, 17, 8, 1, 1).r(35, 18, 1, 3, 1).r(44, 18, 1, 3, 1)
-        for i in range(8):
-            p.r(6 + i * 9, 36, 5, 7, 5).r(6 + i * 9, 42, 5, 1, 1)
+            p.r(x0, 16 + y, w, 1, 5)
+        p.r(42, 16, 5, 1, 5).r(41, 17, 7, 1, 5).r(40, 18, 8, 1, 5).r(34, 18, 2, 2, 2).r(38, 26, 6, 1, 4)
+        for x in (12, 66):
+            p.r(x, 0, 1, 14, 1).r(x + 1, 1, 7, 6, 1).r(x + 1, 2, 6, 4, 2).r(x + 3, 3, 2, 2, 5)
+        for i in range(4):
+            p.r(29 + i * 6, 39, 6, 6, 1).r(29 + i * 6, 40, 5, 4, 5 if i % 2 else 2)
+        p.r(28, 38, 25, 1, 1).r(36, 49, 8, 7, 1).r(37, 50, 6, 5, 15).r(39, 50, 1, 5, 1)
+        p.r(5, 63, 8, 2, 13).r(6, 65, 1, 5, 12).r(11, 65, 1, 5, 12).r(5, 60, 8, 1, 13)  # un banc
+    if kind == 'M':  # le Marché : une balance dorée, un auvent rayé, des caisses devant la vitrine
+        p.box(26, 12, 28, 22, 2).box(32, 21, 16, 10, 5).r(36, 17, 8, 1, 1).r(35, 18, 1, 3, 1).r(44, 18, 1, 3, 1)
+        p.r(33, 22, 14, 1, 6).r(39, 24, 2, 4, 2).r(38, 25, 4, 1, 2)
+        for i in range(12):
+            p.r(4 + i * 6, 36, 6, 8, 5 if i % 2 else 2).r(4 + i * 6, 44, 6, 1, 1).r(5 + i * 6, 45, 4, 1, 1)
+        p.r(4, 36, 72, 1, 1).r(3, 36, 1, 8, 1).r(76, 36, 1, 8, 1)
+        for x in (10, 52):  # les caisses
+            p.box(x, 60, 9, 10, 13).box(x + 9, 60, 9, 10, 13).r(x + 1, 64, 7, 1, 12).r(x + 10, 64, 7, 1, 12)
+            for i in range(4):
+                p.r(x + 1 + i * 2, 59, 2, 2, 5 if i % 2 else 6).r(x + 10 + i * 2, 59, 2, 2, 15 if i % 2 else 10)
     if kind == 'N':  # théâtre : fronton, rideau rouge et deux masques
         p.box(20, 8, 40, 26, 15).r(21, 9, 38, 2, 2).r(24, 13, 32, 17, 1)
         for x in range(25, 55):
@@ -1408,6 +1692,97 @@ def furn(k, g=0, voisin=lambda dx, dy: False):
         return p.r(5, 8, 6, 2, 2).r(2, 15, 1, 1, 14).r(5, 15, 1, 1, 14).r(8, 15, 1, 1, 14).r(11, 15, 1, 1, 14).a, 1
     if k == '#':
         return rock_i(), 1
+    if k == 'a':  # la machine de soin, deux cases : six coupelles, un écran, un coeur qui bat
+        p = Px(32, 30).box(0, 11, 32, 19, 5).r(1, 12, 30, 2, 6).r(1, 27, 30, 2, 3).box(2, 14, 28, 8, 12)
+        for i in range(6):
+            p.r(4 + i * 4, 16, 3, 4, 1).r(4 + i * 4, 16, 3, 3, 15).r(4 + i * 4, 16, 1, 1, 2)
+        p.box(6, 0, 20, 12, 13).r(8, 2, 16, 8, 1).r(9, 6, 4, 1, 15).r(13, 4, 1, 3, 15).r(14, 3, 1, 5, 2).r(15, 5, 1, 3, 15).r(16, 6, 7, 1, 15)
+        p.r(3, 24, 4, 2, 9).r(9, 24, 2, 2, 15).r(13, 24, 2, 2, 10).r(22, 24, 7, 1, 1).r(22, 26, 7, 1, 1)
+        return (p.a[:, 16:] if O else p.a[:, :16]), 3
+    if k == 'n':  # une banquette
+        p = Px(16, 20).r(0, 1, 16, 17, 1).r(0, 2, 16, 7, 13).r(0, 2, 16, 1, 14).r(0, 9, 16, 1, 11).r(0, 10, 16, 5, 13).r(0, 10, 16, 1, 14).r(0, 15, 16, 2, 11)
+        p.r(4, 5, 1, 1, 11).r(11, 5, 1, 1, 11)
+        if not O:
+            p.r(0, 1, 1, 17, 1).r(1, 6, 3, 10, 12).r(1, 6, 3, 1, 14).r(4, 6, 1, 10, 1).r(1, 18, 2, 2, 1)
+        if not E:
+            p.r(15, 1, 1, 17, 1).r(12, 6, 3, 10, 12).r(12, 6, 3, 1, 14).r(11, 6, 1, 10, 1).r(13, 18, 2, 2, 1)
+        if g % 3 == 0:
+            p.r(6, 5, 5, 5, 1).r(7, 6, 3, 3, 15)  # un coussin
+        return p.a, 1
+    if k == 'e':  # un rayon du Marché : flacons, boîtes et bocaux
+        p = Px(16, 30).r(0, 0, 16, 30, 1).r(1 - O, 1, 14 + O + E, 28, 4).r(0, 1, 16, 1, 6)
+        for i, y in enumerate((3, 12, 21)):
+            p.r(2 - 2 * O, y, 12 + 2 * O + 2 * E, 7, 3).r(1 - O, y + 7, 14 + O + E, 1, 6)
+            q = (g // 3 + i) % 4
+            for j in range(3):
+                x = 2 + j * 4
+                if q == 0:  # flacons
+                    p.r(x + 1, y + 1, 1, 2, 2).r(x, y + 3, 3, 4, (9, 13, 15)[(j + g) % 3]).r(x, y + 3, 1, 2, 2)
+                if q == 1:  # boîtes
+                    p.r(x, y + 2, 4, 5, 1).r(x, y + 3, 3, 4, (13, 9)[j % 2]).r(x, y + 4, 3, 1, 2)
+                if q == 2:  # bocaux
+                    p.r(x, y + 2, 3, 5, 10).r(x, y + 1, 3, 1, 12).r(x, y + 4, 3, 3, (15, 14, 9)[j])
+                if q == 3:  # pains et fruits
+                    p.r(x, y + 4, 4, 3, 5).r(x, y + 4, 3, 1, 15).r(x + 1, y + 2, 2, 2, 13)
+        if not O:
+            p.r(0, 0, 1, 30, 1)
+        if not E:
+            p.r(15, 0, 1, 30, 1)
+        return p.a, 1
+    if k == 'f':  # une caisse de fruits
+        p = Px(16, 18).box(0, 6, 16, 12, 5).r(1, 9, 14, 1, 3).r(1, 13, 14, 1, 3).r(2, 7, 1, 10, 6).r(13, 7, 1, 10, 6)
+        for i in range(5):
+            for j in range(2):
+                p.r(1 + i * 3, 2 + j * 3, 3, 3, 1).r(1 + i * 3, 2 + j * 3, 2, 2, ((13, 14), (15, 6), (9, 10))[g % 3][(i + j) % 2])
+        return p.a, 1
+    if k == 'g':  # une vitrine
+        p = Px(16, 28).r(0, 0, 16, 28, 1).r(1 - O, 1, 14 + O + E, 26, 12).r(2 - 2 * O, 3, 12 + 2 * O + 2 * E, 15, 9).r(0, 1, 16, 1, 14)
+        p.r(1, 10, 14, 1, 14).r(4, 5, 1, 5, 15).r(7, 5, 1, 5, 15).r(4, 9, 4, 1, 15).r(10, 6, 3, 4, 2).r(11, 5, 1, 1, 13)
+        p.r(3, 13, 3, 5, 14).r(4, 12, 1, 1, 2).r(8, 14, 5, 4, 6).r(8, 14, 5, 1, 15).r(2, 3, 1, 6, 2).r(3, 3, 1, 3, 10)
+        return p.r(1 - O, 19, 14 + O + E, 1, 14).r(6, 22, 4, 1, 15).a, 1
+    if k == 'q':  # un tonneau
+        p = Px(16, 22).r(2, 1, 12, 20, 1).r(1, 4, 14, 14, 1).r(3, 2, 10, 3, 5).r(4, 2, 8, 2, 3)
+        for x in range(2, 14):
+            p.r(x, 6, 1, 13, 6 if x in (4, 5) else 3 if x % 4 == 1 else 5 if x < 10 else 4)
+        return p.r(2, 8, 12, 2, 8).r(2, 15, 12, 2, 8).r(4, 8, 2, 1, 10).r(4, 15, 2, 1, 10).a, 1
+    if k == 'h':  # une cheminée, deux cases
+        p = Px(32, 34).r(3, 0, 26, 12, 1).r(4, 1, 24, 11, 12).r(0, 11, 32, 23, 1).r(1, 12, 30, 21, 12).r(0, 10, 32, 3, 1).r(1, 11, 30, 1, 6).r(1, 12, 30, 1, 4)
+        for y in range(2, 33, 4):
+            for x in range(1, 31):
+                if p.a[y, x] == 12:
+                    p.a[y, x] = 11
+                u = (x + y) % 8
+                if u == 0:
+                    for j in range(3):
+                        if y + j + 1 < 33 and p.a[y + j + 1, x] == 12:
+                            p.a[y + j + 1, x] = 11
+        p.r(7, 17, 18, 17, 1).r(9, 30, 14, 2, 4).r(11, 28, 10, 2, 5)
+        for i, h in enumerate((4, 7, 10, 8, 11, 6, 3)):
+            p.r(9 + i * 2, 30 - h, 2, h, 13).r(9 + i * 2, 30 - h * 2 // 3, 2, h * 2 // 3, 14 if i % 2 else 15)
+        p.r(5, 7, 3, 4, 15).r(13, 6, 6, 4, 8).r(14, 7, 4, 2, 10).r(24, 5, 2, 6, 2)  # sur le manteau
+        return (p.a[:, 16:] if O else p.a[:, :16]), 1
+    if k == 'i':  # la cuisine : un fourneau, un évier, un buffet
+        p = Px(16, 26).r(0, 4, 16, 22, 1).r(0, 5, 16, 5, 6).r(0, 5, 16, 1, 2).r(1 - O, 11, 14 + O + E, 14, 5)
+        q = sum(voisin(-i, 0) for i in (1, 2)) if O else 0
+        if q == 0:
+            p.r(2, 6, 5, 3, 1).r(9, 6, 5, 3, 1).r(3, 2, 6, 5, 1).r(4, 3, 4, 3, 9).r(3, 13, 10, 8, 1).r(4, 14, 8, 5, 8).r(5, 16, 6, 3, 15).r(3, 22, 2, 1, 10).r(8, 22, 2, 1, 10)
+        elif q == 1:
+            p.r(3, 6, 10, 3, 1).r(4, 7, 8, 2, 14).r(8, 1, 1, 5, 4).r(8, 1, 4, 1, 4).r(11, 2, 1, 2, 4).r(7, 12, 1, 12, 3).r(5, 17, 1, 2, 10).r(9, 17, 1, 2, 10)
+        else:
+            p.r(4, 1, 3, 6, 9).r(4, 1, 3, 1, 10).r(9, 3, 4, 4, 8).r(3, 13, 10, 4, 4).r(3, 19, 10, 4, 4).r(7, 15, 2, 1, 10).r(7, 21, 2, 1, 10)
+        return p.a, 3
+    if k == 'u':  # une commode et son vase
+        p = Px(16, 28).box(0, 9, 16, 19, 4).r(1, 10, 14, 2, 6).box(2, 13, 12, 6, 5).box(2, 20, 12, 6, 5).r(7, 15, 2, 2, 15).r(7, 22, 2, 2, 15)
+        if g % 2:
+            p.r(6, 5, 5, 5, 1).r(7, 5, 3, 4, 9).r(5, 1, 3, 3, 13).r(9, 0, 3, 3, 15).r(8, 3, 1, 2, 4)
+        else:
+            p.r(3, 3, 6, 7, 1).r(4, 4, 4, 5, 10).r(5, 5, 2, 3, 5).r(11, 5, 3, 5, 14)
+        return p.a, 1
+    if k == 'j':  # un lampadaire
+        p = Px(16, 32).r(7, 10, 2, 19, 1).r(8, 10, 1, 18, 5).r(4, 28, 8, 3, 1).r(5, 28, 6, 2, 4)
+        for i in range(9):
+            p.r(4 - i // 3, 1 + i, 8 + i // 3 * 2, 1, 1).r(5 - i // 3, 1 + i, 6 + i // 3 * 2, 1, 15 if i < 7 else 13)
+        return p.r(5, 3, 1, 4, 2).r(2, 10, 12, 1, 1).a, 1
     if k == 's':
         p = Px(16, 26).r(2, 2, 12, 22, 1).r(3, 3, 10, 20, 8).r(3, 3, 2, 20, 9).r(1, 0, 14, 4, 1).r(2, 1, 12, 2, 10)
         p.r(1, 22, 14, 4, 1).r(2, 23, 12, 2, 9).r(4, 8, 8, 9, 1).r(5, 9, 6, 7, 15).r(7, 11, 2, 3, 1).r(5, 9, 6, 1, 2)

@@ -97,14 +97,19 @@ static void anime_decor(void) {
     }
 }
 
+// Les couleurs du paysage : l'heure, puis le temps qu'il fait.
+static void colore_decor(void) {
+    for (int i = 0; i < 48; i++) palette[i] = teinte_meteo(teinte(decor->couleurs[i]));
+    palette[0] = 0;
+}
+
 static void charge_decor_de_combat(void) {
-    decor = &DECORS[CARTES[partie.carte].ambiance];
+    decor = &DECORS[en_tour.decor ? en_tour.decor - 1 : CARTES[partie.carte].ambiance];
     charge_decor(decor->tuiles, decor->mots);
     memset(plans, 0, sizeof plans);
     memcpy(plans[0], decor->carte, 960);
     memcpy(plans[1], decor->carte + 480, 960);
-    for (int i = 0; i < 48; i++) palette[i] = teinte(decor->couleurs[i]);
-    palette[0] = 0;
+    colore_decor();
     motif.duree = 0;
     pose_lumiere_du_decor();
     lumiere_du_decor();

@@ -96,7 +96,7 @@ static int marche_au_stick(void) {
 }
 
 // Depuis la case (x, y), tourné vers d : quelqu'un, un panneau, ou quelqu'un derrière un comptoir ?
-static int repond(int x, int y, int d) {
+static int reagit(int x, int y, int d) {
     x += DX[d], y += DY[d];
     if (entite_en(x, y) || (type_de_case(x, y) & 1 && entite_en(x + DX[d], y + DY[d]))) return 1;
     for (int k = 0; k < carte->nb_panneaux; k++)
@@ -109,8 +109,8 @@ static void vise(void) {
     int d = HEROS.dir, dx = HEROS.px - HEROS.x * 16, dy = HEROS.py - HEROS.y * 16;
     if (d < 2 ? !dx : !dy) return;
     int cx = d < 2 ? (dx > 0) - (dx < 0) : 0, cy = d < 2 ? 0 : (dy > 0) - (dy < 0);
-    if (repond(HEROS.x, HEROS.y, d) || bouche(HEROS.x + cx, HEROS.y + cy) ||
-        type_de_case(HEROS.x + cx, HEROS.y + cy) & 4 || !repond(HEROS.x + cx, HEROS.y + cy, d))
+    if (reagit(HEROS.x, HEROS.y, d) || bouche(HEROS.x + cx, HEROS.y + cy) ||
+        type_de_case(HEROS.x + cx, HEROS.y + cy) & 4 || !reagit(HEROS.x + cx, HEROS.y + cy, d))
         return;
     HEROS.x += cx;
     HEROS.y += cy;

@@ -26,15 +26,18 @@ static int duel(int t) { return duel_contre(&DRESSEURS[t]); }
 static void ferme_iris(void) {
     int x = HEROS.px + 8 - vue_x, y = HEROS.py - vue_y;
     static const u8 R[] = {150, 118, 90, 66, 46, 30, 17, 7};
+    s16 bord[40][2]; // ce qui est déjà noir à gauche, et ce qui ne l'est pas encore à droite
+    for (int j = 0; j < 40; j++) bord[j][0] = 0, bord[j][1] = 240;
     for (int k = 0; k < (int)sizeof R; k++) {
         int r = R[k];
         for (int j = 0; j < 160; j += 4) {
+            s16 *b = bord[j >> 2];
             int d = j + 2 - y, l = 0;
             if (d < 0) d = -d;
             if (d < r)
                 for (l = r; l * l + d * d > r * r; l -= 2) {}
-            rectangle(0, j, x - l, 4, NUIT);
-            rectangle(x + l, j, 240 - x - l, 4, NUIT);
+            if (x - l > b[0]) rectangle(b[0], j, x - l - b[0], 4, NUIT), b[0] = x - l;
+            if (x + l < b[1]) rectangle(x + l, j, b[1] - x - l, 4, NUIT), b[1] = x + l;
         }
         image_monde();
     }
@@ -95,6 +98,8 @@ static void franchit(void) {
     }
 }
 
+static void parle_habitant(int i, const char *parole); // dans histoire/causeries.c
+
 // Parle à un personnage : objet, dresseur, scène ou simple réplique.
 static void active_personnage(int i) {
     const Personnage *n = &carte->personnages[i - 2];
@@ -108,7 +113,7 @@ static void active_personnage(int i) {
     image_monde();
     if (n->objets >= 0) {
         int it = n->objets >> 4, q = n->objets & 15;
-        partie.objets[it] += q;
+        nombre_de(it) = nombre_de(it) + q > 99 ? 99 : nombre_de(it) + q;
         leve(n->cache_si);
         joue_son(SON_OBTENU);
         gerbe(E_ETOILE, e->px + 8 - vue_x, e->py + 4 - vue_y, 10, 22);
@@ -117,6 +122,7 @@ static void active_personnage(int i) {
             image_monde();
         }
         actualise_personnages();
+        objet_montre = it;
         dit(formate("Tu trouves : %s x%d !", OBJETS[it].nom, q));
         return;
     }
@@ -139,14 +145,14 @@ static void active_personnage(int i) {
         const char *t = VOIX[n->voix].texte;
         for (const Voix *v = VOIX + n->voix; v->texte; v++)
             if (!v->drapeau || drapeau(v->drapeau)) t = v->texte;
-        dit(t);
+        parle_habitant(i, t);
         pose_question();
         return;
     }
     if (n->action)
         n->action();
     else
-        dit(n->texte);
+        parle_habitant(i, n->texte);
 }
 
 // Un dresseur voit-il le héros ? Si oui, il vient le défier.
@@ -181,6 +187,8 @@ static int poids_selon_heure(const Sauvage *w) {
 
 #define CHANCE_IRIS 128
 
+static void lance_rencontre(void);
+
 // Tire au sort une rencontre dans les herbes ou les grottes.
 static void rencontre(void) {
     int c = type_de_case(HEROS.x, HEROS.y);
@@ -193,6 +201,11 @@ static void rencontre(void) {
         if (hasard(100) >= 5) return;
     } else if (!(c & 2) || hasard(100) >= 11)
         return;
+    lance_rencontre();
+}
+
+// Un Écho sauvage de cette carte se montre.
+static void lance_rencontre(void) {
     int t = 0;
     for (const Sauvage *w = carte->sauvages; w->w; w++) t += poids_selon_heure(w);
     t = hasard(t);

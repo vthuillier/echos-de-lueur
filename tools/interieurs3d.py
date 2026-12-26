@@ -18,7 +18,55 @@ LIVRES = [hexc(c) for c in ('#c8553d', '#4a80cc', '#e8b04a', '#5a9a6a', '#8a68b8
 # ---------------------------------------------------------------- murs
 
 
-def mur_sud(v, x, z, h, pal, mood, k):
+def papier(r, v, x, z, h, pal, mood, style):
+    """Ce qui couvre le haut du mur, comme paroi() dans tiles.py. Rend vrai si le mur se passe de boiseries."""
+    def fleur(X, y, t, c, coeur):
+        r(X - t, y - t * 0.35, X + t, y + t * 0.35, c, 0.008), r(X - t * 0.35, y - t, X + t * 0.35, y + t, c, 0.01), r(X - t * 0.35, y - t * 0.35, X + t * 0.35, y + t * 0.35, coeur, 0.014)
+
+    if mood == 'halte':  # carreaux blancs en bas, petits coeurs en haut
+        v.boite(x, 0, z, x + 1, 0.8, z + 0.03, BLANC, fin=1).boite(x, 0.8, z, x + 1, 0.88, z + 0.06, pal[6])
+        for i in range(4):
+            r(x + i / 4, 0.1, x + i / 4 + 0.02, 0.8, pal[7], 0.035)
+        for y in (0.33, 0.56):
+            r(x, y, x + 1, y + 0.02, pal[7], 0.036)
+        for a, y in ((0.25, 1.15), (0.75, 1.45)):
+            X = x + a
+            for s in (-1, 1):
+                v.sphere(X + s * 0.05, y + 0.03, z + 0.005, 0.062, 0.062, 0.012, pal[6], seg=7, tour=4, fin=1)
+            v.face([(X - 0.105, y + 0.01, z + 0.014), (X, y - 0.11, z + 0.014), (X + 0.105, y + 0.01, z + 0.014)], pal[6], fin=1)
+        v.boite(x, 0, z, x + 1, 0.1, z + 0.06, pal[6])
+        return True
+    if mood == 'marche' or style == 'planches':
+        for i in range(3):
+            r(x + i / 3 + 0.012, 0.1, x + (i + 1) / 3 - 0.012, h, mix(pal[7], pal[8], 0.6 * alea(int(x) * 3 + i, int(z), 4)), 0.02)
+            for y in (0.3, h - 0.2):
+                r(x + i / 3 + 0.15, y, x + i / 3 + 0.185, y + 0.035, pal[12], 0.028)
+        v.boite(x, 0, z, x + 1, 0.12, z + 0.06, pal[12])
+        return True
+    if style == 'briques':
+        for j in range(9):
+            for i in range(3):
+                a = i * 0.4 + 0.2 * (j & 1) - 0.2
+                x0, x1, y = max(a, 0), min(a + 0.36, 1), 0.12 + j * (h - 0.12) / 9
+                if x1 - x0 > 0.05:
+                    r(x + x0, y, x + x1, y + 0.15, mix(pal[7], pal[8], alea(int(x) * 2 + i, j, 7)) if alea(int(x) + i, j, 5) > 0.2 else mix(pal[7], pal[6], 0.6), 0.02)
+        v.boite(x, 0, z, x + 1, 0.12, z + 0.06, pal[12])
+        return True
+    if style == 'fleurs':
+        for a, y in ((0.2, 0.9), (0.7, 1.12), (0.2, 1.36), (0.7, 1.6)):
+            fleur(x + a, y, 0.075, pal[6], pal[10])
+    elif style == 'losanges':
+        for a in (0.25, 0.75):
+            for i, y in enumerate((0.98, 1.46)):
+                for t, c in ((0.24, pal[8]), (0.15, mix(pal[7], pal[6], 0.4))):
+                    v.face([(x + a - t, y, z + 0.02 - t * 0.05), (x + a, y - t, z + 0.02 - t * 0.05), (x + a + t, y, z + 0.02 - t * 0.05), (x + a, y + t, z + 0.02 - t * 0.05)], c, fin=1)
+    else:
+        for i in range(3):
+            r(x + i / 3, 0.66, x + i / 3 + 1 / 6, h, pal[8], 0.008)
+    return False
+
+
+def mur_sud(v, x, z, h, pal, mood, k, style=''):
     """Un mètre de mur qui regarde vers nous. z : son pied."""
     f = dict(fin=1)
     r = lambda x0, y0, x1, y1, c, e=0.0: v.face([(x0, y0, z + e), (x1, y0, z + e), (x1, y1, z + e), (x0, y1, z + e)], c, **f)
@@ -43,9 +91,7 @@ def mur_sud(v, x, z, h, pal, mood, k):
             if j & 1:
                 r(x, y0 + 0.02, x + 0.23, y1 - 0.02, mix(pal[7], pal[8], 0.4), 0.025)
         v.boite(x, 0, z, x + 1, 0.16, z + 0.06, pal[6])
-    else:  # papier peint et boiseries
-        for i in range(3):
-            r(x + i / 3, 0.66, x + i / 3 + 1 / 6, h, pal[8], 0.008)
+    elif not papier(r, v, x, z, h, pal, mood, style):  # papier peint et boiseries
         v.boite(x, 0, z, x + 1, 0.62, z + 0.04, pal[4], **f)
         for i in range(2):
             r(x + 0.07 + i * 0.5, 0.18, x + 0.43 + i * 0.5, 0.54, mix(pal[4], pal[5], 0.55), 0.05)
@@ -76,7 +122,7 @@ def paroi_rocheuse(v, place, x, z, h, pal, mood):
             v.tube([(s[0] + d, 0, s[2]), (s[0] + d + 0.08, 0.5, s[2]), (s[0] + d - 0.05, 0.95, s[2])], 0.07, 0.02, hexc('#3fae8c'), seg=5, os=1)
 
 
-def mur_cote(v, x, z, sens, h, pal, mood):
+def mur_cote(v, x, z, sens, h, pal, mood, style=''):
     """Un mètre de mur sur le côté d'une pièce. sens 1 : il regarde vers l'est."""
     if mood in ('cave', 'englouti'):
         place = (lambda a, b, e: (x + e, b, z + 1 - a)) if sens > 0 else (lambda a, b, e: (x - e, b, z + a))
@@ -84,7 +130,7 @@ def mur_cote(v, x, z, sens, h, pal, mood):
     a, b = (x - 0.16, x) if sens > 0 else (x, x + 0.16)
     v.boite(a, 0, z, b, h, z + 1, mix(pal[7], pal[6], 0.25), fin=1)
     v.boite(a - 0.02, h, z, b + 0.02, h + 0.05, z + 1, pal[6] if mood != 'blanc' else pal[8])
-    if mood not in ('tower', 'phare', 'blanc'):
+    if mood not in ('tower', 'phare', 'blanc', 'halte', 'marche') and style not in ('planches', 'briques'):
         c, d = (x, x + 0.04) if sens > 0 else (x - 0.04, x)
         v.boite(c, 0, z, d, 0.62, z + 1, pal[4], fin=1).boite(c, 0.6, z, d + 0.03 * (sens > 0), 0.69, z + 1, pal[5], fin=1)
 
@@ -240,6 +286,110 @@ def meuble(v, lum, c, x, y, k, voisin, pal, pals, mood):
         for s in (0, 1):
             v.tube([(X, 1.42, Z), (X, 1.75 if s else 1.14, Z)], 0.17, 0.01, hexc('#ff7ad0') if s else hexc('#ff9ae0'), seg=6, lueur=0.9)
         lum.append((X, 1.4, Z, 1))
+    elif c == 'a':  # la machine de soin, sur deux cases : un écran, un coeur qui bat, six coupelles
+        if O:
+            return
+        v.boite(x + 0.05, 0, y + 0.1, x + 1.95, 0.72, y + 0.9, hexc('#e8edf6')).boite(x + 0.02, 0.7, y + 0.07, x + 1.98, 0.78, y + 0.94, BLANC)
+        v.boite(x + 0.05, 0.08, y + 0.9, x + 1.95, 0.2, y + 0.93, hexc('#f25a96'), fin=1)
+        for i in range(6):
+            a, b = x + 0.42 + i % 3 * 0.58, y + 0.5 + i // 3 * 0.24
+            v.tube([(a, 0.78, b), (a, 0.82, b)], 0.1, 0.11, hexc('#5a6380'), seg=8).sphere(a, 0.86, b, 0.075, c=hexc('#ffe27a'), lueur=0.9, seg=7, tour=5)
+        v.boite(x + 0.35, 0.78, y + 0.1, x + 1.65, 1.62, y + 0.28, hexc('#8a93b0')).boite(x + 0.45, 0.9, y + 0.27, x + 1.55, 1.52, y + 0.3, hexc('#1d2a50'), lueur=0.4, fin=1)
+        q = [(0.5, 1.15), (0.78, 1.15), (0.86, 1.38), (0.97, 0.98), (1.06, 1.22), (1.12, 1.15), (1.5, 1.15)]
+        v.tube([(x + i, j, y + 0.31) for i, j in q], 0.022, 0.022, hexc('#8affc0'), seg=4, lueur=1, fin=1)
+        lum.append((x + 1, 1.1, y + 0.7, 1))
+    elif c == 'n':  # une banquette
+        x0, x1 = x + 0.08 * (not O), x + 1 - 0.08 * (not E)
+        tissu = hexc('#d9574c') if mood != 'halte' else hexc('#5cb4c8')
+        v.boite(x0, 0.1, y + 0.2, x1, 0.4, y + 0.85, tissu).boite(x0, 0.36, y + 0.14, x1, 0.92, y + 0.36, mix(tissu, BLANC, 0.14))
+        for a, on in ((x0, not O), (x1 - 0.14, not E)):
+            if on:
+                v.boite(a, 0, y + 0.18, a + 0.14, 0.6, y + 0.88, mix(tissu, (40, 20, 60), 0.2))
+        if k % 3 == 0:
+            v.sphere(X, 0.57, y + 0.45, 0.17, 0.16, 0.08, hexc('#ffe27a'), seg=8, tour=6)
+    elif c == 'e':  # un rayon du Marché : flacons, boîtes, bocaux, pains
+        x0, x1 = x + 0.03 * (not O), x + 1 - 0.03 * (not E)
+        v.boite(x0, 0, y + 0.05, x1, 1.55, y + 0.3, fonce)
+        for j, h in enumerate((0.06, 0.56, 1.06, 1.53)):
+            v.boite(x0, h, y + 0.08, x1, h + 0.06, y + 0.68, clair if j == 3 else bois)
+            for i in range(4 if j < 3 else 0):
+                a, t, q = x + 0.16 + i * 0.23, h + 0.06, (k // 3 + j) % 4
+                g = hexc(('#6fa8dc', '#d9574c', '#ffe27a', '#8ad08a')[(i + k + j) % 4])
+                if q == 0:
+                    v.tube([(a, t, y + 0.5), (a, t + 0.2, y + 0.5)], 0.08, 0.07, g, seg=6).tube([(a, t + 0.2, y + 0.5), (a, t + 0.3, y + 0.5)], 0.03, 0.03, BLANC, seg=5)
+                elif q == 1:
+                    v.boite(a - 0.09, t, y + 0.38, a + 0.09, t + 0.25, y + 0.6, g).boite(a - 0.091, t + 0.1, y + 0.59, a + 0.091, t + 0.16, y + 0.605, BLANC, fin=1)
+                elif q == 2:
+                    v.tube([(a, t, y + 0.5), (a, t + 0.22, y + 0.5)], 0.085, 0.085, g, seg=7).tube([(a, t + 0.22, y + 0.5), (a, t + 0.27, y + 0.5)], 0.07, 0.07, hexc('#c9a25a'), seg=6)
+                else:
+                    v.sphere(a, t + 0.07, y + 0.5, 0.11, 0.09, 0.13, hexc('#d8a060') if i & 1 else hexc('#e8b878'), seg=6, tour=4)
+    elif c == 'f':  # une caisse de fruits
+        v.boite(x + 0.06, 0, y + 0.2, x + 0.94, 0.42, y + 0.92, bois)
+        for h in (0.1, 0.27):
+            v.boite(x + 0.04, h, y + 0.9, x + 0.96, h + 0.1, y + 0.94, clair, fin=1)
+        cs = (('#d9574c', '#ff8a6a'), ('#ffd04a', '#f2924c'), ('#7ac04a', '#a8d868'))[k % 3]
+        for i in range(12):
+            v.sphere(x + 0.2 + i % 4 * 0.2, 0.46 + 0.04 * (i // 4 == 0), y + 0.36 + i // 4 * 0.2, 0.115, c=hexc(cs[(i + i // 4) % 2]), seg=6, tour=4)
+    elif c == 'g':  # une vitrine
+        x0, x1 = x + 0.04 * (not O), x + 1 - 0.04 * (not E)
+        v.boite(x0, 0, y + 0.15, x1, 0.55, y + 0.88, bois).boite(x0, 0.55, y + 0.15, x1, 0.6, y + 0.9, clair)
+        for a, b in ((x0, y + 0.86), (x1 - 0.04, y + 0.86), (x0, y + 0.17), (x1 - 0.04, y + 0.17)):
+            v.boite(a, 0.6, b, a + 0.04, 1.05, b + 0.04, hexc('#c9a25a'))
+        v.boite(x0, 1.04, y + 0.15, x1, 1.09, y + 0.28, hexc('#c9a25a')).boite(x0, 1.04, y + 0.84, x1, 1.09, y + 0.91, hexc('#c9a25a'))
+        v.sphere(x + 0.28, 0.72, y + 0.55, 0.12, c=hexc('#ffe27a'), lueur=0.4, seg=8, tour=5).tube([(x + 0.55, 0.6, y + 0.5), (x + 0.55, 0.9, y + 0.5)], 0.08, 0.05, hexc('#6fa8dc'), seg=7)
+        v.tube([(x + 0.78, 0.6, y + 0.6), (x + 0.78, 0.7, y + 0.6), (x + 0.78, 0.86, y + 0.6)], 0.1, 0.01, hexc('#ff7ad0'), seg=6, lueur=0.6)
+    elif c == 'q':  # un tonneau
+        v.tube([(X, 0, Z), (X, 0.42, Z)], 0.3, 0.37, bois, seg=12).tube([(X, 0.42, Z), (X, 0.84, Z)], 0.37, 0.3, bois, seg=12)
+        for h, t in ((0.18, 0.345), (0.66, 0.345)):
+            v.tube([(X, h, Z), (X, h + 0.07, Z)], t, t, hexc('#6a7090'), seg=12)
+        v.tube([(X, 0.84, Z), (X, 0.855, Z)], 0.24, 0.24, clair, seg=12, fin=1)
+    elif c == 'h':  # une cheminée, sur deux cases
+        if O:
+            return
+        p = hexc('#a08a90')
+        v.boite(x + 0.05, 0, y + 0.05, x + 0.5, 1.0, y + 0.8, p).boite(x + 1.5, 0, y + 0.05, x + 1.95, 1.0, y + 0.8, p).boite(x + 0.05, 0.86, y + 0.05, x + 1.95, 1.05, y + 0.8, p)
+        v.boite(x + 0.5, 0, y + 0.05, x + 1.5, 0.9, y + 0.2, hexc('#2a1a2c'), fin=1).boite(x, 1.05, y + 0.02, x + 2, 1.15, y + 0.9, bois).boite(x + 0.3, 1.15, y + 0.05, x + 1.7, 1.95, y + 0.5, mix(p, BLANC, 0.1))
+        for i in range(10):
+            a, h = (x + 0.07 if i % 2 else x + 1.53), 0.04 + i // 2 * 0.19
+            v.boite(a + 0.03 * (i % 3), h, y + 0.79, a + 0.3, h + 0.14, y + 0.82, mix(p, (90, 70, 90), 0.3 * alea(k, i)), fin=1)
+        v.tube([(x + 0.7, 0.1, y + 0.55), (x + 1.3, 0.12, y + 0.5)], 0.08, 0.08, hexc('#7a4a34'), seg=6).tube([(x + 0.75, 0.13, y + 0.4), (x + 1.28, 0.1, y + 0.62)], 0.08, 0.08, hexc('#8a5a3c'), seg=6)
+        for a, b, h, r, q in ((0.8, 0.45, 0.4, 0.13, '#ff7a1e'), (1.0, 0.42, 0.68, 0.18, '#ff9a3c'), (1.2, 0.46, 0.46, 0.14, '#ff7a1e'), (1.0, 0.54, 0.42, 0.1, '#ffe27a')):
+            v.tube([(x + a, 0.12, y + b), (x + a, 0.12 + h * 0.4, y + b), (x + a + 0.03, 0.12 + h, y + b)], r, 0.01, hexc(q), seg=7, lueur=1)
+        v.boite(x + 0.35, 1.15, y + 0.55, x + 0.62, 1.42, y + 0.6, hexc('#ffe27a')).tube([(x + 1.6, 1.15, y + 0.65), (x + 1.6, 1.35, y + 0.65)], 0.05, 0.05, BLANC, seg=6)
+        lum.append((x + 1, 0.45, y + 0.8, 1))
+    elif c == 'i':  # la cuisine : un fourneau, un évier, un buffet
+        q = sum(voisin(-i, 0) for i in (1, 2)) if O else 0
+        x0, x1 = x + 0.03 * (not O), x + 1 - 0.03 * (not E)
+        v.boite(x0, 0, y + 0.12, x1, 0.72, y + 0.85, hexc('#e8e0d0') if q == 0 else bois).boite(x0, 0.72, y + 0.1, x1, 0.8, y + 0.9, hexc('#d8dce8'))
+        if q == 0:
+            v.boite(x + 0.18, 0.12, y + 0.85, x + 0.82, 0.5, y + 0.88, hexc('#3a3048')).boite(x + 0.26, 0.2, y + 0.87, x + 0.74, 0.42, y + 0.89, hexc('#ff9a3c'), lueur=0.9, fin=1)
+            for a in (0.28, 0.72):
+                v.tube([(x + a, 0.8, y + 0.5), (x + a, 0.82, y + 0.5)], 0.16, 0.16, hexc('#3a3048'), seg=9)
+                v.sphere(x + a, 0.62, y + 0.87, 0.04, c=hexc('#ffe27a'), seg=5, tour=4, fin=1)
+            v.tube([(x + 0.28, 0.82, y + 0.5), (x + 0.28, 1.05, y + 0.5)], 0.15, 0.16, hexc('#6fa8dc'), seg=9).sphere(x + 0.28, 1.07, y + 0.5, 0.15, 0.05, 0.15, hexc('#9ac8ee'), seg=9, tour=4)
+        elif q == 1:
+            v.boite(x + 0.18, 0.795, y + 0.35, x + 0.82, 0.81, y + 0.78, hexc('#7fb8e0'), fin=1)
+            v.tube([(X, 0.8, y + 0.22), (X, 1.12, y + 0.22), (X, 1.15, y + 0.38), (X, 1.05, y + 0.46)], 0.035, 0.03, hexc('#98a0b4'), seg=6)
+            v.boite(X - 0.01, 0.08, y + 0.85, X + 0.01, 0.66, y + 0.865, fonce, fin=1)
+        else:
+            for h in (0.08, 0.4):
+                v.boite(x + 0.1, h, y + 0.85, x + 0.9, h + 0.27, y + 0.88, clair).sphere(X, h + 0.14, y + 0.9, 0.04, c=hexc('#ffe27a'), seg=5, tour=4, fin=1)
+            v.tube([(x + 0.32, 0.8, y + 0.45), (x + 0.32, 1.12, y + 0.45)], 0.09, 0.08, hexc('#6fa8dc'), seg=8).tube([(x + 0.68, 0.8, y + 0.45), (x + 0.68, 0.98, y + 0.45)], 0.12, 0.14, hexc('#c8744a'), seg=8)
+    elif c == 'u':  # une commode et son vase, ou son portrait
+        v.boite(x + 0.06, 0.05, y + 0.12, x + 0.94, 0.88, y + 0.75, bois).boite(x + 0.02, 0.86, y + 0.08, x + 0.98, 0.94, y + 0.8, clair)
+        for h in (0.12, 0.5):
+            v.boite(x + 0.14, h, y + 0.75, x + 0.86, h + 0.31, y + 0.78, clair).sphere(X, h + 0.16, y + 0.8, 0.045, c=hexc('#ffe27a'), seg=6, tour=4, fin=1)
+        if k % 2:
+            v.tube([(X, 0.94, y + 0.42), (X, 1.18, y + 0.42)], 0.08, 0.11, hexc('#6fa8dc'), seg=8)
+            for a, b, h, q in ((-0.14, 0.0, 1.42, '#d9574c'), (0.13, 0.03, 1.46, '#ffe27a'), (0.0, 0.1, 1.36, '#ff8fa8')):
+                v.tube([(X, 1.15, y + 0.42), (X + a, h, y + 0.42 + b)], 0.015, 0.015, hexc('#4cae5c'), seg=4, fin=1).sphere(X + a, h, y + 0.42 + b, 0.085, c=hexc(q), seg=6, tour=4)
+        else:
+            v.boite(x + 0.2, 0.94, y + 0.35, x + 0.52, 1.3, y + 0.4, hexc('#c9a25a')).boite(x + 0.24, 0.98, y + 0.39, x + 0.48, 1.26, y + 0.41, hexc('#9adfff'), fin=1)
+            v.tube([(x + 0.74, 0.94, y + 0.42), (x + 0.74, 1.12, y + 0.42)], 0.07, 0.06, hexc('#fff4e0'), seg=7).tube([(x + 0.74, 1.12, y + 0.42), (x + 0.74, 1.22, y + 0.42)], 0.03, 0.005, hexc('#ffc04a'), seg=5, lueur=1)
+    elif c == 'j':  # un lampadaire de salon
+        v.tube([(X, 0, Z), (X, 0.06, Z)], 0.2, 0.17, fonce, seg=9).tube([(X, 0.05, Z), (X, 1.25, Z)], 0.035, 0.03, bois, seg=6)
+        v.tube([(X, 1.2, Z), (X, 1.6, Z)], 0.29, 0.17, hexc('#ffe6a0'), seg=10, lueur=0.9)
+        lum.append((X, 1.4, Z, 1))
     elif c == '#':
         if mood == 'blanc':
             M.rocher(v, X, Z, k % 7, hexc('#f0f0fa'))
@@ -299,7 +449,21 @@ def peint(rows, W, H, pal, mood, style, ombres, soleils):
             d = np.abs(u - 0.5) + np.abs(w - 0.5)
             im[(np.abs(d - 0.26) < 0.025) & (hasard(np.floor(X) + 3, np.floor(Y)) > 0.86)] = pal[6]
     else:
-        if mood == 'bibli':  # parquet à chevrons
+        if mood == 'halte':  # un carrelage clair, une croix de temps en temps
+            u, w = X % 1, Y % 1
+            joint = (u < 0.03) | (w < 0.03)
+            croix = ((np.floor(X) + np.floor(Y)) % 4 == 0) & (((np.abs(u - 0.5) < 0.09) & (np.abs(w - 0.5) < 0.27)) | ((np.abs(w - 0.5) < 0.09) & (np.abs(u - 0.5) < 0.27)))
+            rang, fil = np.floor(X) + 5 * np.floor(Y), np.zeros_like(X)
+        elif mood == 'marche':  # un damier usé
+            u, w = X * 2 % 1, Y * 2 % 1
+            joint = (u < 0.03) | (w < 0.03)
+            rang, fil = np.floor(X * 2) + 5 * np.floor(Y * 2), np.zeros_like(X)
+        elif style == 'briques':  # des tomettes
+            r = np.floor(Y * 2)
+            u, w = (X * 2 + r % 2 * 0.5) % 1, Y * 2 % 1
+            joint = (u < 0.07) | (w < 0.07)
+            rang, fil = np.floor(X * 2 + r % 2 * 0.5) + 7 * r, np.zeros_like(X)
+        elif mood == 'bibli' or style in ('fleurs', 'losanges'):  # parquet à chevrons
             s = X % 1
             v = Y * 2 + np.abs(s - 0.5) * 2
             rang, joint = np.floor(v) * 2 + (s > 0.5), (v % 1 < 0.06) | (np.abs(s - 0.5) < 0.015) | (s < 0.015)
@@ -312,7 +476,11 @@ def peint(rows, W, H, pal, mood, style, ombres, soleils):
         t = hasard(rang, rang * 0.7)[..., None]
         im[:] = p4 + (p5 - p4) * 0.55 * t + (p3 - p4) * 0.3 * (1 - t) * (t < 0.4)
         im += ((np.sin(fil) > 0.82) * -7.0 * (b1 > -0.4))[..., None]
+        if mood == 'marche':
+            im[(np.floor(X * 2) + np.floor(Y * 2)) % 2 == 0] = mix(pal[3], pal[4], 0.55)
         im[joint] = mix(pal[3], pal[4], 0.2)
+        if mood == 'halte':
+            im[croix] = mix(pal[5], pal[7], 0.7)
     # les tapis : bordure et losanges
     for x0, y0, x1, y1 in tapis(rows, W, H):
         d = np.minimum(np.minimum(X - x0, x1 - X), np.minimum(Y - y0, y1 - Y)) - 0.06
@@ -379,22 +547,22 @@ def batit(m, dossier, no):
             c, v, k = rows[y][x], ou(x, y), T.h2(x, y, mi)
             if c == 'w':
                 if not mur(x, y + 1):
-                    mur_sud(v, x, y + 1, h, pal, mood, mi)
+                    mur_sud(v, x, y + 1, h, pal, mood, mi, style)
                     if 0 < y < H - 1 and rows[y][x - 1 : x + 2] == 'www' and rows[y - 1][x] == 'w' and rows[y + 1][x] in '_.or123456789' and (x + T.h2(y, mi)) % 3 == 0:
                         if accroche(v, vit, lum, x, y + 1, h, mood, style, T.h2(x, y, mi + 3)):
                             soleils.append((x + 0.5, y + 1))
                     ombres.append((x, y + 1, x + 1.05, y + 1.22, 0))
                 for s in (1, -1):
                     if not mur(x + s, y):
-                        mur_cote(v, x + (s > 0), y, s, h, pal, mood)
+                        mur_cote(v, x + (s > 0), y, s, h, pal, mood, style)
                 if not mur(x, y - 1) and mood not in ('cave', 'englouti'):  # au sud, une simple plinthe
                     v.boite(x, 0, y, x + 1, 0.12, y + 0.1, pal[6])
-            elif c in 'btdcpmks#!><D' and (x, y) not in faits:
+            elif c in 'btdcpmks#!><Daneqfghiuj' and (x, y) not in faits:
                 if c == 'd':
                     faits.add((x, y + 1))
                 meuble(v, lum, c, x, y, k, lambda dx, dy, x=x, y=y, c=c: not mur(x + dx, y + dy) and rows[y + dy][x + dx] == c, pal, pals, mood)
                 if c not in 'D<>':
-                    ombres.append((x + 0.05, y + 0.25, x + 1.16, y + 1.02 + (c == 'd'), c in 'pks#!'))
+                    ombres.append((x + 0.05, y + 0.25, x + 1.16, y + 1.02 + (c == 'd'), c in 'pks#!qj'))
     png(f'{dossier}/sol{no}.png', peint(rows, W, H, pal, mood, style, ombres, soleils))
     parts = [(SOL, Volume().face([(-EST, 0, H + SUD), (W + EST, 0, H + SUD), (W + EST, 0, -NORD), (-EST, 0, -NORD)], BLANC, fin=1))]
     parts += [(DECOR, v) for v in morceaux.values() if v.nb]

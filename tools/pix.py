@@ -117,21 +117,41 @@ class Art:
                 s.add('l', ([(X - r - 1, y), (X + r + 1, y)], 1, 1), 1, face=1, flat=1, noline=1)
         return s
 
-    def grain(s, X, Y):
-        """Relief de surface : décale l'ombrage pour suggérer la matière."""
+    def grain(s, X, Y, tex=None):
+        """Relief de surface : décale l'ombrage pour suggérer la matière (celle de la forme, sinon celle du dessin)."""
+        tex = tex or s.tex
         hh = lambda a, b: ((a * 7349 + b * 9151 + (a * b) * 131) >> 2) % 7
-        if s.tex == 'poil':
+        if tex == 'poil':
             return (hh(X, (Y + X // 2) // 4) - 3) * 0.075
-        if s.tex == 'plume':
+        if tex == 'plume':
             u = (X + (Y // 4 % 2) * 3) % 6
             return np.where(Y % 4 == np.abs(u - 3), -0.30, 0.04)
-        if s.tex == 'ecaille':
+        if tex == 'ecaille':
             u = (X + (Y // 4 % 2) * 3) % 6
             return np.where((Y % 4 == 3) & (u > 0) & (u < 5) | (Y % 4 == 2) & ((u == 0) | (u == 5)), -0.32, 0.05)
-        if s.tex == 'pierre':
+        if tex == 'pierre':
             return (hh(X // 3, Y // 3) - 3) * 0.11
-        if s.tex == 'feuille':
+        if tex == 'feuille':
             return np.where((X + Y) % 7 == 0, -0.26, 0.03)
+        if tex == 'laine':  # de petites boucles
+            u, v = (X + (Y // 5 % 2) * 3) % 6 - 2.5, Y % 5 - 2
+            return np.where(np.abs(u * u + v * v - 4.5) < 1.8, -0.26, 0.05)
+        if tex == 'bois':  # des veines verticales, avec un noeud de temps en temps
+            return np.where((X + (Y // 7 * 5) % 3) % 5 == 0, -0.3, np.where((X * 3 + Y) % 23 == 0, -0.22, 0.04))
+        if tex == 'metal':  # des reflets en biais
+            u = (X + Y) % 16
+            return np.where(u < 3, 0.34, np.where((u > 7) & (u < 10), -0.2, 0.0))
+        if tex == 'tissu':  # une trame croisée
+            return np.where((X + Y) % 4 == 0, -0.16, np.where((X - Y) % 4 == 0, 0.1, 0.0))
+        if tex == 'papier':  # des fibres rares et des lignes très pâles
+            return np.where(hh(X // 2, Y) == 0, -0.18, 0.05)
+        if tex == 'eau':  # des vaguelettes couchées
+            u = (X + np.where(Y // 3 % 2, 3, 0)) % 8
+            return np.where((Y % 3 == 0) & (u < 4), 0.32, np.where((Y % 3 == 1) & (u < 3), -0.18, 0.0))
+        if tex == 'cristal':  # de grandes facettes
+            return ((X // 5 + (Y + X // 2) // 7) % 3 - 1) * 0.3
+        if tex == 'ecorce':
+            return np.where((X + hh(X // 4, Y // 6)) % 4 == 0, -0.34, (hh(X, Y // 5) - 3) * 0.05)
         return 0.0  # aplats nets, sans trame
 
     def render(s, back=False, zoom=1.0, ox=0, oy=0):
@@ -192,7 +212,7 @@ class Art:
                 gy, gx = np.gradient(f)
                 v = (gx * 0.62 + gy * 0.95) * r * 2.1 + (f - 0.62) * 0.35
                 if zoom >= 1 and w >= 64 and m.sum() > 90:
-                    v = v + s.grain(xx.astype(int), yy.astype(int)) * (0.5 if zoom > 1 else 1)
+                    v = v + s.grain(xx.astype(int), yy.astype(int), o.get('tex')) * (0.5 if zoom > 1 else 1)
                 t = np.where(v > 0.44, 3, np.where(v > -0.16, 2, np.where(v > -0.62, 1, 0)))
                 col = 3 + 4 * 'ABC'.index(c) + np.maximum(t, 1)
             img = np.where(m, col, img)

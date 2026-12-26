@@ -75,8 +75,7 @@ static void ev_plume(void) {
     dit("PLUME|C'est bizarre. Quelqu'un qui aurait quelque chose à cacher aurait dit non tout de suite.");
     leve(FL_PLUME);
     dit("PLUME|Prends ça pour la route. Les dunes commencent au nord, et Palimpseste est juste après.");
-    donne(IT_DIAPET, 3);
-    donne(IT_GBAUME, 5);
+    donne(IT_GBAUME, 2);
 }
 
 static void ev_lettre(void) {
@@ -257,7 +256,7 @@ static void ev_vesper_forge(void) {
                                     : "VESPER|J'ai gardé le socle de Miroir. J'y pose mon courrier. Certains "
                                       "matins, je lui demande conseil, et je me réponds moi-même.");
         dit("VESPER|Tiens, des infusions de Baptiste. Il jure qu'elles soignent tout, sauf lui.");
-        donne(IT_INFUS, 3);
+        donne(IT_INFUS, 1);
         return;
     }
     dit("VESPER|Sibylle frappe fort et parle vite. Laisse-la crier. C'est quand elle se tait qu'il faut "
@@ -287,7 +286,7 @@ static void ev_sibylle(void) {
     dit("SIBYLLE|Prends la clé. Et dis à Ambre que je lui dois des excuses depuis dix ans. Non. Ne lui dis "
         "pas. J'irai.");
     leve(FL_PG3);
-    donne(IT_SBAUME, 3);
+    donne(IT_SBAUME, 1);
     dit("CLAUDE|Au fait, Octave cherchait un passager pour le Jardin des Lettres. Si tu veux souffler avant "
         "la Bibliothèque, il est au quai d'Encrier.");
 }

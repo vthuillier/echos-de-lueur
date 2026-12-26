@@ -69,6 +69,15 @@ static void bas_icone(const Echo *m, int x, int y, int k) {
         }
 }
 
+static void bas_objet(int it, int x, int y) { // son petit dessin, 16 pixels de côté
+    const u32 *t = objet_petit + it * 32;
+    for (int j = 0; j < 16; j++)
+        for (int i = 0; i < 16; i++) {
+            int p = t[((j >> 3) * 2 + (i >> 3)) * 8 + (j & 7)] >> (i & 7) * 4 & 15;
+            if (p) bas_plein(x + i, y + j, 1, 1, c565(objet_pal[it * 16 + p]));
+        }
+}
+
 static void bas_barre(int x, int y, int w, int v, int m) {
     int f = m ? v * w / m : 0;
     if (v && !f) f = 1;
@@ -132,7 +141,7 @@ static void page_plan(void) {
         plan_carte = partie.carte;
         if (!lit_plan(plan_carte, plan, PLAN_L * PLAN_H, &plan_l, &plan_h)) plan_l = plan_h = 0;
     }
-    static const char *const B[4] = {"Équipe", "Sac", "Carnet", "Menu"};
+    static const char *const B[4] = {"Équipe", "Sac", "Échodex", "Menu"};
     static const u8 C[4] = {TURQUOISE, BLEU, VIOLET, ORANGE};
     for (int i = 0; i < 4; i++) bouton_texte(222, 4 + i * 42, 94, 36, CLAIR, C[i], B[i], 2, A_PAGE | i);
     for (int i = 0; i < 6; i++) {
@@ -243,23 +252,42 @@ static void page_equipe(void) {
     bouton_retour();
 }
 
-static void page_sac(void) {
-    ciel_de_nuit();
-    int rang = 0;
-    for (int i = 0; i < NB_OBJETS; i++) {
-        if (!partie.objets[i]) continue;
-        int k = rang++, p = bas.curseur / 10;
-        if (k / 10 != p) continue;
-        k %= 10;
-        int x = 5 + (k & 1) * 158, y = 4 + (k >> 1) * 39, c = rang - 1 == bas.curseur,
-            e = bouton(x, y, 152, 34, c ? JAUNE : CLAIR, c ? ORANGE : CREME, A_CHOIX | (rang - 1));
-        bas_ecrit(x + 9, y + e + 10, OBJETS[i].nom, teinte_ui(c ? BLANC : ENCRE), 1);
-        bas_a_droite(x + 143, y + e + 10, formate("x%d", partie.objets[i]), teinte_ui(c ? BLANC : ENCRE), 1);
+static void triangle(int x, int y, int dx, int dy, int e) {
+    for (int i = 0; i < 11; i++) {
+        int a = 10 - i, X = x + dx * i, Y = y + e + dy * i;
+        bas_plein(X - (dy ? a : 0), Y - (dx ? a : 0), dy ? a * 2 + 1 : 1, dx ? a * 2 + 1 : 1, teinte_ui(ENCRE));
     }
-    int p = bas.curseur / 10;
-    if (p) bouton_texte(8, 204, 70, 30, CLAIR, BLEU, "<", 2, A_CHOIX | (p * 10 - 10));
-    if ((p + 1) * 10 < rang) bouton_texte(242, 204, 70, 30, CLAIR, BLEU, ">", 2, A_CHOIX | (p * 10 + 10));
-    bouton_retour();
+}
+
+// Le Sac et le Marché. En haut, le rayon et ses deux flèches ; puis huit objets par page.
+static void page_etagere(void) {
+    ciel_de_nuit();
+    for (int i = 0; i < 2; i++) {
+        int x = i ? 268 : 8, e = bouton(x, 4, 44, 30, CLAIR, CREME, A_TOUCHE | (i ? T_DROITE : T_GAUCHE));
+        triangle(x + 22 + (i ? -5 : 5), 17, i ? 1 : -1, 0, e);
+    }
+    bas_centre(160, 8, NOMS_RAYONS[bas.rayon], teinte_ui(BLANC), 2);
+    int p = bas.curseur / 8;
+    for (int k = 0; k < 8 && p * 8 + k < bas.n; k++) {
+        int i = p * 8 + k, it = bas.objets[i], c = i == bas.curseur, x = 5 + (k & 1) * 158, y = 42 + (k >> 1) * 40,
+            e = bouton(x, y, 152, 35, c ? JAUNE : CLAIR, c ? ORANGE : CREME, A_CHOIX | i);
+        bas_objet(it, x + 6, y + e + 9);
+        bas_ecrit(x + 25, y + e + 5, OBJETS[it].nom, teinte_ui(c ? BLANC : ENCRE), 1);
+        bas_ecrit(x + 25, y + e + 18, formate("x%d", nombre_de(it)), teinte_ui(c ? BLANC : VIOLET), 1);
+        if (bas.prix) {
+            int v = bas.prix == 2 ? prix_de_reprise(it) : prix_de(it);
+            bas_a_droite(x + 143, y + e + 18, formate("%d", v),
+                         teinte_ui(bas.prix == 1 && v > partie.lumens ? ROUGE : c ? BLANC : ENCRE), 1);
+        }
+    }
+    if (p) bouton_texte(8, 204, 40, 30, CLAIR, BLEU, "-", 2, A_CHOIX | (p * 8 - 8));
+    if ((p + 1) * 8 < bas.n) bouton_texte(272, 204, 40, 30, CLAIR, BLEU, "+", 2, A_CHOIX | (p * 8 + 8));
+    if (!bas.prix) {
+        bouton_retour();
+        return;
+    }
+    bouton_texte(56, 204, 100, 30, ROSE, ORANGE, "Retour", 2, A_TOUCHE | T_B);
+    bouton_texte(164, 204, 100, 30, CLAIR, TURQUOISE, bas.prix == 2 ? "Acheter" : "Vendre", 2, A_TOUCHE | T_SELECT);
 }
 
 static void page_clavier(void) {
@@ -270,13 +298,6 @@ static void page_clavier(void) {
     }
     bouton_texte(8, 196, 146, 36, CLAIR, ROUGE, "Effacer", 2, A_CHOIX | 32);
     bouton_texte(166, 196, 146, 36, CLAIR, TURQUOISE, "Valider", 2, A_CHOIX | 33);
-}
-
-static void triangle(int x, int y, int dx, int dy, int e) {
-    for (int i = 0; i < 11; i++) {
-        int a = 10 - i, X = x + dx * i, Y = y + e + dy * i;
-        bas_plein(X - (dy ? a : 0), Y - (dx ? a : 0), dy ? a * 2 + 1 : 1, dx ? a * 2 + 1 : 1, teinte_ui(ENCRE));
-    }
 }
 
 static void page_manette(void) {
@@ -293,6 +314,7 @@ static void page_manette(void) {
     bouton_texte(232, 28, 76, 76, JAUNE, TURQUOISE, "A", 4, A_TOUCHE | T_A);
     bouton_texte(204, 122, 76, 76, ROSE, ORANGE, "B", 4, A_TOUCHE | T_B);
     bouton_texte(8, 204, 112, 30, CLAIR, BLEU, "START", 2, A_TOUCHE | T_START);
+    bouton_texte(128, 204, 112, 30, CLAIR, VIOLET, "SELECT", 2, A_TOUCHE | T_SELECT);
 }
 
 static void page_titre(void) { // le titre, et pendant une scène, de quoi la passer
@@ -323,6 +345,14 @@ static void bas_liste(const char *const *o, int n, int annule) {
     bas.annule = annule;
 }
 
+static void bas_etagere(const u8 *id, int n, int curseur, int rayon, int prix) {
+    annonce_au_bas(BAS_SAC, curseur);
+    bas.objets = id;
+    bas.n = n;
+    bas.rayon = rayon;
+    bas.prix = prix;
+}
+
 static void bas_lettres(const char *l) {
     annonce_au_bas(BAS_CLAVIER, 0);
     bas.lettres = l;
@@ -346,13 +376,13 @@ static u32 melange_bas(u32 h, const void *p, int n) {
 static void bas_image(void) { // avant d'afficher
     static void (*const PAGES[])(void) = {
         [BAS_LISTE] = page_liste,     [BAS_ACTIONS] = page_actions, [BAS_CAPACITES] = page_capacites, [BAS_EQUIPE] = page_equipe,
-        [BAS_SAC] = page_sac,         [BAS_CLAVIER] = page_clavier, [BAS_PLAN] = page_plan,           [BAS_DUEL] = page_duel,
+        [BAS_SAC] = page_etagere,     [BAS_CLAVIER] = page_clavier, [BAS_PLAN] = page_plan,           [BAS_DUEL] = page_duel,
         [BAS_MANETTE] = page_manette, [BAS_TITRE] = page_titre};
     static u32 avant, plan_avant;
     int p = bas.page;
     if (p == BAS_AUTO)
         p = film                                          ? BAS_TITRE
-            : menu_ouvert                                 ? BAS_MANETTE
+            : menu_ouvert || (en_tour.actif && !en_combat) || scene.peche.active ? BAS_MANETTE
             : en_combat && scene.combat_pret && allie.echo ? BAS_DUEL
             : monde_visible && !en_combat                 ? BAS_PLAN
                                                           : BAS_TITRE;
@@ -363,13 +393,20 @@ static void bas_image(void) { // avant d'afficher
     if (p == BAS_LISTE)
         for (int i = 0; i < bas.n; i++) h = melange_bas(h, bas.options[i], __builtin_strlen(bas.options[i]));
     if (p == BAS_PLAN || p == BAS_EQUIPE) h = melange_bas(h, partie.equipe, sizeof partie.equipe);
-    if (p == BAS_SAC) h = melange_bas(h, partie.objets, sizeof partie.objets);
+    if (p == BAS_SAC) {
+        int w[] = {bas.rayon, bas.prix, partie.lumens};
+        h = melange_bas(melange_bas(h, w, sizeof w), bas.objets, bas.n);
+        for (int i = 0; i < bas.n; i++) h = melange_bas(h, &nombre_de(bas.objets[i]), 1);
+    }
     if (p == BAS_DUEL || p == BAS_CAPACITES) {
         h = melange_bas(h, &allie, sizeof allie - sizeof(int) - 2 * sizeof(s16)); // sans sa place à l'écran
         h = melange_bas(h, &adverse, sizeof adverse - sizeof(int) - 2 * sizeof(s16));
         h = melange_bas(h, &allie.pv_affiches, sizeof(int));
         h = melange_bas(h, &adverse.pv_affiches, sizeof(int));
     }
+#ifdef TEST // les mesures changent sans que la page change
+    if (avis_console) h = melange_bas(h, avis_console, __builtin_strlen(avis_console));
+#endif
     bool tout = h != avant;
     if (tout) {
         avant = h;
@@ -424,7 +461,7 @@ static void bas_doigt(void) {
 
 // Les boutons de la page du plan, quand le héros est libre. Rend 1 si un menu s'est ouvert.
 static int bas_ouvre_menu(void) {
-    int d = bas.demande, t;
+    int d = bas.demande;
     bas.demande = 0;
     if (!d || image - bas.promenade > 2) d = 0; // demandé pendant une scène : trop tard
     bas.promenade = image;
@@ -435,8 +472,11 @@ static int bas_ouvre_menu(void) {
         return 1;
     }
     if (d == 1) menu_equipe(0);
-    if (d == 2) menu_sac(0, &t);
-    if (d == 3) menu_carnet();
+    if (d == 2) {
+        ouvre_le_sac();
+        return 1;
+    }
+    if (d == 3) menu_echodex();
     recharge_monde();
     return 1;
 }

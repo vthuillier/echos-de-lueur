@@ -11,6 +11,7 @@ typedef struct {
 static Camp allie, adverse;
 static const Dresseur *dresseur;
 static void affiche_confiance(void);
+static void icones_portees(void);
 static u8 secoue, ont_combattu[6]; // secoue : 1 l'adversaire est touché, 2 l'allié
 
 // Charge le dessin et les couleurs d'un camp.
@@ -41,6 +42,7 @@ static void etoile(int x, int y) {
 
 // Dessine les deux cadres : nom, niveau, PV, Souffle.
 static void affiche_etats(void) {
+    icones_portees();
     Echo *m = adverse.echo;
     cadre(4, 6, 112, 32);
     ecrit(11, 9, nom_de(m), ENCRE);
@@ -71,6 +73,7 @@ static void affiche_etats(void) {
     else if (allie.usure)
         ecrit(126, 63, "usé", ROUGE);
     affiche_confiance();
+    affiche_temps();
 }
 
 // Place les deux Échos à l'écran.
@@ -97,6 +100,7 @@ static void images_combat(int n) {
         dessine_camps();
         cligne_echo();
         anime_decor();
+        anime_meteo();
         image_suivante();
     }
 }
@@ -156,6 +160,7 @@ static void charge_combat(void) {
     charge_sprites(512, type_gfx, sizeof type_gfx / 4);
     for (int i = 0; i < 7; i++) memcpy(palette + 256 + (3 + i) * 16, type_pal + i * 16, 32);
     charge_particules();
+    charge_motif_du_temps();
 }
 
 // Place un Écho dans un camp et remet ses états à zéro.
@@ -164,6 +169,7 @@ static void entre_en_scene(Camp *s, Echo *m, int back) {
     s->attaque = s->defense = 0;
     s->souffle = 10;
     s->trouble = s->usure = 0;
+    if (en_tour.actif && !back) s->souffle -= en_tour.souffle;
     s->pv_affiches = m->pv;
     charge_echo(s, back, back ? 1 : 0);
     s->y = back ? 48 : 10;

@@ -1,5 +1,19 @@
 // Le menu START.
 
+// Le Sac, en promenade : deux objets n'agissent qu'une fois le menu fermé.
+static void ouvre_le_sac(void) {
+    int t;
+    switch (menu_sac(0, &t)) {
+        case IT_FIL: suit_le_fil(); break;
+        case IT_APPAT:
+            recharge_monde();
+            dessine_monde(); // le combat s'ouvre sur la carte
+            lance_rencontre();
+            break;
+        default: recharge_monde();
+    }
+}
+
 // Menu ouvert par START.
 static void menu_start(void) {
     static u8 last;
@@ -11,7 +25,7 @@ static void menu_start(void) {
     }
     o[n] = "Sac";
     id[n++] = 1;
-    o[n] = "Carnet";
+    o[n] = "Échodex";
     id[n++] = 2;
     if (drapeau(FL_PARLE)) {
         o[n] = "Claude";
@@ -41,18 +55,16 @@ static void menu_start(void) {
     efface_ecran();
     if (r < 0) return;
     last = r;
-    int t;
     switch (id[r]) {
         case 0:
             menu_equipe(0);
             recharge_monde();
             break;
         case 1:
-            menu_sac(0, &t);
-            recharge_monde();
+            ouvre_le_sac();
             break;
         case 2:
-            menu_carnet();
+            menu_echodex();
             recharge_monde();
             break;
         case 3: menu_claude(); break;

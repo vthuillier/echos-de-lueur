@@ -230,9 +230,24 @@ static void vit_feu(void) {
         etincelle(E_FLOCON, hasard(256) - 8, 12, (int)hasard(7) - 3, 5 + hasard(5), 0, 120);
 }
 
+// Les six Premiers Mots : la couronne de lumière derrière eux bat du centre vers le bord, à leur couleur.
+static void vit_premier(void) {
+    static const u16 C[6] = {RVB(120, 200, 255), RVB(255, 150, 190), RVB(190, 150, 255),
+                             RVB(90, 190, 190),  RVB(255, 160, 60),  RVB(110, 210, 255)};
+    int h = vue.tableau - TAB_AXIARQUE;
+    for (int k = 0; k < 14; k++) {
+        int f = sinus(vue.t * 4 - k * 36) * 12 >> 7;
+        eclaire(k + 1, C[h], f > 0 ? f * vue.force >> 4 : vue.force >> 3);
+    }
+    if (vue.t % 6 == 0 && vue.force > 4)
+        etincelle(h == 4 ? E_LUCIOLE : E_ETOILE, hasard(240), 24 + hasard(96), (int)hasard(5) - 2,
+                  -3 - (int)hasard(6), 0, 50);
+}
+
 static void (*const VIES[])(void) = {vit_phare,  vit_lampe, vit_mots,      vit_village, vit_miroir, vit_vague,
                                      vit_blanc,  vit_arene, vit_rive,      vit_bateau,  vit_moulin, vit_hiver,
-                                     vit_desert, vit_mine,  vit_lanternes, vit_aube,    vit_feu};
+                                     vit_desert, vit_mine,  vit_lanternes, vit_aube,    vit_feu,
+                                     vit_premier, vit_premier, vit_premier,   vit_premier, vit_premier, vit_premier};
 
 // Adoucit un mouvement : lent au départ et à l'arrivée. Rend de 0 à 256.
 static int adouci(int i, int n) {

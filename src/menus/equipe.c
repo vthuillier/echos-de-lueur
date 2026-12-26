@@ -2,6 +2,14 @@
 
 static void menu_souvenirs(Echo *m);
 
+// Reprend l'objet que porte un Écho, et le range dans le sac.
+static void reprend_objet(Echo *m) {
+    if (!m->porte) return;
+    int it = m->porte - 1;
+    if (nombre_de(it) < 99) nombre_de(it)++;
+    m->porte = 0;
+}
+
 static void dessine_equipe(int c, int sel) {
     fond_menu("Équipe");
     for (int i = 0; i < partie.nb_equipe; i++) {
@@ -11,6 +19,10 @@ static void dessine_equipe(int c, int sel) {
         rectangle(x + 1, y + 1, 112, 36, i == c ? ORANGE : i == sel ? TURQUOISE : CREME);
         if (i == c) rectangle(x + 3, y + 3, 108, 32, CREME);
         icone(i, m, x + 2, y + 3);
+        if (m->porte) { // son objet, devant lui
+            dessine_objet(6 + i, m->porte - 1, 608 + i * 4, x + 2, y + 20, 0);
+            sprites[6 + i].priorite = 0;
+        }
         ecrit(x + 37, y + 4, nom_de(m), ENCRE);
         ecrit(x + 37, y + 15, formate("N.%d", m->niveau), GRIS);
         ecrit_a_droite(x + 109, y + 15, formate("%d/%d", m->pv, pv_max(m)), m->pv ? ENCRE : ROUGE);
@@ -65,11 +77,12 @@ static int menu_equipe(int mode) {
                 sel = -1;
                 continue;
             }
-            static const char *const O[4] = {"Résumé", "Souvenirs", "Déplacer", "Retour"}, *const F[3] = {
+            const char *O[5] = {"Résumé", "Souvenirs", "Déplacer", m->porte ? "Reprendre" : "Retour", "Retour"};
+            static const char *const F[3] = {
                                                                                                "Au combat !",
                                                                                                "Résumé",
                                                                                                "Retour"};
-            int r = choisit(150, 90, 86, mode ? F : O, mode ? 3 : 4, 0, 1);
+            int r = choisit(150, 85, 86, mode ? F : O, mode ? 3 : 4 + !!m->porte, 0, 1);
             if (mode) {
                 if (r == 0) {
                     if (m->pv && m != allie.echo) {
@@ -87,6 +100,7 @@ static int menu_equipe(int mode) {
                     menu_souvenirs(m);
                 }
                 if (r == 2) sel = c;
+                if (r == 3) reprend_objet(m); // sans objet, c'est « Retour »
             }
         }
     }

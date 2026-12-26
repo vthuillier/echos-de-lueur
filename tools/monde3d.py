@@ -113,10 +113,17 @@ def arbre(ambiance, k, feuille):
                    f2 if i & 1 else f0, seg=5, **o)  # fmt: skip
     else:
         v.tube([(0, 0, 0), (0, 0.9, 0)], 0.19, 0.15, tronc, seg=7)
+        if k == 4:  # un peuplier, haut et mince
+            v.sphere(0, 1.95, 0, 0.56, 1.3, 0.54, f1, seg=9, tour=7, ombre=0.34, **o)
+            for i in range(5):
+                a = i * 2.2
+                v.sphere(0.36 * np.cos(a), 1.2 + i * 0.36, 0.2 + 0.16 * np.sin(a), 0.2, 0.3, 0.16, f3 if i & 1 else f2, seg=5, tour=3, fin=1, **o)
+            return v
         boules = (
             ((0, 1.65, 0, 0.92, 0.82), (-0.45, 1.25, 0.25, 0.52, 0.45), (0.5, 1.3, 0.2, 0.5, 0.45), (0.1, 2.15, -0.05, 0.6, 0.5)),
             ((0, 1.45, 0, 0.9, 0.7), (0.05, 2.05, 0, 0.7, 0.6), (0, 2.55, 0, 0.42, 0.42)),
             ((-0.3, 1.5, 0.05, 0.72, 0.66), (0.38, 1.7, 0, 0.7, 0.68), (0, 1.25, 0.35, 0.55, 0.42), (-0.05, 2.15, -0.1, 0.52, 0.48)),
+            ((-0.62, 1.3, 0.05, 0.6, 0.5), (0.62, 1.32, 0, 0.6, 0.5), (0, 1.3, 0.28, 0.62, 0.48), (0, 1.85, -0.05, 0.86, 0.62)),  # un chêne, large et bas
         )[k]
         for i, (x, y, z, r, h) in enumerate(boules):
             touffe(v, x, y, z, r, h, (f1, f0, f0, f2)[i] if k != 1 else (f0, f1, f2)[i], k * 7 + i, [b for b in boules if b[:3] != (x, y, z)])
@@ -157,8 +164,11 @@ def porte(v, x, z, h=0.95, c=BOIS):
     v.sphere(x + 0.22, 0.45, z + 0.11, 0.045, c=hexc('#ffe27a'), seg=6, tour=4, fin=1)
 
 
-def maison(v, vit, lum, X, Z, genre, forme, pal, neige):
-    """Cinq cases sur quatre. La porte est au milieu de la troisième."""
+def maison(v, vit, lum, X, Z, genre, forme, pal, neige, matiere=0):
+    """Cinq cases sur quatre. La porte est au milieu de la troisième.
+
+    matiere : 0 crépi et tuiles, 1 colombages et chaume, 2 briques et ardoises, 3 planches et tuiles.
+    """
     toit, toit_f, mur, socle = pal[5], pal[3], pal[9], pal[8]
     a = Volume()
     w = Volume()
@@ -168,7 +178,24 @@ def maison(v, vit, lum, X, Z, genre, forme, pal, neige):
     for x, s in ((x0, -1), (x1, 1)):  # pignons
         q = [(x, H, z1), (x, H, z0), (x, haut - 0.12, zm)]
         a.face(q[::s], mur)
-    n = 4  # rangées de tuiles, en marches
+    if matiere == 1:
+        poutre = lambda p, q: a.tube([p, q], 0.065, 0.065, pal[12], seg=4, fin=1)
+        for x in (x0 + 0.05, 1.72, 3.28, x1 - 0.05):
+            poutre((x, 0.2, z1), (x, H, z1))
+        for y in (0.5, 1.36):
+            poutre((x0, y, z1), (1.95, y, z1)), poutre((3.05, y, z1), (x1, y, z1))
+        for s in (-1, 1):
+            poutre((2.5 + s * 2.1, 0.55, z1), (2.5 + s * 1.75, 1.34, z1))
+    elif matiere == 2:
+        for j in range(8):
+            for i in range(11):
+                x, y = x0 + 0.05 + (i + 0.5 * (j & 1)) * 0.4, 0.27 + j * 0.15
+                if x + 0.34 < x1 and alea(i, j, int(X)) > 0.45:
+                    a.face([(x, y, z1 + 0.012), (x + 0.34, y, z1 + 0.012), (x + 0.34, y + 0.11, z1 + 0.012), (x, y + 0.11, z1 + 0.012)], mix(mur, pal[8] if (i + j) % 3 else hexc('#c8745a'), 0.45), fin=1)
+    elif matiere == 3:
+        for j in range(6):
+            a.boite(x0 - 0.02, 0.24 + j * 0.21, z0, x1 + 0.02, 0.28 + j * 0.21, z1 + 0.025, mix(mur, pal[8], 0.6), fin=1)
+    n = (4, 2, 6, 4)[matiere]  # rangées de tuiles, en marches ; le chaume est épais, l'ardoise fine
     for s in (-1, 1):
         for i in range(n):
             t0, t1 = i / n, (i + 1) / n
@@ -177,7 +204,7 @@ def maison(v, vit, lum, X, Z, genre, forme, pal, neige):
             c = mix(toit, (255, 255, 255), 0.12) if i & 1 else toit
             if neige and i > 1:
                 c = hexc('#f4f9ff')
-            e, l = 0.1, 0.3
+            e, l = (0.1, 0.22, 0.06, 0.1)[matiere], 0.3
             q = [(x0 - l, yb + e, zb), (x1 + l, yb + e, zb), (x1 + l, yh + 0.02, zh), (x0 - l, yh + 0.02, zh)]
             a.face(q[::s], c)
             q = [(x0 - l, yb - 0.04, zb), (x1 + l, yb - 0.04, zb), (x1 + l, yb + e, zb), (x0 - l, yb + e, zb)]
@@ -187,7 +214,7 @@ def maison(v, vit, lum, X, Z, genre, forme, pal, neige):
                 a.face(q[:: d * s * -1], toit_f)
         q = [(x0 - 0.3, H - 0.16, zm + s * (z1 + 0.32 - zm)), (x1 + 0.3, H - 0.16, zm + s * (z1 + 0.32 - zm)), (x1 + 0.3, haut - 0.16, zm), (x0 - 0.3, haut - 0.16, zm)]
         a.face(q[::-s], toit_f, fin=1)
-    a.tube([(x0 - 0.3, haut + 0.02, zm), (x1 + 0.3, haut + 0.02, zm)], 0.1, 0.1, hexc('#f4f9ff') if neige else toit_f, seg=6)
+    a.tube([(x0 - 0.3, haut + 0.02, zm), (x1 + 0.3, haut + 0.02, zm)], 0.17 if matiere == 1 else 0.1, 0.17 if matiere == 1 else 0.1, hexc('#f4f9ff') if neige else toit_f, seg=6)
     porte(a, 2.5, z1)
     a.boite(2.0, 0, z1, 3.0, 0.05, z1 + 0.45, toit, fin=1)
     for x in (1.15, 3.85):
@@ -227,6 +254,16 @@ def maison(v, vit, lum, X, Z, genre, forme, pal, neige):
         for i in range(8):
             x = 0.5 + i * 0.5
             a.face([(x, 1.2, z1 + 0.55), (x + 0.5, 1.2, z1 + 0.55), (x + 0.5, 1.48, z1), (x, 1.48, z1)], BLANC if i & 1 else toit)
+        for x, s in ((0.45, 0), (3.95, 2)):  # deux caisses devant la vitrine
+            a.boite(x, 0, z1 + 0.12, x + 0.62, 0.32, z1 + 0.52, hexc('#b07440'))
+            for i in range(6):
+                a.sphere(x + 0.12 + i % 3 * 0.19, 0.35, z1 + 0.22 + i // 3 * 0.19, 0.095, c=hexc(('#e0604c', '#7ac04a', '#ffd04a', '#f2924c')[(i + s) % 4]), seg=5, tour=4)
+    if genre == 'C':  # un banc et deux drapeaux
+        a.boite(0.55, 0.24, z1 + 0.15, 1.5, 0.31, z1 + 0.45, BOIS).boite(0.62, 0, z1 + 0.2, 0.7, 0.24, z1 + 0.4, BOIS).boite(1.35, 0, z1 + 0.2, 1.43, 0.24, z1 + 0.4, BOIS)
+        for x in (0.7, 4.3):
+            a.tube([(x, 2.3, zm), (x, 3.7, zm)], 0.04, 0.03, BOIS, seg=5)
+            for s in (1, -1):
+                a.face([(x, 3.25, zm), (x + 0.55, 3.35, zm), (x, 3.65, zm)][::s], hexc('#f25a96'), fin=1)
     v.ajoute(a, X, 0, Z)
     vit.ajoute(w, X, 0, Z)
 
@@ -369,6 +406,35 @@ def hautes_herbes(v, x, z, k, feuille):
         brin(v, a, b, 0.45 + 0.28 * alea(k, i, 6), 0.1, feuille[1 + (i * 7 + k) % 3], (alea(k, i, 7) - 0.5) * 1.4)
 
 
+def broutille(v, x, z, ambiance, n, pal):
+    """Une petite chose au sol, au même endroit que sur les tuiles (broutille() dans tiles.py). Rend faux si rien."""
+    k = n % 6
+    pose = lambda a, b, r, h, c, y=0.0, **o: v.sphere(x + a, y, z + b, r, h, r, c, seg=6, tour=4, **o)
+    if k == 0:
+        for a, b, r in ((-0.22, 0.06, 0.1), (0.1, -0.08, 0.13), (0.08, 0.2, 0.08)):
+            pose(a, b, r, r * 0.8, mix(pal[5], PIERRE, 0.7))
+    elif k == 3 and ambiance in ('forest', 'marsh', 'day'):
+        for a, b, t in ((-0.12, 0.0, 1.0), (0.14, 0.12, 0.7)):
+            v.tube([(x + a, 0, z + b), (x + a, 0.2 * t, z + b)], 0.045 * t, 0.035 * t, hexc('#fff4e0'), seg=5)
+            pose(a, b, 0.14 * t, 0.1 * t, hexc('#e0604c'), 0.2 * t)
+            pose(a + 0.03, b + 0.09 * t, 0.03, 0.02, BLANC, 0.27 * t, fin=1)
+    elif k == 4 and ambiance in ('forest', 'marsh', 'dawn', 'day'):
+        for i in range(6):
+            a = i * 1.05
+            brin(v, x + 0.16 * np.cos(a), z + 0.12 * np.sin(a), 0.32, 0.12, pal[2] if i & 1 else pal[4], a)
+    elif ambiance == 'snow' and k == 1:
+        pose(0, 0.05, 0.24, 0.12, hexc('#f4f9ff'))
+    elif ambiance == 'sand' and k == 1:  # un os
+        v.tube([(x - 0.2, 0.05, z), (x + 0.2, 0.05, z + 0.08)], 0.04, 0.04, hexc('#f4ecd8'), seg=5)
+        pose(-0.21, -0.03, 0.06, 0.06, hexc('#f4ecd8'), 0.05), pose(0.22, 0.11, 0.06, 0.06, hexc('#f4ecd8'), 0.05)
+    elif k in (1, 2) and ambiance not in ('sand', 'lava'):
+        for i in range(4):
+            brin(v, x + 0.1 * (i - 1.5), z + 0.06 * (i & 1), 0.28 + 0.06 * (i & 1), 0.08, pal[2] if i & 1 else pal[4], i * 0.4 - 0.6)
+    else:
+        return False
+    return True
+
+
 def nenuphar(v, x, z, ambiance, k):
     if ambiance == 'snow':
         v.tube([(x, -0.12, z), (x, -0.02, z)], 0.36, 0.33, hexc('#eefaff'), seg=6)
@@ -495,10 +561,12 @@ def batit(m, dossier, no):
     def ou(x, z):
         return morceaux.setdefault((int((x + EST) // MORCEAU), int((z + NORD) // MORCEAU)), Volume())
 
-    modeles = [arbre(amb, k, feuille) for k in range(3)]
+    modeles = [arbre(amb, k, feuille) for k in range(3 if amb in ('snow', 'sand', 'lava', 'marsh') else 5)]
 
     def plante(x, z, k, t=1.0):
-        ou(x, z).ajoute(modeles[k % 3], x, 0, z, t)
+        n = k % 12  # chênes et peupliers aux mêmes endroits que sur les tuiles
+        forme = 3 if n in (5, 6) and amb != 'forest' else 4 if n == 7 else k % 3
+        ou(x, z).ajoute(modeles[forme if forme < len(modeles) else k % 3], x, 0, z, t)
         ombres.append((x - 0.75 * t, z - 0.45 * t, x + 1.15 * t, z + 0.75 * t, 1))
 
     faits = set()
@@ -521,11 +589,12 @@ def batit(m, dossier, no):
             a, b = clip(x, y), clip(x + 1, y + 1)
             if a in trees or b in trees:
                 plante(x + 1 + (alea(x, y) - 0.5) * 0.6, y + 1.05 + (alea(x, y, 2) - 0.5) * 0.5, T.h2(x, y, mi), 0.95 + 0.25 * alea(x, y, 1))
-    for x, y, c, forme in r['stamps']:
+    for x, y, c, forme, dx in r['stamps']:
         v = ou(x + 2, y + 2)
+        x += dx  # la porte tombe juste au-dessus de la case où l'on entre
         p = pals[{'H': 2, 'h': 3, 'C': 4, 'M': 5, 'A': 3, 'N': 2, 'B': 3}.get(c, 2)]
         if c in 'HhCMANB':
-            maison(v, vitres, lum, x, y, c, forme, p, amb == 'snow')
+            maison(v, vitres, lum, x, y, c, forme % 3, p, amb == 'snow', forme // 3)
             ombres.append((x + 0.3, y + 0.8, x + 5.25, y + 3.6, 0))
         elif c == 'V':
             ailes = moulin(v, vitres, lum, x, y, p)
@@ -561,6 +630,8 @@ def batit(m, dossier, no):
                 fleurs(v, x, y, k, (pal[13], pal[14], pal[15]))
             elif eau(x, y) and all(eau(x + i, y + j) for i in (-1, 0, 1) for j in (-1, 0, 1)) and k % 13 == 0:
                 nenuphar(v, X, Z, amb, k // 13)
+            elif c == '.' and (h := T.h2(x, y, 31 + mi)) % 7 == 0 and broutille(v, X, Z, amb, h // 7, pal):
+                pass
             elif c == '.' and k % 9 == 0:
                 for i in range(3):
                     brin(v, X + 0.13 * (i - 1), Z + 0.05 * (i & 1), 0.3 + 0.08 * (i & 1), 0.085, pal[2] if i & 1 else pal[4], i * 0.5 - 0.5)
@@ -632,6 +703,10 @@ TERRAINS = {
     'phare': ('#a87a50', '#c89a68', '#8a6040', '#2f4a78', 'murs'),
     'englouti': ('#3f7a8c', '#5aa0a8', '#2f5f78', '#16385a', 'algues'),
     'bibli': ('#8a5a48', '#b07a58', '#6a4238', '#3a2438', 'livres'),
+    'halte': ('#f2dcda', '#fdf2ee', '#e0b8bc', '#c8708c', 'murs'),
+    'marche': ('#8fb89c', '#b2d2b6', '#6f9a84', '#a87038', 'murs'),
+    'logis2': ('#a4704a', '#bc8a60', '#8a5a3c', '#4f7a5c', 'murs'),
+    'logis3': ('#b4947a', '#ccb096', '#9a7a64', '#a86a40', 'murs'),
     'blanc': ('#e6e6f0', '#ffffff', '#cfcfe0', '#f4f4fc', ''),
 }
 CIELS = dict(day='#a8dcf4', forest='#4a7a80', snow='#d4e6f6', dusk='#e8a0a0', dawn='#ffd8c4', sand='#f8dca0', marsh='#7a9a90', lava='#5a2a34')

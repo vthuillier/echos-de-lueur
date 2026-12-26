@@ -4,7 +4,7 @@
 #define VERSION(n) (0x4C554530 + (n))
 
 // Somme de contrôle de la sauvegarde.
-static u32 somme(const void *v, u32 n) {
+RAPIDE static u32 somme(const void *v, u32 n) {
     u32 s = 0x4C554555;
     const u8 *p = v;
     for (u32 i = 8; i < n; i++) s = (s << 5 | s >> 27) ^ p[i];
@@ -13,7 +13,7 @@ static u32 somme(const void *v, u32 n) {
 
 // Écrit la partie.
 static void sauvegarde(void) {
-    partie.magie = VERSION(6);
+    partie.magie = VERSION(8);
     partie.controle = somme(&partie, sizeof partie);
     ecrit_sauvegarde(&partie, sizeof partie);
 }
@@ -102,14 +102,53 @@ static void rattrape_histoire(void) {
     }
 }
 
+// Jusqu'à la version 7, il y avait 161 espèces : les Échos nés d'un mot occupaient les six numéros suivants.
+// Les espèces ajoutées depuis les repoussent, dans l'équipe, au Refuge et dans les bits de l'Échodex.
+#define ESPECES_V7 161
+
+static void decale_echo(Echo *m) {
+    if (m->espece >= ESPECES_V7 && m->espece < ESPECES_V7 + 6) m->espece += NB_ESPECES - ESPECES_V7;
+}
+
+static void decale_bits(u8 *bits) {
+    for (int h = 5; h >= 0; h--) {
+        int a = ESPECES_V7 + h, b = NB_ESPECES + h;
+        if (!(bits[a >> 3] >> (a & 7) & 1)) continue;
+        bits[a >> 3] &= ~(1 << (a & 7));
+        bits[b >> 3] |= 1 << (b & 7);
+    }
+}
+
+static void decale_mots(void) {
+    for (int i = 0; i < 6; i++) decale_echo(&partie.equipe[i]);
+    for (int i = 0; i < PLACES_REFUGE; i++) decale_echo(&partie.refuge[i]);
+    decale_bits(partie.vus);
+    decale_bits(partie.accordes);
+    decale_bits(partie.iris);
+}
+
 // Relit la partie, quelle que soit sa version. Rend 0 s'il n'y en a pas de valable.
 static int charge_partie(void) {
     lit_sauvegarde(&partie, sizeof partie);
-    if (partie.magie == VERSION(6) && partie.controle == somme(&partie, sizeof partie)) return 1;
+    if (partie.magie == VERSION(8) && partie.controle == somme(&partie, sizeof partie)) return 1;
+    if (partie.magie == VERSION(7) && partie.controle == somme(&partie, TAILLE_V7)) {
+        memset((u8 *)&partie + TAILLE_V7, 0, sizeof partie - TAILLE_V7);
+        decale_mots();
+        return 1;
+    }
+    if (partie.magie == VERSION(6) && partie.controle == somme(&partie, TAILLE_V6)) {
+        memset((u8 *)&partie + TAILLE_V6, 0, sizeof partie - TAILLE_V6);
+        decale_mots();
+        return 1;
+    }
     int suite = partie.controle == somme(&partie, TAILLE_V5); // la 4 et la 5 ont la même forme
     if (suite) memset((u8 *)&partie + TAILLE_V5, 0, sizeof partie - TAILLE_V5);
-    if (partie.magie == VERSION(5) && suite) return 1;
+    if (partie.magie == VERSION(5) && suite) {
+        decale_mots();
+        return 1;
+    }
     if ((partie.magie == VERSION(4) && suite) || charge_version3() || charge_version1()) {
+        decale_mots();
         rattrape_histoire();
         return 1;
     }

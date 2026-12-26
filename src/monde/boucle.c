@@ -1,6 +1,6 @@
 // La boucle principale : lit les touches et fait avancer le héros.
 
-// Bouton A : parler ou lire ce qu'il y a devant.
+// Bouton A : parler ou lire ce qu'il y a devant, ou pêcher.
 static void interagit(void) {
     vise();
     int x = HEROS.x + DX[HEROS.dir], y = HEROS.y + DY[HEROS.dir], i = entite_en(x, y);
@@ -14,10 +14,18 @@ static void interagit(void) {
             dit(carte->panneaux[k].texte);
             return;
         }
+    if (type_de_case(x, y) & 8) {
+        recentre();
+        pecher();
+    } // de l'eau : la ligne (annexe/peche.c)
 }
+
+static void premiers_mots_vivent(void); // histoire/legendes.c
+static void premiers_mots_pas(void);
 
 // Pendant qu'on se promène : les passants regardent autour d'eux, les objets brillent.
 static void vie_du_monde(void) {
+    premiers_mots_vivent();
     if (partie.carte == MAP_GREVE && image % 14 == 0) // des lumières montent de partout
         etincelle(E_ORBE + hasard(4), hasard(240), 60 + hasard(110), (int)hasard(5) - 2, -7 - (int)hasard(5),
                   0, 90);
@@ -37,6 +45,7 @@ static void vie_du_monde(void) {
 static void arrive_sur_case(int c) {
     if (++partie.pas % 10 == 0) avance_annonce(2, 0);
     suit_promesses();
+    premiers_mots_pas();
     if (c & 4) {
         recentre();
         franchit();

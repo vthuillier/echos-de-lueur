@@ -63,7 +63,7 @@ static void ev_annonces(void) {
     }
     if (partie.annonce) {
         if (annonce_reussie()) {
-            int l = plus_haut_niveau(), q = 200 + l * 25;
+            int l = plus_haut_niveau(), q = 60 + l * 6;
             static const u8 allie[] = {IT_DIAPOR, IT_GBAUME, IT_BOUFFEE, IT_SOUVENIR, IT_ENCENS};
             joue_son(SON_OBTENU);
             dit(formate("Annonce réussie : %s", texte_annonce()));
@@ -71,7 +71,7 @@ static void ev_annonces(void) {
             partie.annonces_reussies++;
             ajoute_lumens(q);
             int r = l > 40 && !hasard(3) ? IT_DIAPET : allie[hasard(5)];
-            ajoute_objet(r, 2);
+            ajoute_objet(r, 1);
             a_verifier = 1;
             dit("Au dos, quelqu'un a écrit : merci, vraiment.");
         } else {

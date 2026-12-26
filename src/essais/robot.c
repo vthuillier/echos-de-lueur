@@ -157,6 +157,15 @@ static int vers_les_herbes(void) { // va vers une carte sauvage, puis s'y promè
     return -1;
 }
 
+#ifdef NATUREL
+static int fort(void) { // niveau du plus fort de l'équipe
+    int n = 0;
+    for (int i = 0; i < partie.nb_equipe; i++)
+        if (partie.equipe[i].niveau > n) n = partie.equipe[i].niveau;
+    return n;
+}
+#endif
+
 static const u16 *t_scr;
 static int t_wait;
 
@@ -223,6 +232,9 @@ static u16 touches_robot(void) {
         perdu = 0;
         bilan[7]++;
         train = partie.equipe[0].niveau + 2;
+#ifdef NATUREL
+        train = fort() + 1;
+#endif
     }
 #ifdef NATUREL
     {
@@ -234,7 +246,20 @@ static u16 touches_robot(void) {
         for (int i = 1; i < partie.nb_equipe; i++)
             if (partie.equipe[0].niveau < partie.equipe[i].niveau && 0) {}
     }
-    if (partie.nb_equipe && partie.equipe[0].niveau < train) {
+    // comme un joueur : le plus faible devant pour s'entraîner, le plus fort devant pour l'histoire
+    if (partie.nb_equipe) {
+        int k = 0;
+        for (int i = 1; i < partie.nb_equipe; i++) {
+            int a = partie.equipe[i].niveau, b = partie.equipe[k].niveau;
+            if (a < train - 5 ? a < b : b >= train - 5 && a > b) k = i;
+        }
+        if (k) {
+            Echo z = partie.equipe[0];
+            partie.equipe[0] = partie.equipe[k];
+            partie.equipe[k] = z;
+        }
+    }
+    if (partie.nb_equipe && (partie.equipe[0].niveau < train - 5 || fort() < train)) {
         if (partie.equipe[0].pv * 2 < pv_max(&partie.equipe[0])) soigne_tout();
         int d = vers_les_herbes();
         if (d >= 0) return (1 << (d == 0 ? 7 : d == 1 ? 6 : d == 2 ? 5 : 4)) | T_B;
@@ -245,10 +270,12 @@ static u16 touches_robot(void) {
         return 0;
     }
 #ifndef NATUREL
-    if (BUTS[g].niveau && partie.nb_equipe && partie.equipe[0].niveau < BUTS[g].niveau) {
+    int faible = partie.equipe[0].niveau < BUTS[g].niveau; // seuls ceux qui se battent progressent : on suit toute l'équipe
+    for (int i = 1; i < partie.nb_equipe && i < 3; i++) faible |= partie.equipe[i].niveau < BUTS[g].niveau - 2;
+    if (BUTS[g].niveau && partie.nb_equipe && faible) {
         Echo *m = &partie.equipe[0];
         bilan[136 + g] = m->niveau;
-        *m = nouvel_echo(partie.depart * 3 + (BUTS[g].niveau >= 28 ? 2 : BUTS[g].niveau >= 14),
+        if (m->niveau < BUTS[g].niveau) *m = nouvel_echo(partie.depart * 3 + (BUTS[g].niveau >= 28 ? 2 : BUTS[g].niveau >= 14),
                          BUTS[g].niveau);
         int L = BUTS[g].niveau - 2;
         partie.equipe[1] = nouvel_echo(L >= 36 ? SP_CHAUDRONDE : L >= 16 ? SP_ORATEIGLE : SP_BAVARDEAU, L);

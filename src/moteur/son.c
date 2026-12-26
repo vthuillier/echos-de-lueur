@@ -308,58 +308,73 @@ static u32 force_de(const Note *v) {
 MEM_RAPIDE static u32 somme_son[PAR_IMAGE / 2]; // deux échantillons de 16 bits par mot
 static s16 salle[SALLE];                        // le son des dernières images, pour l'écho
 
-// Ajoute une voix, deux échantillons à la fois. Rend 0 quand elle est finie.
+// Ajoute une voix. Rend 0 quand elle est finie. ajoute_blocs, dans gba_rapide.s, avance par blocs de 8 échantillons tant que
+// la fin est loin ; autour d'elle, on regarde après chaque échantillon s'il faut reprendre la boucle.
 RAPIDE static int ajoute_voix(Note *v, u32 force) {
     const s8 *e = v->ech;
-    u32 p = v->pos, q = v->pas, fin = v->fin << 16, tour = v->boucle << 16, *s = somme_son,
-        *f = s + PAR_IMAGE / 2;
-    if (p + q * PAR_IMAGE < fin) {
-        do {
-            u32 a = e[p >> 16] * force;
-            p += q;
-            u32 b = e[p >> 16] * force;
-            p += q;
-            *s++ += a + (b << 16);
-        } while (s < f);
-    } else {
-        do {
-            u32 a = e[p >> 16] * force;
-            p += q;
-            if (p >= fin) {
-                if (!tour) return 0;
-                p -= tour;
-            }
-            u32 b = e[p >> 16] * force;
+    u32 p = v->pos, q = v->pas, fin = v->fin << 16, tour = v->boucle << 16, *s = somme_son;
+    int blocs = PAR_IMAGE / 8;
+    for (;;) {
+        int n = p + q * 8 * blocs < fin ? blocs : p + q * 8 < fin ? (int)((fin - 1 - p) / (q * 8)) : 0;
+        if (n) {
+            p = ajoute_blocs(e, p, q, force, s, n);
+            s += n * 4;
+            blocs -= n;
+            if (!blocs) break;
+        }
+        for (int k = 0; k < 4; k++) {
+            u32 a = e[p >> 16];
             p += q;
             if (p >= fin) {
                 if (!tour) return 0;
                 p -= tour;
             }
-            *s++ += a + (b << 16);
-        } while (s < f);
+            a += (u32)e[p >> 16] << 16;
+            p += q;
+            if (p >= fin) {
+                if (!tour) return 0;
+                p -= tour;
+            }
+            *s++ += a * force;
+        }
+        if (!--blocs) break;
     }
     v->pos = p;
     return 1;
 }
 
-// L'écho : trois retards qui se renvoient le son.
+// L'écho : trois retards qui se renvoient le son. On avance d'un trait jusqu'à ce que l'un d'eux revienne au début.
 RAPIDE static void ajoute_salle(int debut, int force) {
-    s16 *s = (s16 *)somme_son;
-    for (int i = debut; i < debut + PAR_IMAGE; i++) {
-        s32 a = salle[i & (SALLE - 1)], b = salle[(i + 829) & (SALLE - 1)],
-            c = salle[(i + 1373) & (SALLE - 1)];
-        s32 x = *s;
-        salle[i & (SALLE - 1)] = (x >> 1) + ((a + b) * 3 >> 3);
-        *s++ = x + ((a + b + c) * force >> 8);
+    s16 *s = (s16 *)somme_son, *f = s + PAR_IMAGE;
+    int i = debut & (SALLE - 1), j = (debut + 829) & (SALLE - 1), k = (debut + 1373) & (SALLE - 1);
+    while (s < f) {
+        int loin = i > j ? i : j, n = f - s;
+        if (k > loin) loin = k;
+        if (n > SALLE - loin) n = SALLE - loin;
+        s16 *a = salle + i, *b = salle + j, *c = salle + k;
+        i = (i + n) & (SALLE - 1);
+        j = (j + n) & (SALLE - 1);
+        k = (k + n) & (SALLE - 1);
+        do {
+            s32 x = *s, ab = *a + *b++;
+            *a++ = (x >> 1) + (ab * 3 >> 3);
+            *s++ = x + ((ab + *c++) * force >> 8);
+        } while (--n);
     }
 }
 
+// Ramène la somme à 8 bits. Quatre échantillons à la fois : la mémoire du tampon est lente.
 RAPIDE static void sort_le_son(s8 *sortie) {
     const s16 *s = (const s16 *)somme_son;
-    for (int i = 0; i < PAR_IMAGE; i++) {
-        s32 x = *s++ >> 7;
-        if (x + 128 & ~255) x = x < 0 ? -128 : 127;
-        *sortie++ = x;
+    u32 *o = (u32 *)sortie;
+    for (int i = PAR_IMAGE / 4; i; i--) {
+        u32 mot = 0;
+        for (int k = 0; k < 4; k++) {
+            s32 x = *s++ >> 7;
+            if (x + 128 & ~255) x = x < 0 ? -128 : 127;
+            mot = mot >> 8 | (u32)x << 24;
+        }
+        *o++ = mot;
     }
 }
 

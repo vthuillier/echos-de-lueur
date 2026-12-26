@@ -1,4 +1,4 @@
-"""Page guide : personnages, histoire, règles et les 161 Échos. Écrit dist/guide/ (index.html et images)."""
+"""Page guide : personnages, histoire, règles et les 175 Échos. Écrit dist/guide/ (index.html et images)."""
 
 import sys, json, zlib, struct, pathlib, html
 import numpy as np
@@ -92,7 +92,11 @@ ANGLAIS = []  # nom, description, lieu
 for i, s in enumerate(C.SPECIES):
     prev = C.SPECIES[i - 1] if i and C.SPECIES[i - 1][6] else None
     ou = SPOT.get(s[0]) or (
-        'Choix de départ, puis Jardin des Lettres'
+        'À la pêche'
+        if s[0] in C.PECHE
+        else 'Au bout d’une énigme'
+        if s[0] in C.LEGENDES
+        else 'Choix de départ, puis Jardin des Lettres'
         if i in (0, 3, 6)
         else ', '.join(where.get(s[0], {})) or (f'Évolution de {prev[0]}' if prev else '')
     )
@@ -112,7 +116,7 @@ GENS = [
         1,
         1,
         'Colombe',
-        'Savante de Brumeval. Recueille Claude, te donne ton premier Écho, récompense un Carnet bien rempli.',
+        'Savante de Brumeval. Recueille Claude, te donne ton premier Écho, récompense un Échodex bien rempli.',
         'La professeure',
     ),
     (
@@ -209,12 +213,12 @@ gens = ''.join(
 )
 chap = lambda a, b: ''.join(f'<li>{bi("h3", t)}{bi("p", x)}</li>' for t, x in CH[a:b])
 EQ = [
-    ('Pokémon', 'Écho', 'Né d’un mot sincère. 161 à trouver.'),
+    ('Pokémon', 'Écho', 'Né d’un mot sincère. 175 à trouver.'),
     ('Poké Ball', 'Diapason', 'Trois qualités : simple, d’or, étoilé.'),
     ('Centre Pokémon', 'Halte', 'Maison rose au coeur. Gratuit.'),
     ('Boîtes du PC', 'Refuge', 'Dans chaque Halte, 180 places.'),
-    ('Pokédex', 'Carnet', 'Cadeaux chez Colombe à 30, 60, 100 et 161.'),
-    ('Boutique', 'Marché', 'Toit jaune. On paie en lumens.'),
+    ('Pokédex', 'Échodex', 'Cadeaux chez Colombe à 30, 60, 100 et 161.'),
+    ('Boutique', 'Marché', 'Toit jaune. Baumes, et des livres à chaque Lueur.'),
     ('Champions et badges', 'Gardiens et Lueurs', 'Quatre dans l’acte I.'),
     ('Types', 'Humeurs', 'Six qui forment une roue, plus Neutre.'),
     ('PP', 'Souffle', '10 points, 3 reviennent par tour, plein à chaque combat.'),

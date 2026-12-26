@@ -7,11 +7,15 @@ static void decrit_la_scene(void) {
                                                         : SCENE_PLATE;
     scene.image = image;
     scene.carte = partie.carte;
-    scene.ambiance = CARTES[partie.carte].ambiance;
+    scene.ambiance = en_tour.decor ? en_tour.decor - 1 : CARTES[partie.carte].ambiance;
     scene.teinte[0] = teinte_r;
     scene.teinte[1] = teinte_v;
     scene.teinte[2] = teinte_b;
     scene.motif = motif.duree > 0;
+    scene.temps[0] = TEMPS[ciel_combat.temps].r;
+    scene.temps[1] = TEMPS[ciel_combat.temps].v;
+    scene.temps[2] = TEMPS[ciel_combat.temps].b;
+    scene.brume = ciel_combat.temps == BRUME;
     for (int i = 0; i < 2; i++) {
         scene.camps[i].elan -= scene.camps[i].elan > 0;
         scene.camps[i].choc -= scene.camps[i].choc > 0;

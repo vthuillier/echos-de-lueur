@@ -11,6 +11,7 @@ import sys
 
 import numpy as np
 
+import legendes
 from pix import hexc, png
 
 L = 256  # le décor boucle tous les 256 pixels
@@ -988,7 +989,152 @@ def feu():
     )
 
 
-TABLEAUX = [phare, lampe, mots, village, miroir, vague, blanc, arene, rive, bateau, moulin, hiver, desert, mine, lanternes, aube, feu]
+# ---------------------------------------------------------------- les six Premiers Mots
+# Un gros plan chacun : le ciel de son sanctuaire, lui en deux fois plus grand (son dessin, tools/legendes.py, refait
+# à 128 pixels avec ses propres couleurs), et derrière lui une lumière en couronne que src/cinema/ fait battre.
+PREMIER_H, PREMIER_X, PREMIER_Y = 200, 64, 60  # hauteur du tableau, coin haut gauche de la créature
+
+
+def grand_portrait(nom):
+    """La créature en 128x128, et ses quinze couleurs."""
+    m = legendes.ARTS[nom]()
+    m.w = m.h = 128
+    return m.render(zoom=2, ox=64, oy=64), m.pal[1:]
+
+
+def premier(nom, ciel, astres, sol, decor, couronne='anneaux'):
+    """ciel : cinq couleurs du haut vers le bas ; astres : deux ; sol : quatre ; decor(a, h) : ce qui lui est propre."""
+    h = PREMIER_H
+    a, b, c = Plan(h), Plan(h), Plan(h)
+    a.degrade(0, h, [1, 2, 3, 4, 5])
+    etoiles(a, 120, 80, 7, 8, sum(map(ord, nom)) % 97)
+    decor(a, h)
+    im, couleurs = grand_portrait(nom)
+    b.i[PREMIER_Y : PREMIER_Y + 128, PREMIER_X : PREMIER_X + 128] = im
+    cx, cy = PREMIER_X + 64, PREMIER_Y + 60
+    dx, dy = c.x - cx, c.y - cy
+    d = np.hypot(dx, dy)
+    if couronne == 'anneaux':  # des cercles qui s'éloignent
+        k = (d / 8).astype(int)
+        m = (k >= 5) & (k < 14) & ((d % 8) < 2.6) & (b.i == 0)
+    elif couronne == 'rayons':
+        a_ = (np.arctan2(dy, dx) / (2 * np.pi)) % 1 * 28
+        k = 1 + (d / 10).astype(int)
+        m = (d > 26) & (d < 112) & (a_.astype(int) % 2 == 0) & (1 - d / 130 > c.t * 0.9) & (b.i == 0)
+        k = np.where(m, k, 0)
+    else:  # une spirale
+        a_ = (np.arctan2(dy, dx) / (2 * np.pi)) % 1
+        u = d / 14 - a_ * 2
+        k = 1 + (d / 8).astype(int)
+        m = (d > 10) & (d < 104) & ((u % 1) < 0.24) & (b.i == 0)
+    c.i[m] = np.clip(k, 1, 14)[m]
+    return dict(
+        nom=nom.upper(),
+        plans=[a, b, c],
+        pals=[
+            pal(*ciel, '#000000', *astres, *sol),
+            [(0, 0, 0)] + list(couleurs),
+            None,
+        ],
+    )
+
+
+def _axiarque(a, h):
+    r = np.random.RandomState(11)
+    pts = [(r.randint(4, 252), r.randint(6, 130)) for _ in range(16)]
+    for p, q in zip(pts[::2], pts[1::2]):  # des constellations tracées au compas
+        a.trait([p, q], 0.5, 13)
+        for x, y in (p, q):
+            a.ovale(x, y, 1.6, 1.6, 7)
+    for rr in (100, 122):
+        d = np.abs(np.hypot(a.x - 128, a.y - 110) - rr)
+        a.ou((d < 0.7) & (a.y < 150), 14)
+    a.poly([(0, h), (0, 176), (48, 168), (208, 168), (256, 176), (256, h)], 9)
+    for x in (-96, -48, 0, 48, 96):  # les dalles en perspective
+        a.trait([(128 + x * 0.45, 168), (128 + x * 1.5, h)], 0.6, 11)
+    for y in (172, 180, 192):
+        a.rect(0, y, L, 1, 11)
+
+
+def _tourmalice(a, h):
+    for k, (y, c) in enumerate(((150, 9), (164, 10), (180, 11))):
+        a.poly([(0, h), (0, y)] + [(x, y + 12 * np.sin(x / 31 + k * 2.1)) for x in range(8, 257, 8)] + [(256, h)], c)
+    r = np.random.RandomState(12)
+    for _ in range(14):  # ce qui ne tient plus au sol
+        x, y, s = r.randint(8, 248), r.randint(10, 150), r.randint(3, 8)
+        a.poly([(x - s, y), (x, y - s * 0.8), (x + s, y + 1), (x - 1, y + s * 0.7)], 9 + r.randint(0, 3))
+        a.trait([(x - s, y), (x, y - s * 0.8)], 0.6, 12)
+
+
+def _onirelle(a, h):
+    a.ovale(128, 62, 60, 60, 13, seuil=0.25).ovale(128, 62, 54, 54, 14)
+    for x, y, r in ((106, 40, 9), (148, 84, 12), (160, 46, 5), (98, 82, 6)):
+        a.ovale(x, y, r, r * 0.9, 13)
+    for x, y, w in ((30, 120, 52), (214, 104, 60), (70, 150, 70), (200, 156, 66), (128, 176, 90)):
+        a.ovale(x, y, w, 9, 9).ovale(x - 8, y - 4, w * 0.6, 7, 10)
+    a.rect(0, 176, L, h - 176, 9)
+
+
+def _mutombre(a, h):
+    for x, w, y in ((14, 11, 60), (44, 8, 104), (214, 9, 96), (242, 12, 52)):  # les pierres levées
+        a.poly([(x - w, 176), (x - w + 3, y + 6), (x, y), (x + w - 2, y + 9), (x + w, 176)], 10)
+        a.poly([(x - w, 176), (x - w + 3, y + 6), (x, y), (x - 1, 176)], 11)
+        a.trait([(x, y + 22), (x, y + 40)], 0.6, 13)
+    a.poly([(0, h), (0, 170), (256, 170), (256, h)], 9)
+    a.ovale(128, 182, 92, 9, 10).ovale(128, 182, 80, 7, 9)
+
+
+def _cordialion(a, h):
+    for k, (y, c) in enumerate(((128, 11), (148, 10), (170, 9))):
+        a.poly([(0, h), (0, y + 14)] + [(x, y + 14 * np.sin(x / 41 + k * 1.7)) for x in range(8, 257, 8)] + [(256, h)], c)
+    for x, y, s in ((18, 150, 34), (40, 162, 24), (232, 146, 38), (206, 166, 22)):  # les sapins
+        for k in range(3):
+            yy, w = y - k * s * 0.26, s * 0.36 * (1 - k * 0.22)
+            a.poly([(x - w, yy), (x, yy - s * 0.42), (x + w, yy)], 12)
+    a.ovale(128, 190, 76, 12, 13, seuil=0.6)
+
+
+def _logorque(a, h):
+    a.ovale(44, 36, 13, 13, 14).ovale(50, 32, 12, 12, 2)
+    for k, (y, c) in enumerate(((140, 9), (154, 10), (170, 11), (186, 9))):
+        a.poly([(0, h), (0, y)] + [(x, y + (6 + k) * np.sin(x / (17 + k * 5) + k * 2)) for x in range(4, 257, 4)] + [(256, h)], c)
+        for x in range(10 + k * 17, 256, 53):
+            yy = y + (6 + k) * np.sin(x / (17 + k * 5) + k * 2)
+            a.trait([(x - 6, yy + 1), (x, yy - 1), (x + 6, yy + 1)], 0.7, 12)
+
+
+def t_axiarque():
+    return premier('Axiarque', ('#0b1030', '#121a48', '#1b2862', '#27397c', '#3a5296'), ('#ffffff', '#8fa8e8'),
+                   ('#171c40', '#242c5c', '#39447c', '#cfa14a', '#4a66b0', '#6f8cd0'), _axiarque)  # fmt: skip
+
+
+def t_tourmalice():
+    return premier('Tourmalice', ('#2a0c3c', '#4a1458', '#7c2670', '#c04a78', '#f08a6c'), ('#fff0c0', '#f0a0c0'),
+                   ('#5a2450', '#86386a', '#b4546c', '#ffd890', '#3fb0a8', '#ffe94a'), _tourmalice, 'spirale')  # fmt: skip
+
+
+def t_onirelle():
+    return premier('Onirelle', ('#0c0a2a', '#171448', '#261f6a', '#3c3090', '#5c4cb0'), ('#ffffff', '#b8a8f0'),
+                   ('#3a3278', '#5248a0', '#7468c0', '#b8acec', '#d8d0fc', '#f4f0ff'), _onirelle)  # fmt: skip
+
+
+def t_mutombre():
+    return premier('Mutombre', ('#04040c', '#080816', '#0e0e22', '#161630', '#202042'), ('#8890b8', '#484c78'),
+                   ('#0c0c1a', '#1c1c34', '#2c2c4c', '#3cc0c0', '#1c6870', '#28506c'), _mutombre)  # fmt: skip
+
+
+def t_cordialion():
+    return premier('Cordialion', ('#10122e', '#1c1c48', '#34285c', '#5c3060', '#8c3c54'), ('#fff0d0', '#c8a0b0'),
+                   ('#c8d4f0', '#8c98c4', '#5c648c', '#2a2c50', '#e8943c', '#ffc860'), _cordialion, 'rayons')  # fmt: skip
+
+
+def t_logorque():
+    return premier('Logorque', ('#061028', '#0a1c44', '#103064', '#1a4a88', '#2c6ca8'), ('#ffffff', '#80c0e0'),
+                   ('#0c2c54', '#124476', '#1a6098', '#90e4f0', '#d8f4fc', '#fff0c0'), _logorque)  # fmt: skip
+
+
+TABLEAUX = [phare, lampe, mots, village, miroir, vague, blanc, arene, rive, bateau, moulin, hiver, desert, mine, lanternes, aube, feu,
+            t_axiarque, t_tourmalice, t_onirelle, t_mutombre, t_cordialion, t_logorque]  # fmt: skip
 
 
 def apercu(t, cy=0, lum=None):

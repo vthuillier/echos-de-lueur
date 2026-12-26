@@ -77,17 +77,32 @@ typedef struct {
     const u16 *couleurs, *teintes; // celles du modèle, et les siennes
 } Combattant;
 
+// La ligne lancée à l'eau (annexe/peche.c). Les places sont en pixels de la carte.
+typedef struct {
+    u8 active, dir;
+    u8 pose;          // la canne : 0 armée, 1 tenue, 2 pliée
+    s8 bouchon;       // -1 pas encore lancé, 0 flotte, 1 à demi, 2 plongé, 3 en l'air
+    u8 fil, alerte, ombre;
+    u8 vol;           // 0 au bout de la canne, 26 tombé à l'eau
+    u8 ronds, gerbe;  // images qui restent
+    u8 saut;          // la prise vole : 1 à 31, 0 sinon
+    s16 prise;        // ce qui vole : une espèce, -1 à -3 une botte, une algue, une bouteille, -4 rien à voir
+    float x, y, ombre_x, mou;
+} Peche;
+
 #define MODELE_MOT 0x10000 // plus corps | tête << 2 | visage << 5 | ornement << 8 | dos << 11
 
 typedef struct {
     u8 genre, carte, ambiance, nb_acteurs, bulle; // bulle : numéro d'acteur + 1
     u8 combat_pret, motif;                        // décor de combat en place ; une onde de lumière passe
     u8 teinte[3];                                 // 32 : pleine lumière
+    u8 temps[3], brume; // au combat, la couleur du temps qu'il fait, sur 32 ; et si tout pâlit
     float vue_x, vue_y;
     s16 cap_x, cap_y; // où le héros se tourne quand il marche au stick ; 0, 0 : selon sa direction
     u32 image;
     Acteur acteurs[18];
     Combattant camps[2];
+    Peche peche;
     Combattant dessins[16]; // l'Écho vu de face que contient chaque bloc de 64 tuiles, à montrer en volume
     u8 regard, regard_duree; // en combat, la caméra se tourne vers ce camp (1 ou 2), le temps donné
     u16 lumiere_choc;
@@ -108,10 +123,16 @@ enum { RELIEF_TABLEAU, RELIEF_MONDE, RELIEF_COMBAT, RELIEF_MENU };
 extern u8 relief; // ce qu'on regarde : la 3DS en déduit la profondeur de chaque plan
 #endif
 void console_init(void);
+#ifdef PETITE_CONSOLE // écrites à la main dans gba_rapide.s
+void remplit_mots(u32 *ou, u32 valeur, u32 combien);
+u32 ajoute_blocs(const s8 *son, u32 pos, u32 pas, u32 force, u32 *somme, u32 blocs);
+#endif
 void console_image(void); // affiche puis attend l'image suivante
 void charge_decor(const u32 *src, u32 words);
 void charge_decor_en(u32 tile, const u32 *src, u32 words);
 void charge_sprites(u32 tile, const u32 *src, u32 words);
+void charge_sprites_avec(u32 tile, const u32 *src, u32 words); // la même chose, mais visible en même temps que la
+                                                               // prochaine image. src doit rester en mémoire
 void son_console(s8 *sortie); // écrite par moteur/son.c, appelée par la console : 304 échantillons
 void ecrit_sauvegarde(const void *p, u32 n);
 void lit_sauvegarde(void *p, u32 n);

@@ -8,7 +8,7 @@ static void ev_papa(void) {
         leve(FL_PAPA);
         dit("PAPA|Alors tu pars pour de vrai. Prends ça. Et appelle-moi si tu as un doute. Surtout si tu as "
             "un doute.");
-        donne(IT_BAUME, 3);
+        donne(IT_BAUME, 1);
     } else {
         dit("PAPA|Tu as l'air crevé. Allez, dix minutes sur le canapé.");
         soigne_en_scene();
@@ -18,14 +18,14 @@ static void ev_papa(void) {
 }
 
 // Cadeaux de Colombe selon le nombre d'espèces accordées.
-static int cadeau_carnet(void) { // cadeaux du Carnet
+static int cadeau_carnet(void) { // cadeaux de l'Échodex
 
     static const struct {
         u8 n, f, it, q;
-    } G[] = {{30, FL_DX1, IT_DIAPOR, 10},
-             {60, FL_DX2, IT_SBAUME, 10},
-             {100, FL_DX3, IT_DIAPET, 10},
-             {NB_ESPECES, FL_DX4, IT_INFUS, 20}};
+    } G[] = {{30, FL_DX1, IT_DIAPOR, 3},
+             {60, FL_DX2, IT_ECLAT, 1},
+             {100, FL_DX3, IT_THE, 1},
+             {161, FL_DX4, IT_INFUS, 3}}; // 161 : les Échos des eaux et les Premiers Mots restent en plus
 
     int c = 0;
     for (int i = 0; i < NB_ESPECES; i++) c += partie.accordes[i >> 3] >> (i & 7) & 1;
@@ -35,13 +35,13 @@ static int cadeau_carnet(void) { // cadeaux du Carnet
             dit(formate("COLOMBE|%d Échos accordés ! Montre, montre ! Tu mérites bien ceci.", c));
             donne(G[i].it, G[i].q);
             if (i == 3)
-                dit("COLOMBE|Le Carnet est complet, @. Tous ces mots, et quelqu'un pour écouter chacun "
+                dit("COLOMBE|Tu l'as fait, @. Tous ces mots, et quelqu'un pour écouter chacun "
                     "d'eux. C'était mon rêve de gamine.");
             return 1;
         }
     for (int i = 0; i < 4; i++)
         if (c < G[i].n) {
-            dit(formate("COLOMBE|Ton Carnet compte %d Échos. À %d, j'aurai un cadeau pour toi.", c, G[i].n));
+            dit(formate("COLOMBE|Ton Échodex compte %d Échos. À %d, j'aurai un cadeau pour toi.", c, G[i].n));
             break;
         }
     return 0;
@@ -50,7 +50,7 @@ static int cadeau_carnet(void) { // cadeaux du Carnet
 static void ev_colombe(void) {
     if (drapeau(FL_FIN)) {
         if (cadeau_carnet()) return;
-        dit("COLOMBE|Trois nuits que je dors sans bouchons d'oreilles. Ton Carnet, il avance ? Il reste "
+        dit("COLOMBE|Trois nuits que je dors sans bouchons d'oreilles. Ton Échodex, il avance ? Il reste "
             "sûrement des Échos que personne n'a jamais écoutés.");
         return;
     }
@@ -127,7 +127,7 @@ static void ev_colombe(void) {
     leve(FL_STARTER);
     joue_son(SON_OBTENU);
     dit(formate("%s te suit désormais !", ESPECES[s * 3].nom));
-    partie.objets[IT_DIAP] += 5;
+    nombre_de(IT_DIAP) += 5;
     joue_son(SON_OBTENU);
     dit("COLOMBE|Et voici cinq Diapasons. Face à un Écho sauvage fatigué, fais-en sonner un. S'il est "
         "d'accord, il viendra. S'il refuse, on n'insiste pas... enfin, pas trop.");
@@ -171,7 +171,8 @@ static void ev_halte_tip(void) {
     static const char *const T[] = {
         "Le Souffle remonte de 3 points par tour. Alterne une grosse capacité et une petite, tu ne seras "
         "jamais à sec.",
-        "Toute l'équipe apprend, même ceux qui restent sur le banc. Moitié moins vite, mais quand même.",
+        "Seuls ceux qui se battent apprennent. Pour faire grandir un petit nouveau, envoie-le d'abord, puis "
+        "change-le. Ou donne-lui un Grelot d'écoute.",
         "Un Écho troublé ou usé s'accorde plus facilement. C'est un peu triste, dit comme ça.",
         "Fort ou Faible, à côté de la puissance : c'est l'avis de Claude sur la roue des humeurs. Il se "
         "trompe rarement là-dessus."};
@@ -180,6 +181,9 @@ static void ev_halte_tip(void) {
 
 static void ev_marche(void) {
     dit("Bienvenue au Marché ! Ici on accepte les lumens, pas les compliments.");
+    static u8 explique; // une fois suffit
+    if (!explique) dit("Ton sac déborde ? Je rachète aussi, à moitié prix. Appuie sur SELECT.");
+    explique = 1;
     menu_marche();
     recharge_monde();
     dessine_monde();
@@ -199,7 +203,7 @@ static void ev_gift(void) {
     }
     dit("Personne ne vient jamais me demander comment je vais. Toi, tu es entré. Tiens.");
     leve(FL_GIFT);
-    donne(IT_DIAPOR, 2);
+    donne(IT_DIAPOR, 1);
 }
 
 static void ev_gate_port(void) {
@@ -236,7 +240,7 @@ static void ev_isidore(void) {
             "rêvé cette ville, de l'autre côté de l'eau.");
         dit("ISIDORE|Elle écrit : « Viens dîner, imbécile. » C'est bien elle. Prends ceci, je n'ai rien de "
             "plus précieux sous la main.");
-        donne(IT_DIAPET, 3);
+        donne(IT_DIAPET, 1);
         return;
     }
     if (drapeau(FL_L1)) {
@@ -339,11 +343,11 @@ static void ev_malade(void) {
         dit("CLAUDE|Il a surtout besoin d'un soin, même s'il réclame autre chose. Je ne suis pas médecin, "
             "mais Baptiste l'est : il a laissé une note, « un Baume, puis du repos ».");
     if (!r) {
-        if (!partie.objets[IT_BAUME]) {
+        if (!nombre_de(IT_BAUME)) {
             dit("Tu n'as pas de Baume. Le Marché en vend.");
             return;
         }
-        partie.objets[IT_BAUME]--;
+        nombre_de(IT_BAUME)--;
         leve(FL_MALADE);
         joue_son(SON_SOIN);
         dit("Il fait la grimace... puis il sourit et s'endort.");
@@ -411,9 +415,9 @@ static void ev_camp(void) {
         dit("COLOMBE|Je reste un peu. La vue est belle maintenant que c'est allumé.");
     } else if (!drapeau(FL_CAMP)) {
         leve(FL_CAMP);
-        dit("COLOMBE|Tu croyais que j'allais rater ça ? J'ai monté un camp. Soupe, couvertures, et trois "
-            "Souvenirs au cas où.");
-        donne(IT_SOUVENIR, 3);
+        dit("COLOMBE|Tu croyais que j'allais rater ça ? J'ai monté un camp. Soupe, couvertures, et un "
+            "Souvenir au cas où.");
+        donne(IT_SOUVENIR, 1);
     }
     if (oui("COLOMBE|Je soigne tout le monde ?")) {
         soigne_en_scene();

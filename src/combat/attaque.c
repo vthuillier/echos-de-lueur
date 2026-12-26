@@ -1,5 +1,7 @@
 // Une attaque, du choix de l'adversaire jusqu'aux dégâts et aux effets.
 
+static u8 tours_passes; // voir combat/capture.c
+
 // Capacité choisie par l'adversaire. smart : 0 distrait, 1 sensé, 2 malin.
 static int meilleure_capacite(Camp *a, Camp *d, int smart) {
     int b = -1, bs = -1;
@@ -15,6 +17,7 @@ static int meilleure_capacite(Camp *a, Camp *d, int smart) {
                 : (v->effet == EF_HEAL ? (a->echo->pv * 3 < pv_max(a->echo) ? 120 : 0)
                    : (a->attaque || a->defense || d->trouble || d->usure || d->attaque || d->defense) ? 8
                                                                                                       : 42);
+        if (v->puissance) s = s * force_du_temps(t) / 100;
         s += hasard(smart > 1 ? 8 : smart ? 22 : 70);
         if (s > bs) bs = s, b = k;
     }
@@ -58,7 +61,8 @@ static void attaque(Camp *a, Camp *d, int k) {
             images_combat(1);
         }
     a->x = o;
-    if (hasard(100) >= v->precision) {
+    if ((int)hasard(100) >=
+        v->precision + (porte(a->echo, IT_LOUPE) ? 10 : 0) - (ciel_combat.temps == SABLE ? 5 : 0)) {
         joue_son(SON_RATE);
         message("Raté !");
         return;
@@ -76,12 +80,21 @@ static void attaque(Camp *a, Camp *d, int k) {
         dm = dm * (e == 3 ? 3 : e == 1 ? 1 : 2) / 2;
         if (e == 1) dm += dm / 5;
         if (humeur == ESPECES[a->echo->espece].type) dm = dm * 5 / 4;
+        dm = dm * force_du_temps(humeur) / 100;
         dm = dm * (85 + hasard(16)) / 100;
         if (d->de_dos && !partie.difficulte) dm = dm * 3 / 4;
-        int cr = !hasard(16);
+        if (porte(a->echo, IT_EMBLEME + humeur)) dm = dm * 6 / 5; // six objets, dans l'ordre des humeurs
+        if (porte(a->echo, IT_GANT)) dm = dm * 11 / 10;
+        if (porte(d->echo, IT_ECHARPE)) dm = dm * 7 / 8;
+        if (en_tour.actif) dm = dm * (10 + (a->de_dos ? en_tour.plus : -en_tour.moins)) / 10; // les faveurs
+        // dans la Tour, un duel qui s'éternise finit toujours : deux soigneurs ne se répondront pas sans fin
+        if (en_tour.actif && tours_passes > 20) dm = dm * (tours_passes - 10) / 10;
+        int cr = !hasard(chances_critique(porte(a->echo, IT_TREFLE) ? 8 : 16));
+        if (ciel_combat.temps == BRUME) cr = 0;
         if (cr) dm = dm * 3 / 2;
         if (dm < 1) dm = 1;
-        int h0 = d->echo->pv;
+        int h0 = d->echo->pv, tient = porte(d->echo, IT_RUBAN) && h0 > 1 && h0 == pv_max(d->echo) && dm >= h0;
+        if (tient) dm = h0 - 1;
         d->echo->pv = h0 > dm ? h0 - dm : 0;
         h0 -= d->echo->pv;
         joue_son(cr || e == 3 ? SON_FRACAS : SON_COUP);
@@ -102,8 +115,10 @@ static void attaque(Camp *a, Camp *d, int k) {
         if (cr) message("Coup critique !");
         if (e == 3) message("C'est très efficace !");
         if (e == 1) message("Ce n'est pas très efficace...");
+        if (tient) message(formate("%s tient bon, grâce à son ruban !", dn));
         if (v->effet == EF_DRAIN && a->echo->pv < pv_max(a->echo)) {
-            int x = pv_max(a->echo), h = a->echo->pv + h0 / 2 + 1;
+            int x = pv_max(a->echo), // le soleil soigne un peu mieux
+                h = a->echo->pv + (ciel_combat.temps == SOLEIL ? h0 * 5 / 8 : h0 / 2) + 1;
             a->echo->pv = h > x ? x : h;
             joue_son(SON_SOIN);
             anime_pv(a);
@@ -139,7 +154,9 @@ static void attaque(Camp *a, Camp *d, int k) {
             message(formate("La Défense de %s baisse !", dn));
             break;
         case EF_TROUBLE:
-            if (!d->trouble) {
+            if (porte(d->echo, IT_BONNET))
+                message(formate("Son bonnet protège %s.", dn));
+            else if (!d->trouble) {
                 d->trouble = 2 + hasard(3);
                 joue_son(SON_BAISSE);
                 affiche_etats();
@@ -148,7 +165,9 @@ static void attaque(Camp *a, Camp *d, int k) {
                 message("Sans effet.");
             break;
         case EF_USURE:
-            if (!d->usure) {
+            if (porte(d->echo, IT_CAPE))
+                message(formate("Sa cape protège %s.", dn));
+            else if (!d->usure) {
                 d->usure = 1;
                 joue_son(SON_BAISSE);
                 affiche_etats();
@@ -162,7 +181,7 @@ static void attaque(Camp *a, Camp *d, int k) {
             message(formate("%s perd du Souffle !", dn));
             break;
         case EF_HEAL: {
-            int h = a->echo->pv + pv_max(a->echo) * 2 / 5, x = pv_max(a->echo);
+            int x = pv_max(a->echo), h = a->echo->pv + (ciel_combat.temps == SOLEIL ? x / 2 : x * 2 / 5);
             a->echo->pv = h > x ? x : h;
             joue_son(SON_SOIN);
             fleches(a, 1);

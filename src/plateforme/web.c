@@ -34,6 +34,8 @@ void charge_decor_en(u32 t, const u32 *s, u32 n) { memcpy(bgt + t * 8, s, n * 4)
 
 void charge_sprites(u32 t, const u32 *s, u32 n) { memcpy(obt + t * 8, s, n * 4); }
 
+void charge_sprites_avec(u32 t, const u32 *s, u32 n) { charge_sprites(t, s, n); } // rien ne s'affiche avant console_image
+
 void ecrit_sauvegarde(const void *p, u32 n) { js_save(p, n); }
 
 void lit_sauvegarde(void *p, u32 n) { js_load(p, n); }

@@ -15,7 +15,7 @@ u8 lumiere;
 s8 voile;
 MEM_RAPIDE Sprite sprites[NB_SPRITES];
 u16 touches;
-MEM_RAPIDE static u16 palout[512];
+AL static u16 palout[512]; // la palette pendant un fondu
 AL static u16 oam[512];
 __attribute__((used)) static const char save_id[] __attribute__((aligned(4))) = "SRAM_V113\0\0";
 extern void isr(void);
@@ -30,9 +30,34 @@ void charge_decor(const u32 *s, u32 n) { dma(s, VRAM, n); }
 
 void charge_decor_en(u32 t, const u32 *s, u32 n) { dma(s, VRAM + t * 32, n); }
 
-void charge_sprites(u32 t, const u32 *s, u32 n) { dma(s, VRAM + 0x10000 + t * 32, n); }
+// Dessins de sprites en attente. La mémoire vidéo change tout de suite, la place et le sens des sprites seulement à
+// l'image suivante : sans attendre, un personnage montre pendant une image son nouveau dessin à son ancienne place.
+#define ATTENTE_MAX 24
+static struct {
+    const u32 *s;
+    u16 t, n;
+} attente[ATTENTE_MAX];
+static u8 en_attente;
+
+static void charge_attente(void) {
+    for (int i = 0; i < en_attente; i++) dma(attente[i].s, VRAM + 0x10000 + attente[i].t * 32, attente[i].n);
+    en_attente = 0;
+}
+
+void charge_sprites(u32 t, const u32 *s, u32 n) {
+    charge_attente(); // l'ordre des demandes est respecté
+    dma(s, VRAM + 0x10000 + t * 32, n);
+}
+
+void charge_sprites_avec(u32 t, const u32 *s, u32 n) {
+    if (en_attente == ATTENTE_MAX) charge_attente();
+    attente[en_attente].s = s;
+    attente[en_attente].t = t;
+    attente[en_attente++].n = n;
+}
 
 void console_init(void) {
+    for (int i = 0; i < 128; i++) oam[i * 4] = 0x200;
     R16(0x204) = 0x4317;
     R16(0) = 0x80;
     for (u32 i = 0; i < 600; i++) ((volatile u16 *)(VRAM + 0xF800))[i + (i / 30) * 2] = i | 0xF000;
@@ -50,6 +75,10 @@ void console_init(void) {
     R16(0x200) = 5;
     R16(0x208) = 1;
     __asm__ volatile("swi 5" ::: "r0", "r1", "r2", "r3", "memory");
+    // L'horloge du son part six lignes après la fin de l'écran, pas en même temps. Elle réclame 16 échantillons toutes
+    // les 12 lignes, toujours au même endroit de l'image : partie avec l'interruption, sa demande tombait juste au moment
+    // où le tampon est relancé. Au moindre retard, 16 échantillons se répétaient ou se perdaient, et le son grésillait.
+    while (R16(6) != 166) {}
     R16(0x102) = 0x80;
 }
 
@@ -86,41 +115,37 @@ __attribute__((used)) void interruption(u32 causes) {
         while (images_pretes <= AVANCE) prepare_son();
 }
 
-RAPIDE static u32 mixc(u32 c, s32 f) {
-    u32 r = c & 31, g = (c >> 5) & 31, b = (c >> 10) & 31;
-    if (f > 0) {
-        r = r * (16 - f) >> 4;
-        g = g * (16 - f) >> 4;
-        b = b * (16 - f) >> 4;
-    } else {
-        r += (31 - r) * -f >> 4;
-        g += (31 - g) * -f >> 4;
-        b += (31 - b) * -f >> 4;
+// Rapproche les couleurs du noir (f > 0) ou du blanc. Le rouge et le bleu, éloignés, se calculent ensemble.
+RAPIDE static void melange_palette(s32 f) {
+    u32 k = f > 0 ? 16 - f : -f, blanc = f > 0 ? 0 : 0x7FFF;
+    for (int i = 0; i < 512; i++) {
+        u32 c = palette[i], n = c ^ blanc; // vers le blanc : on ajoute une part de ce qui manque
+        n = ((n & 0x7C1F) * k >> 4 & 0x7C1F) | ((n & 0x3E0) * k >> 4 & 0x3E0);
+        palout[i] = blanc ? (c & 0x7FFF) + n : n;
     }
-    return r | g << 5 | b << 10;
 }
 
 RAPIDE static void prepare(void) {
     static const u16 shp[4] = {0, 0x8000, 0, 0}, siz[4] = {0x4000, 0x8000, 0x8000, 0xC000};
-    for (int i = 0; i < 128; i++) oam[i * 4] = 0x200;
     for (int i = 0; i < NB_SPRITES; i++) {
         Sprite *s = &sprites[i];
-        if (!s->actif || s->x <= -64 || s->x >= 240 || s->y <= -64 || s->y >= 160) continue;
+        if (!s->actif || s->x <= -64 || s->x >= 240 || s->y <= -64 || s->y >= 160) {
+            oam[i * 4] = 0x200;
+            continue;
+        }
         oam[i * 4] = (s->y & 255) | shp[s->taille] | (s->actif == 2 ? 0x400 : 0);
         oam[i * 4 + 1] = (s->x & 511) | siz[s->taille] | (s->miroir ? 0x1000 : 0);
         oam[i * 4 + 2] = s->tuile | (s->priorite << 10) | (s->pal << 12);
     }
-    if (fondu)
-        for (int i = 0; i < 512; i++) palout[i] = mixc(palette[i], fondu);
-    else
-        memcpy(palout, palette, 1024);
+    if (fondu) melange_palette(fondu);
 }
 
 void console_image(void) {
     prepare();
     __asm__ volatile("swi 5" ::: "r0", "r1", "r2", "r3", "memory");
-    dma(palout, 0x05000000, 256);
+    dma(fondu ? palout : palette, 0x05000000, 256);
     dma(oam, 0x07000000, 256);
+    charge_attente();
     for (int i = 0; i < 3; i++) { // le plan 0 est derrière : c'est le dernier calque de la console
         R16(0x1C - i * 4) = decalage_x + ecart_x[i];
         R16(0x1E - i * 4) = decalage_y + ecart_y[i];
@@ -141,7 +166,7 @@ void console_image(void) {
     touches = ~R16(0x130) & 0x3FF;
 }
 
-void ecrit_sauvegarde(const void *p, u32 n) {
+RAPIDE void ecrit_sauvegarde(const void *p, u32 n) {
     for (u32 i = 0; i < n; i++) ((volatile u8 *)0x0E000000)[i] = ((const u8 *)p)[i];
 }
 
@@ -149,40 +174,7 @@ void lit_sauvegarde(void *p, u32 n) {
     for (u32 i = 0; i < n; i++) ((u8 *)p)[i] = ((volatile u8 *)0x0E000000)[i];
 }
 
-__attribute__((used)) RAPIDE void *memcpy(void *d, const void *s, __SIZE_TYPE__ n) {
-    if (!(((u32)d | (u32)s | n) & 3)) {
-        volatile u32 *a = d;
-        const u32 *b = s;
-        for (n >>= 2; n; n--) *a++ = *b++;
-    } else {
-        volatile u8 *a = d;
-        const u8 *b = s;
-        while (n--) *a++ = *b++;
-    }
-    return d;
-}
-
-__attribute__((used)) RAPIDE void *memset(void *d, int c, __SIZE_TYPE__ n) {
-    if (!(((u32)d | n) & 3)) {
-        volatile u32 *w = d;
-        u32 v = (c & 255) * 0x01010101u;
-        for (n >>= 2; n >= 8; n -= 8, w += 8) {
-            w[0] = v;
-            w[1] = v;
-            w[2] = v;
-            w[3] = v;
-            w[4] = v;
-            w[5] = v;
-            w[6] = v;
-            w[7] = v;
-        }
-        while (n--) *w++ = v;
-        return d;
-    }
-    volatile u8 *a = d;
-    while (n--) *a++ = c;
-    return d;
-}
+// memcpy, memset et les divisions sont dans gba_rapide.s
 
 __attribute__((used)) void __aeabi_memcpy(void *d, const void *s, u32 n) { memcpy(d, s, n); }
 

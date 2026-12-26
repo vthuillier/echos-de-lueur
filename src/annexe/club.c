@@ -24,7 +24,7 @@ static void equipe_du_club(Dresseur *t, int n) {
     for (int i = 0; i < t->n; i++) {
         int sp;
         do sp = hasard(NB_ESPECES);
-        while (ESPECES[sp].facilite <= 45 || (sp && ESPECES[sp - 1].evolue_a));
+        while (ESPECES[sp].facilite <= 45 || est_legendaire(sp) || (sp && ESPECES[sp - 1].evolue_a));
         int l = lv - (i < t->n - 1 ? hasard(3) : 0);
         if (l < 5) l = 5;
         t->equipe[i].espece = forme_adulte(sp, l);
@@ -69,7 +69,7 @@ static void ev_club(void) {
             static const u8 G[] = {IT_DIAPOR, IT_SBAUME, IT_DIAPET, IT_INFUS};
             int g = n / 5 - 1;
             dit(formate("REFLET|%d de suite ! Ça mérite quelque chose.", n));
-            ajoute_objet(G[g > 3 ? 3 : g], 3);
+            ajoute_objet(G[g > 3 ? 3 : g], 1);
         }
         if (n % 3 == 0) {
             soigne_tout();

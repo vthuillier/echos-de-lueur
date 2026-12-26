@@ -32,7 +32,7 @@ BANNERTOOL = OUTILS / "3ds/cia/bannertool/bannertool"
 BANNERTOOL_SOURCE = (
     "https://github.com/carstene1ns/3ds-bannertool/releases/download/1.2.3/bannertool-1.2.3.tar.gz"
 )
-VERSION_CIA = "1024"  # 1.0.0 ; à augmenter à chaque version installée
+VERSION_CIA = "1040"  # 1.1.0 ; à augmenter à chaque version installée
 GBAFIX_SOURCE = "https://raw.githubusercontent.com/devkitPro/gba-tools/master/src/gbafix.c"
 
 ESSAI = "--test" in sys.argv
@@ -57,9 +57,9 @@ def zig(*arguments):
 def installe_outils():
     if not PYTHON.exists():
         lance(sys.executable, "-m", "venv", OUTILS / "venv")
-        lance(PYTHON, "-m", "pip", "-q", "install", "ziglang", "numpy")
+        lance(PYTHON, "-m", "pip", "-q", "install", "ziglang==0.17.1", "numpy==2.5.5")
     if not WASM_OPT.exists():
-        subprocess.run("npm --prefix .toolchain/node install binaryen", shell=True, check=True)
+        subprocess.run("npm --prefix .toolchain/node install binaryen@134.0.0", shell=True, check=True)
 
 
 def prepare_sources():
@@ -100,8 +100,10 @@ def construit_gba():
     zig("cc", *cible, *OPTIONS_C, "-o", "build/gba.o", f"{SRC}/plateforme/gba.c")
     zig("cc", "-target", "arm-freestanding-eabi", "-mcpu=arm7tdmi", "-c", "-o", "build/crt0.o",
         "src/plateforme/crt0.s")  # fmt: skip
+    zig("cc", "-target", "arm-freestanding-eabi", "-mcpu=arm7tdmi", "-c", "-o", "build/gba_rapide.o",
+        "src/plateforme/gba_rapide.s")  # fmt: skip
     zig("ld.lld", "-T", "src/plateforme/gba.ld", "-o", "build/game.elf",
-        "build/crt0.o", "build/main.o", "build/gba.o")  # fmt: skip
+        "build/crt0.o", "build/gba_rapide.o", "build/main.o", "build/gba.o")  # fmt: skip
     zig("objcopy", "-O", "binary", "build/game.elf", "build/game.gba")
     # La vraie console refuse une ROM sans en-tête valide : gbafix (devkitPro) l'écrit.
     if not GBAFIX.exists():

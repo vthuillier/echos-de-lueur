@@ -55,7 +55,7 @@ static void rend_brouillons(void) {
         "Brumeval, "
         "Noé : « assez bien » pour quoi, et aux yeux de qui ? On en parle là-haut, si tu veux.");
     dit("NOÉ|... C'est la première fois qu'on me répond par une question, et que ça m'aide.");
-    donne(IT_DIAPOR, 5);
+    donne(IT_PAGE, 1);
 }
 
 // ---------------------------------------------------------------- les pages blanches

@@ -78,16 +78,27 @@ static void menu_guide(void) {
                 "reviennent à chaque tour. Garde les grosses pour le bon moment.");
             dit("CLAUDE|Il n'y a pas de réserve qui s'épuise : au combat suivant, ton Souffle est plein. "
                 "Utiliser une capacité de la même humeur que ton Écho la rend plus forte.");
+            dit("CLAUDE|Le temps suit les combats. Il renforce une humeur, et affaiblit celle d'en face sur la "
+                "roue. La Girouette appelle celui de ton Écho, pour cinq tours.");
         }
         if (r == 2) {
             dit("CLAUDE|Affaiblis un Écho sauvage dans l'herbe, puis Sac, Diapason. Moins il a de PV, plus "
                 "il accepte. Troublé ou usé, encore plus.");
             dit("CLAUDE|Ton équipe compte six Échos. Les suivants t'attendent au Refuge, dans n'importe "
                 "quelle Halte, la maison rose au coeur.");
+            dit("CLAUDE|Certains Échos ne vivent que dans l'eau. Un pêcheur de Port-Question, après ta première "
+                "Lueur, a une canne à donner. Face à l'eau, presse A.");
         }
         if (r == 3) {
-            dit("CLAUDE|Gagner donne de l'expérience à toute l'équipe, même au banc. À certains niveaux, un "
-                "Écho apprend une capacité ou se transforme.");
+            dit("CLAUDE|Seuls les Échos qui se battent gagnent de l'expérience. À certains niveaux, ils "
+                "apprennent une capacité ou se transforment.");
+            dit("CLAUDE|Le Marché vend aussi des livres, qui enseignent une capacité, et l'Éclat d'éveil, qui "
+                "fait évoluer plus tôt. Il s'agrandit à chaque Lueur.");
+            dit("CLAUDE|Chaque Écho peut garder un objet sur lui : Sac, rayon À donner. Gauche et droite changent "
+                "de rayon.");
+            if (drapeau(FL_FIN))
+                dit("CLAUDE|À la Tour Miroir, en bas à gauche, un escalier descend vers la Tour sans fin. On y "
+                    "monte à trois, et on n'y perd rien.");
             dit("CLAUDE|Bloqué contre quelqu'un ? Change l'ordre dans Équipe, cherche une humeur Forte, ou "
                 "gagne deux niveaux dans l'herbe. Et demande-moi où aller, je sais le niveau conseillé.");
         }
@@ -224,5 +235,5 @@ static const char *conseil_acte2(void) {
                ? "Colombe t'attend au bout du ponton. Prends le temps de dire bonsoir à tout le monde."
                : "On a tout vécu, ou presque. Des Échos rares se cachent encore : au jardin, "
                  "sur la crête, dans le bois, à la Bibliothèque et dans le Blanc. Et Colombe "
-                 "récompense un Carnet bien rempli.";
+                 "récompense un Échodex bien rempli.";
 }

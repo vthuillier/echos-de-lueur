@@ -128,7 +128,7 @@ static void ev_shera(void) {
     dit("SHÉRA|Palimpseste est à l'est. Une ville sans noms. On ne s'y arrête plus : comment dire bonjour à "
         "quelqu'un qui n'a "
         "pas de nom ? Toi, tu trouveras.");
-    donne(IT_DIAPET, 3);
+    donne(IT_DIAPET, 1);
 }
 
 // ---------------------------------------------------------------- Quarante-Barques
@@ -219,7 +219,7 @@ static void ev_corentin(void) {
         "savoir à qui elle était. Rends-la à sa femme.");
     joue_son(SON_OBTENU);
     dit("Tu reçois : la casquette d'Élias !");
-    donne(IT_SBAUME, 5);
+    donne(IT_SBAUME, 1);
     dit("CLAUDE|Ambre voulait qu'ils dorment mieux. Ils dormaient, oui. Mais ils ne savaient plus vers quoi "
         "ramer. La route "
         "du volcan est au nord.");

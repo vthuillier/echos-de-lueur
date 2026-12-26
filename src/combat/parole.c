@@ -18,6 +18,21 @@ static int confiance_requise(const Echo *m) {
     return f >= 100 ? 3 : f >= 50 ? 4 : 5;
 }
 
+// Les Premiers Mots ne se comportent comme personne : leurs attitudes, dans l'ordre des humeurs puis des besoins.
+static const char *const ATTITUDES_MOTS[6][4] = {
+    {"%s déroule un long raisonnement.", "%s doute de lui, un instant.", "%s guette ta question.",
+     "%s cherche la faille dans une blague."},
+    {"%s dit le contraire de ce qu'il pense.", "%s tournoie, pris de vertige.", "%s propose : et si... ?",
+     "%s se noue en riant."},
+    {"%s raconte un rêve, les yeux clos.", "%s frissonne, au bord du réveil.", "%s attend qu'on rêve avec lui.",
+     "%s joue avec une étoile."},
+    {"%s ne dit rien. Il est là.", "%s recule devant le bruit.", "%s désigne sa bouche close.",
+     "%s hausse une épaule de pierre."},
+    {"%s ronronne et se confie.", "%s cherche si tu vas rester.", "%s incline sa crinière vers toi.",
+     "%s tape le sol de la queue."},
+    {"%s chante très longuement.", "%s replonge à demi.", "%s attend ta réponse, l'oeil vif.",
+     "%s t'éclabousse exprès."}};
+
 // Ce que montre un Écho selon son besoin. C'est l'indice que le joueur doit lire.
 static const char *attitude(int besoin) {
     static const char *const A[4][3] = {
@@ -27,6 +42,7 @@ static const char *attitude(int besoin) {
         {"%s penche la tête, intrigué.", "%s te montre son trésor, tout fier.",
          "%s attend visiblement qu'on lui demande."},
         {"%s te fait une grimace.", "%s sautille sur place.", "%s se retient de pouffer."}};
+    if (premier_mot_en_combat) return formate(ATTITUDES_MOTS[premier_mot_en_combat - 1][besoin], nom_de(adverse.echo));
     return formate(A[besoin][hasard(3)], nom_de(adverse.echo));
 }
 

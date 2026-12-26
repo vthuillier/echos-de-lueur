@@ -10,8 +10,9 @@ static void recoit_lueur(int f, const char *n) {
 
 // Donne un objet, avec l'annonce.
 static void donne(int it, int q) {
-    partie.objets[it] += q;
+    nombre_de(it) = nombre_de(it) + q > 99 ? 99 : nombre_de(it) + q;
     joue_son(SON_OBTENU);
+    objet_montre = it;
     dit(formate("Tu reçois : %s x%d !", OBJETS[it].nom, q));
 }
 

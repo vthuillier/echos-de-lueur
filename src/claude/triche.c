@@ -2,8 +2,8 @@
 
 // Ajoute un objet, 99 au plus.
 static void ajoute_objet(int it, int q) {
-    int n = partie.objets[it] + q;
-    partie.objets[it] = n > 99 ? 99 : n;
+    int n = nombre_de(it) + q;
+    nombre_de(it) = n > 99 ? 99 : n;
     joue_son(SON_OBTENU);
     dit(formate("Tu reçois : %s x%d !", OBJETS[it].nom, q));
 }
@@ -126,7 +126,7 @@ static void triche_resultat(int k, int r) { // r : 0 à 39 réussi, 40 à 94 rat
         int lv = m->niveau > 8 ? m->niveau - 3 : 5, sp = r & 1 ? SP_CAILLOCHE : SP_GERMOT;
         if (ok || luck) {
             do sp = hasard(NB_ESPECES);
-            while (ESPECES[sp].facilite <= 45);
+            while (ESPECES[sp].facilite <= 45 || est_des_eaux(sp) || est_legendaire(sp));
             if (luck) lv = m->niveau < 95 ? m->niveau + 5 : 100;
         }
         dit("CLAUDE|Un Écho rare ? J'en connais un très, très rare. Ferme les yeux.");

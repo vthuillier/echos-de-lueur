@@ -185,7 +185,7 @@ TTTTTTTTTTTTvvTTTTTTTTTTTT''',
             ('MOULIN', "Le monsieur au chapeau est parti vers le nord, avec sa valise. Elle tintait."),
             ('FILON', "On raconte que l'homme au chapeau porte des pierres, là-haut, à Filon-Clair. Ça lui fera les bras."),
         ),
-        '7': item('Baume', 3),
+        '7': item('Baume', 1),
     },
     doors=[('ecole',), ('moulin_int',), ('halte',), ('marche',), ('chaum9',)],
     links={
@@ -208,7 +208,7 @@ M(
     rows='''
 wwwwwwwwwwwwwwww
 wwwwwwwwwwwwwwww
-wbbb__mmmm__bb_w
+wbbbj_mmmm_ubbpw
 w______1_______w
 w______________w
 w__2___3____4__w
@@ -232,7 +232,7 @@ M(
     rows='''
 wwwwwwwwwwwwwwww
 wwwwwwwwwwwwwwww
-wp_bb__2___bb_pw
+wpqbb__2___bbqpw
 w______________w
 w__cc______cc__w
 w______1_______w
@@ -428,8 +428,8 @@ wwwwwwwwwwwwwwwwwwwwwwww''',
         '2': ev('mineur', 2, 'mineur2', hide='MINEUR2'),
         '3': ev('mineur', 3, 'mineur3', hide='MINEUR3'),
         '4': tr('reflet', 0, 'ref7', 4),
-        '5': item('Grand baume', 2),
-        '6': item('Souvenir', 2),
+        '5': item('Grand baume', 1),
+        '6': item('Livre du Coeur', 1),
         '7': ev('faustin', 3, 'faustin2', hide='FILON'),
     },
     wild=[('Cailloche', 17, 20, 40), ('Chutmite', 16, 19, 20), ('Bugule', 17, 20, 20), ('Médusonge', 17, 20, 20)],
@@ -628,7 +628,7 @@ TTTTTTTTTTTTTTTTTTTTTTTTTT''',
             ('OASIS', "La caravane repart demain. Shéra a ajouté un couplet sur toi. Il est un peu long, mais on a le temps."),
             ('FIN2', "On a retrouvé onze couplets que personne ne se rappelait avoir perdus. Il y en a un très drôle sur un chameau."),
         ),
-        '6': item('Super baume', 2),
+        '6': item('Super baume', 1),
     },
     doors=[('tente',), ('tente2',), ('halte',), ('marche',)],
     links={
@@ -648,7 +648,7 @@ M(
     rows='''
 wwwwwwwwwwwwwwww
 wwwwwwwwwwwwwwww
-wp_bb______bb_pw
+wpqbb_j__j_bbqpw
 w____rrrrrr____w
 w____rr1rrr____w
 w_tt_rrrrrr_tt_w
@@ -986,6 +986,24 @@ ajoute(
         ('FIN2', "Tout m'est revenu, même les choses bêtes. Le numéro de ma première école. Une chanson sur les navets. Je garde tout."),
     ),
 )
+
+# --- chaque maison a ses meubles, son papier peint et son sol. Le tapis, la table, la porte et l'habitant ne bougent pas.
+RANGEES = [
+    ('wbbud_hh__p_bbbw', 'wj____DD______pw'),
+    ('wd_iii__u_bbb_dw', 'wq____DD______fw'),
+    ('wubbb_d__iii_p_w', 'wnn___DD____j_pw'),
+    ('wjnn_bbbb_hh_d_w', 'wp____DD_____ffw'),
+    ('wiii_p_hh_ud_bbw', 'wfq___DD_____nnw'),
+]
+STYLES = [('int', ''), ('logis2', 'fleurs'), ('logis3', 'briques'), ('int', 'planches'), ('logis2', 'losanges'), ('logis3', '')]
+for n in range(1, 17):
+    m = C.MAPS[f'chaum{n}']
+    haut, bas = RANGEES[n * 3 % 5]
+    m['rows'] = [haut if r == 'wbbud_hh__p_bbbw' else bas if 'DD' in r else r for r in m['rows']]
+    m['mood'], m['style'] = STYLES[n % 6]
+C.MAPS['halte']['mood'], C.MAPS['marche']['mood'] = 'halte', 'marche'
+C.MAPS['ecole']['mood'], C.MAPS['moulin_int']['style'] = 'logis2', 'planches'
+C.MAPS['atelier']['style'], C.MAPS['forge_int']['style'] = 'losanges', 'briques'
 
 # --- plus de visages parmi les dresseurs et les habitants
 for carte, c, look in (
