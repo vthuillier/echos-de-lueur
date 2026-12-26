@@ -6,6 +6,7 @@
 .fvec lampe     ; place de la lanterne, puis 1 / portée au carré
 .fvec flamme    ; sa couleur
 .fvec sol       ; de la carte à l'image du sol : u = x * sol.x + sol.y, v = z * sol.z + sol.w
+.fvec matiere   ; échelle de la planche des matières, ou zéro pour le sol
 .fvec reglage   ; vivacité, opacité selon la lueur, opacité de base
 .fvec os[18]
 .constf k(0.5, 1.0, 0.00390625, 0.003921569)
@@ -17,6 +18,7 @@
 .in place       ; x, y, z en 256es de case
 .in normale     ; et numéro d'os
 .in peinture    ; et lueur
+.in trame       ; place dans la planche des matières
 .proc main
     mul r0, k.zzzz, place
     mov r0.w, k.yyyy
@@ -65,9 +67,11 @@
     mov r9, reglage
     mad r7.w, r6.wwww, r9.yyyy, r9.zzzz
     mov couleur, r7
-    ; image du sol
+    ; image du sol, ou matière
     mul r10.xy, sol.xz, r1.xz
     add r10.xy, sol.yw, r10.xy
+    mul r11.xy, matiere.xy, trame.xy
+    add r10.xy, r11.xy, r10.xy
     mov image, r10.xyyy
     end
 .end

@@ -32,7 +32,7 @@ BANNERTOOL = OUTILS / "3ds/cia/bannertool/bannertool"
 BANNERTOOL_SOURCE = (
     "https://github.com/carstene1ns/3ds-bannertool/releases/download/1.2.3/bannertool-1.2.3.tar.gz"
 )
-VERSION_CIA = "1040"  # 1.1.0 ; à augmenter à chaque version installée
+VERSION_CIA = "1056"  # 1.2.0 ; à augmenter à chaque version installée
 GBAFIX_SOURCE = "https://raw.githubusercontent.com/devkitPro/gba-tools/master/src/gbafix.c"
 
 ESSAI = "--test" in sys.argv
@@ -133,6 +133,9 @@ def construit_3ds():
             t=build/romfs/$(basename $f .png).t3x
             [ $t -nt $f ] || echo $f $t
         done | xargs -r -P 4 -n 2 sh -c 'tex3ds -f etc1 -m box -q medium -o $1 $0'
+        for i in 0 1; do
+            [ build/romfs/matiere$i.t3x -nt build/3d/matiere$i.png ] || tex3ds -f rgb565 -m box -o build/romfs/matiere$i.t3x build/3d/matiere$i.png
+        done
         {gcc} -c -o {nom}-jeu.o {SRC}/main.c & jeu=$!
         {gcc} -Wall -Wextra -Ibuild -c -o {nom}-console.o src/plateforme/n3ds.c
         {gcc} -Wall -Wextra -Ibuild -c -o {nom}-scene.o src/plateforme/scene3d.c

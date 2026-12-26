@@ -1,7 +1,8 @@
 """Fabrique des volumes : sphères, tubes, boîtes, formes gonflées. Une unité vaut une case de la carte.
 
 x va vers l'est, y vers le haut, z vers le sud (vers nous). Un sommet porte une couleur, une « lueur » (1 : il éclaire
-la nuit) et un os (la partie du corps qui le fait bouger).
+la nuit) et un os (la partie du corps qui le fait bouger). mat est le nom d'une matière (tools/matieres.py) ; uv, la
+place de chaque sommet dans celle-ci, en bandes. Sans uv, elle est déduite de la forme.
 """
 
 import numpy as np
@@ -9,14 +10,20 @@ from scipy import ndimage, sparse
 from scipy.sparse.linalg import spsolve
 from scipy.spatial import Delaunay, QhullError
 
+from matieres import etendue, rang
+
+FIL = {'bois', 'ecorce', 'cheveux', 'veines', 'liege'}  # leur fil court le long de u : dans le sens de la longueur
+
 
 class Volume:
+    par_couleur = {}  # la matière que prend une couleur quand on n'en donne pas
+
     def __init__(s):
-        s.p, s.n, s.c, s.o, s.f = [], [], [], [], []
-        s.fin = []  # pour chaque groupe de triangles : 1 s'il est posé sur une surface, donc sans contour
+        s.p, s.n, s.c, s.o, s.f, s.t = [], [], [], [], [], []
+        s.fin = []  # pour chaque groupe de triangles : 1 s'il est posé sur une surface, donc sans contour ; 2 s'il ne fait que du contour
         s.nb = 0
 
-    def pose(s, p, f, couleur, n=None, os=0, lueur=0, ombre=0.0, fin=0):
+    def pose(s, p, f, couleur, n=None, os=0, lueur=0, ombre=0.0, fin=0, mat=None, uv=None):
         """p : sommets, f : triangles (sens direct vu du dehors). Sans normales, elles sont lissées."""
         p, f = np.asarray(p, float), np.asarray(f, int).reshape(-1, 3)
         if n is None:
@@ -28,21 +35,52 @@ class Volume:
             t = (h - h.min()) / max(1e-6, np.ptp(h))
             c[:, :3] *= (1 - ombre * (1 - t))[:, None]
         c[:, 3] = lueur * 255
+        mat = s.matiere(mat, couleur, lueur)
+        t = np.zeros((len(p), 2))
+        t[:, 1] = 1024
+        if mat != 'neutre':
+            uv = p[:, :2] / etendue(mat) if uv is None else np.asarray(uv, float)
+            t[:, 0], t[:, 1] = uv[:, 0] - np.floor(uv[:, 0].min()), rang(mat, uv[:, 1])
+        s.t.append(t)
         s.p.append(p), s.n.append(n), s.c.append(c), s.o.append(np.full(len(p), os)), s.f.append(f + s.nb)
         s.fin.append(fin)
         s.nb += len(p)
         return s
 
+    def matiere(s, mat, couleur, lueur=0):
+        if mat or lueur:
+            return mat or 'neutre'
+        return s.par_couleur.get(tuple(map(int, couleur)), 'neutre') if len(np.shape(couleur)) == 1 else 'neutre'
+
+    def autour(s, P, N, F, seg, u, v, c, mat, **o):
+        """Pose une surface enroulée : seg sommets par anneau, u de 0 à un entier autour, v par anneau. On la recoud."""
+        P, F = np.asarray(P, float), np.asarray(F, int)
+        uv = np.stack([np.tile(np.arange(seg) / seg * u, len(v)), np.repeat(v, seg)], 1)
+        if mat in FIL:  # u et v sont échangés, et v va et revient : pas de couture
+            return s.pose(P, F, c, N, mat=mat, uv=uv[:, ::-1], **o)
+        a = uv[F, 0]
+        loin = (a.max(1) - a.min(1) > u / 2)[:, None] & (a < u / 2)
+        if u and loin.any():
+            if N is None:
+                N = normales(P, F)
+            i = np.unique(F[loin])
+            place = np.arange(len(P))
+            place[i] = len(P) + np.arange(len(i))
+            F = np.where(loin, place[F], F)
+            P, N, uv = np.concatenate([P, P[i]]), np.concatenate([N, N[i]]), np.concatenate([uv, uv[i] + (u, 0)])
+        return s.pose(P, F, c, N, mat=mat, uv=uv, **o)
+
     def ajoute(s, v, dx=0, dy=0, dz=0, k=1.0):
         for p, n, c, o in zip(v.p, v.n, v.c, v.o):
             s.p.append(p * k + (dx, dy, dz)), s.n.append(n), s.c.append(c), s.o.append(o)
         s.f += [f + s.nb for f in v.f]
+        s.t += v.t
         s.fin += v.fin
         s.nb += v.nb
         return s
 
     # ---- formes
-    def sphere(s, x, y, z, rx, ry=None, rz=None, c=(255, 255, 255), rot=0, seg=12, tour=8, **o):
+    def sphere(s, x, y, z, rx, ry=None, rz=None, c=(255, 255, 255), rot=0, seg=12, tour=8, mat=None, **o):
         ry, rz = ry or rx, rz or rx
         P, F = [], []
         for j in range(tour + 1):
@@ -62,9 +100,16 @@ class Volume:
         N /= np.linalg.norm(N, axis=1)[:, None]
         R = tourne_z(rot)
         # deux anneaux de pôle confondus : sans conséquence
-        return s.pose(P * (rx, ry, rz) @ R.T + (x, y, z), F, c, N @ R.T, **o)
+        mat = s.matiere(mat, c, o.get('lueur'))
+        P = P * (rx, ry, rz) @ R.T + (x, y, z)
+        if mat == 'neutre':
+            return s.pose(P, F, c, N @ R.T, **o)
+        u, v = tours(mat, np.pi * (rx + rz), seg), np.pi * ry / etendue(mat)[mat not in FIL]
+        if mat not in FIL:  # la matière se retourne juste sur un anneau
+            v = tour / max(1, round(tour / v))
+        return s.autour(P, N @ R.T, F, seg, u, np.arange(tour + 1) / tour * v, c, mat, **o)
 
-    def tube(s, pts, r0, r1, c, seg=8, bouts=(0.0, 0.5, 0.87), **o):
+    def tube(s, pts, r0, r1, c, seg=8, bouts=(0.0, 0.5, 0.87), mat=None, **o):
         """Un tube arrondi aux deux bouts, qui suit des points et change d'épaisseur. bouts : (0,) pour des bouts plats."""
         pts = np.asarray(pts, float)
         n = len(pts) - 1
@@ -99,7 +144,15 @@ class Volume:
             for k in range(seg):
                 a, b = j * seg + k, j * seg + (k + 1) % seg
                 F += [(a, b, b + seg), (a, b + seg, a + seg)]
-        return s.pose(P, F, c, **o)
+        mat = s.matiere(mat, c, o.get('lueur'))
+        if mat == 'neutre':
+            return s.pose(P, F, c, **o)
+        pas = np.linalg.norm(np.diff(axes, axis=0), axis=1) + np.abs(np.diff(rayons)) * (not rond)
+        v = [0.0]
+        for d in pas / etendue(mat)[mat not in FIL]:
+            w = v[-1] + (d if mat in FIL else min(d, 1))
+            v.append(np.floor(w) if mat not in FIL and np.floor(w) > np.floor(v[-1]) else w)
+        return s.autour(P, None, F, seg, tours(mat, 2 * np.pi * max(r0, r1), seg), v, c, mat, **o)
 
     def boite(s, x0, y0, z0, x1, y1, z1, c, **o):
         q = [(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1), (x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0)]
@@ -107,18 +160,59 @@ class Volume:
             s.face([q[i] for i in a], c, **o)
         return s
 
-    def face(s, pts, c, **o):
-        """Un polygone plat, sens direct vu du dehors."""
+    def face(s, pts, c, mat=None, uv=None, gros=1, **o):
+        """Un polygone plat, sens direct vu du dehors. gros : une matière plus grande, donc moins de découpes."""
         pts = np.asarray(pts, float)
         n = np.cross(pts[1] - pts[0], pts[2] - pts[0])
-        n = np.tile(n / (np.linalg.norm(n) + 1e-9), (len(pts), 1))
-        return s.pose(pts, [(0, i, i + 1) for i in range(1, len(pts) - 1)], c, n, **o)
+        n = n / (np.linalg.norm(n) + 1e-9)
+        eventail = lambda q: [(0, i, i + 1) for i in range(1, len(q) - 1)]
+        mat = s.matiere(mat, c, o.get('lueur'))
+        if mat == 'neutre' or uv is not None:
+            return s.pose(pts, eventail(pts), c, np.tile(n, (len(pts), 1)), mat=mat, uv=uv, **o)
+        if mat in FIL:  # le long du plus grand côté
+            d = np.roll(pts, -1, 0) - pts
+            u = d[np.linalg.norm(d, axis=1).argmax()]
+        else:  # couchée, quelle que soit la pente
+            u = np.array((n[2], 0, -n[0])) if abs(n[1]) < 0.95 else np.array((1.0, 0, 0))
+        u = u / (np.linalg.norm(u) + 1e-9)
+        uv = np.stack([pts @ u, pts @ np.cross(u, n)], 1) / etendue(mat) / gros
+        for q, t in bandes(pts, uv):
+            s.pose(q, eventail(q), c, np.tile(n, (len(q), 1)), mat=mat, uv=t, **o)
+        return s
 
     def tableaux(s):
-        """Sommets, normales, couleurs, os, triangles, et combien de ceux-ci, au début, ont un contour."""
-        f = [x for x, d in zip(s.f, s.fin) if not d] + [x for x, d in zip(s.f, s.fin) if d]
-        epais = sum(len(x) for x, d in zip(s.f, s.fin) if not d)
-        return (*(np.concatenate(x) for x in (s.p, s.n, s.c, s.o, f)), epais)
+        """Sommets, normales, couleurs, os, matières, triangles, combien de ceux-ci, au début, ont un contour, et combien n'ont que lui."""
+        g = [[x for x, d in zip(s.f, s.fin) if d == k] for k in (2, 0, 1)]
+        seuls, deux = (sum(map(len, x)) for x in g[:2])
+        f, epais = g[0] + g[1] + g[2], seuls + deux
+        return (*(np.concatenate(x) for x in (s.p, s.n, s.c, s.o, s.t, f)), epais, seuls)
+
+
+def tours(mat, perimetre, seg):
+    """Combien de fois une matière fait le tour : un entier, ou un nombre pair d'allers et retours pour un fil."""
+    if mat not in FIL:
+        return max(1, round(perimetre / etendue(mat)[0]))
+    k = perimetre / etendue(mat)[1]
+    return min((n for n in range(2, max(3, seg // 2 + 1), 2)), key=lambda n: abs(n - k) + 0.6 * (seg % n > 0))
+
+
+def bandes(p, uv):
+    """Coupe un polygone convexe là où sa matière se retourne."""
+    uv = uv - (np.floor(uv[:, 0].min()), 0)
+    q = np.c_[p, uv]
+    for k in range(int(np.floor(uv[:, 1].min() + 1e-6)), int(np.ceil(uv[:, 1].max() - 1e-6))):
+        r = q
+        for bas, s in ((k, 1), (k + 1, -1)):
+            t = []
+            for a, b in zip(r, np.roll(r, -1, 0)):
+                da, db = (a[4] - bas) * s, (b[4] - bas) * s
+                if da >= 0:
+                    t.append(a)
+                if da * db < 0:
+                    t.append(a + (b - a) * da / (da - db))
+            r = np.array(t).reshape(-1, 5)
+        if len(r) > 2:
+            yield r[:, :3], r[:, 3:]
 
 
 def tourne_z(degres):

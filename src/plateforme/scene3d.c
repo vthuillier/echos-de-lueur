@@ -17,10 +17,11 @@ typedef struct {
     s16 x, y, z, rien;
     s8 nx, ny, nz, os;
     u8 r, v, b, lueur;
+    s16 mu, mv; // place dans la planche des matières ; zéro : rien
 } Sommet3;
 
 typedef struct {
-    u32 sommets, nb_sommets, indices, nb_indices, nb_contour;
+    u32 sommets, nb_sommets, indices, nb_indices, nb_contour, peints; // peints : rang du premier indice à peindre ; avant, il n'y a que du contour
 } Modele;
 
 enum { SOL, DECOR, VITRES, EAU };
@@ -28,7 +29,7 @@ enum { SOL, DECOR, VITRES, EAU };
 typedef struct {
     Modele m;
     s16 min[3], max[3];
-    u32 genre, peints; // rang du premier indice à peindre : avant, il n'y a que du contour
+    u32 genre;
 } Morceau;
 
 typedef struct {
@@ -75,9 +76,10 @@ static struct {
 } casiers[NB_CASIERS];
 
 static shaderProgram_s programme;
-static int u_projection, u_soleil, u_teinte, u_eclat, u_lampe, u_flamme, u_sol, u_reglage, u_os;
+static int u_projection, u_soleil, u_teinte, u_eclat, u_lampe, u_flamme, u_sol, u_matiere, u_reglage, u_os;
 static C3D_AttrInfo attributs;
 static C3D_Tex tex_rampe;
+static C3D_Tex planches[2]; // les matières : celles du décor et des gens, puis celles des Échos (tools/matieres.py)
 static u8 *formes; // disque de lumière, point d'exclamation
 static Modele disque, exclamation;
 
@@ -157,6 +159,19 @@ static void oublie(Lieu *l) {
     l->numero = -1;
 }
 
+static bool lit_image(const char *nom, C3D_Tex *t, GPU_TEXTURE_WRAP_PARAM largeur) {
+    FILE *f = fopen(nom, "rb");
+    if (!f) return false;
+    Tex3DS_Texture q = Tex3DS_TextureImportStdio(f, t, 0, false);
+    fclose(f);
+    if (!q) return false;
+    Tex3DS_TextureFree(q);
+    C3D_TexSetFilter(t, GPU_LINEAR, GPU_LINEAR);
+    C3D_TexSetFilterMipmap(t, GPU_LINEAR);
+    C3D_TexSetWrap(t, largeur, GPU_CLAMP_TO_EDGE);
+    return true;
+}
+
 static bool ouvre(Lieu *l, int numero) {
     if (l->numero == numero) return l->e;
     oublie(l);
@@ -168,18 +183,7 @@ static bool ouvre(Lieu *l, int numero) {
     l->morceaux = (Morceau *)(l->e + 1);
     l->lumieres = (Lumiere *)(l->morceaux + l->e->nb_morceaux);
     snprintf(nom, sizeof nom, "romfs:/sol%d.t3x", numero);
-    FILE *f = fopen(nom, "rb");
-    if (f) {
-        Tex3DS_Texture t = Tex3DS_TextureImportStdio(f, &l->sol, 0, false);
-        if (t) {
-            Tex3DS_TextureFree(t);
-            C3D_TexSetFilter(&l->sol, GPU_LINEAR, GPU_LINEAR);
-            C3D_TexSetFilterMipmap(&l->sol, GPU_LINEAR);
-            C3D_TexSetWrap(&l->sol, GPU_CLAMP_TO_EDGE, GPU_CLAMP_TO_EDGE);
-            l->a_sol = true;
-        }
-        fclose(f);
-    }
+    l->a_sol = lit_image(nom, &l->sol, GPU_CLAMP_TO_EDGE);
     peint_eau(l);
     return true;
 }
@@ -239,7 +243,7 @@ static int casier(int echo, const u16 *de, const u16 *vers) {
     Modele m = {0};
     for (int i = 0; i < np; i++) {
         const Modele *q = &fiche_echos[p[i]];
-        m.nb_sommets += q->nb_sommets, m.nb_indices += q->nb_indices, m.nb_contour += q->nb_contour;
+        m.nb_sommets += q->nb_sommets, m.nb_indices += q->nb_indices, m.nb_contour += q->nb_contour, m.peints += q->peints;
     }
     m.indices = m.nb_sommets * sizeof(Sommet3);
     u32 n = m.indices + m.nb_indices * 2;
@@ -251,18 +255,19 @@ static int casier(int echo, const u16 *de, const u16 *vers) {
     }
     casiers[vieux].echo = -1; // tant que la lecture n'est pas finie
     u8 *d = casiers[vieux].donnees;
-    u16 *contour = (u16 *)(d + m.indices), *reste = contour + m.nb_contour;
+    u16 *ou[3] = {(u16 *)(d + m.indices)}; // ceux qui n'ont qu'un contour, ceux qui ont les deux, ceux qu'on peint
+    ou[1] = ou[0] + m.peints, ou[2] = ou[0] + m.nb_contour;
     u32 base = 0;
-    for (int i = 0; i < np; i++) { // les triangles à contour de tous les morceaux d'abord
+    for (int i = 0; i < np; i++) { // les triangles de même sorte de tous les morceaux se suivent
         const Modele *q = &fiche_echos[p[i]];
         fseek(fichier_echos, q->sommets, SEEK_SET);
         if (fread(d + base * sizeof(Sommet3), sizeof(Sommet3), q->nb_sommets, fichier_echos) != q->nb_sommets) return -1;
         fseek(fichier_echos, q->indices, SEEK_SET);
-        u32 fins = q->nb_indices - q->nb_contour;
-        if (fread(contour, 2, q->nb_contour, fichier_echos) != q->nb_contour || fread(reste, 2, fins, fichier_echos) != fins)
-            return -1;
-        for (u32 k = 0; k < q->nb_contour; k++) *contour++ += base;
-        for (u32 k = 0; k < fins; k++) *reste++ += base;
+        const u32 combien[3] = {q->peints, q->nb_contour - q->peints, q->nb_indices - q->nb_contour};
+        for (int s = 0; s < 3; s++) {
+            if (fread(ou[s], 2, combien[s], fichier_echos) != combien[s]) return -1;
+            for (u32 k = 0; k < combien[s]; k++) *ou[s]++ += base;
+        }
         base += q->nb_sommets;
     }
     if (vers) colore(d, &m, de, vers);
@@ -284,11 +289,11 @@ static bool fabrique_formes(void) {
     Sommet3 *s = (Sommet3 *)formes;
     u16 *f = (u16 *)(formes + 2048);
     int n = 0, k = 0;
-    s[n++] = (Sommet3){0, 0, 0, 0, 0, 127, 0, 0, 255, 255, 255, 255};
+    s[n++] = (Sommet3){0, 0, 0, 0, 0, 127, 0, 0, 255, 255, 255, 255, 0, 0};
     for (int a = 0; a < 2; a++)
         for (int i = 0; i < SEG; i++) {
             float t = i * 2 * M_PI / SEG, r = a ? 256 : 140;
-            s[n++] = (Sommet3){cosf(t) * r, 0, sinf(t) * r, 0, 0, 127, 0, 0, 255, 255, 255, a ? 0 : 110};
+            s[n++] = (Sommet3){cosf(t) * r, 0, sinf(t) * r, 0, 0, 127, 0, 0, 255, 255, 255, a ? 0 : 110, 0, 0};
         }
     for (int i = 0; i < SEG; i++) {
         int j = (i + 1) % SEG;
@@ -296,7 +301,7 @@ static bool fabrique_formes(void) {
         memcpy(f + k, q, sizeof q);
         k += 9;
     }
-    disque = (Modele){0, n, 2048, k, 0};
+    disque = (Modele){0, n, 2048, k, 0, 0};
     int k0 = k, n0 = n;
     static const s16 Y[4][3] = {{70, 190, 34}, {0, 46, 26}}; // bas, haut, demi-largeur
     for (int b = 0; b < 2; b++)
@@ -308,7 +313,7 @@ static bool fabrique_formes(void) {
                 p[(axe + 1) % 3] = u * sens;
                 p[(axe + 2) % 3] = v;
                 int large = p[1] < 0 && !b ? Y[b][2] * 5 / 8 : Y[b][2];
-                Sommet3 q = {p[0] * large, p[1] > 0 ? Y[b][1] : Y[b][0], p[2] * large, 0, 0, 0, 0, 0, 240, 70, 60, 255};
+                Sommet3 q = {p[0] * large, p[1] > 0 ? Y[b][1] : Y[b][0], p[2] * large, 0, 0, 0, 0, 0, 240, 70, 60, 255, 0, 0};
                 *(&q.nx + axe) = sens * 127;
                 s[n++] = q;
             }
@@ -316,7 +321,7 @@ static bool fabrique_formes(void) {
             memcpy(f + k, q, sizeof q);
             k += 6;
         }
-    exclamation = (Modele){n0 * sizeof(Sommet3), n - n0, 2048 + k0 * 2, k - k0, k - k0};
+    exclamation = (Modele){n0 * sizeof(Sommet3), n - n0, 2048 + k0 * 2, k - k0, k - k0, 0};
     GSPGPU_FlushDataCache(formes, 4096);
     return n * sizeof(Sommet3) <= 2048 && k * 2 <= 2048;
 }
@@ -346,12 +351,18 @@ bool scene3d_init(void) {
     u_lampe = shaderInstanceGetUniformLocation(v, "lampe");
     u_flamme = shaderInstanceGetUniformLocation(v, "flamme");
     u_sol = shaderInstanceGetUniformLocation(v, "sol");
+    u_matiere = shaderInstanceGetUniformLocation(v, "matiere");
     u_reglage = shaderInstanceGetUniformLocation(v, "reglage");
     u_os = shaderInstanceGetUniformLocation(v, "os");
     AttrInfo_Init(&attributs);
     AttrInfo_AddLoader(&attributs, 0, GPU_SHORT, 4);
     AttrInfo_AddLoader(&attributs, 1, GPU_BYTE, 4);
     AttrInfo_AddLoader(&attributs, 2, GPU_UNSIGNED_BYTE, 4);
+    AttrInfo_AddLoader(&attributs, 3, GPU_SHORT, 2);
+    for (int i = 0; i < 2; i++) {
+        if (!lit_image(i ? "romfs:/matiere1.t3x" : "romfs:/matiere0.t3x", &planches[i], GPU_REPEAT)) return false;
+        planches[i].maxLevel = 3; // plus petites, les bandes se mélangeraient
+    }
 
     // la rampe : de l'ombre bleutée à la pleine lumière, presque sans dégradé
     if (!C3D_TexInit(&tex_rampe, 64, 8, GPU_RGBA8)) return false;
@@ -525,15 +536,30 @@ static void faces_de(const u8 *base, const Modele *m, u32 debut, u32 n) {
     scene3d_triangles += n / 3;
     C3D_BufInfo *b = C3D_GetBufInfo();
     BufInfo_Init(b);
-    BufInfo_Add(b, base + m->sommets, sizeof(Sommet3), 3, 0x210);
+    BufInfo_Add(b, base + m->sommets, sizeof(Sommet3), 4, 0x3210);
     C3D_DrawElements(GPU_TRIANGLES, n, C3D_UNSIGNED_SHORT, base + m->indices + debut * 2);
 }
 
 static void faces(const u8 *base, const Modele *m, u32 n) { faces_de(base, m, 0, n); }
 
 enum { PEINT, CONTOUR, HALO, OMBRE };
+static int facon, planche = -1;
+
+static void trame(void) { // la matière éclaire ou assombrit la couleur : son gris moyen ne change rien
+    bool oui = facon == PEINT && planche >= 0;
+    C3D_TexEnv *e = C3D_GetTexEnv(1);
+    C3D_TexEnvInit(e);
+    uni(u_matiere, oui ? 1 / 2048.f : 0, oui ? 1 / 16384.f : 0, 0, 0);
+    if (!oui) return;
+    C3D_TexBind(1, &planches[planche]);
+    C3D_TexEnvSrc(e, C3D_RGB, GPU_PREVIOUS, GPU_TEXTURE1, 0);
+    C3D_TexEnvFunc(e, C3D_RGB, GPU_MODULATE);
+    C3D_TexEnvScale(e, C3D_RGB, GPU_TEVSCALE_2);
+}
 
 static void maniere(int m) {
+    facon = m;
+    trame();
     uni(u_soleil, -.42f, .74f, .52f, m == CONTOUR ? .0016f : 0);
     uni(u_reglage, m == CONTOUR ? .24f : 1, m >= HALO, m < HALO, 0);
     C3D_CullFace(m == CONTOUR ? GPU_CULL_FRONT_CCW : m >= HALO ? GPU_CULL_NONE : GPU_CULL_BACK_CCW);
@@ -558,6 +584,8 @@ static void couleur_unie(float r, float v, float b) {
 }
 
 static void encre(GPU_TEVSRC source, C3D_Tex *t, int unite) {
+    planche = -1;
+    trame();
     C3D_TexEnv *e = C3D_GetTexEnv(0);
     C3D_TexEnvInit(e);
     if (t) {
@@ -568,9 +596,15 @@ static void encre(GPU_TEVSRC source, C3D_Tex *t, int unite) {
         C3D_TexEnvSrc(e, C3D_Both, GPU_PRIMARY_COLOR, 0, 0);
 }
 
+static void matieres(int n) { // les deux tons de la lumière, et une planche : 0 décor et gens, 1 Échos
+    encre(GPU_TEXTURE0, &tex_rampe, 0);
+    planche = n;
+    trame();
+}
+
 static void peau(const u8 *base, const Modele *m) { // faces, puis contour, avec les mêmes os
     maniere(PEINT);
-    faces(base, m, m->nb_indices);
+    faces_de(base, m, m->peints, m->nb_indices - m->peints);
     maniere(CONTOUR);
     faces(base, m, m->nb_contour);
 }
@@ -615,10 +649,10 @@ static void dessine_lieu(const Lieu *l) {
 
     const u8 *base = (u8 *)l->e;
     maniere(PEINT);
-    encre(GPU_TEXTURE0, &tex_rampe, 0);
+    matieres(0);
     for (int i = 0; i < l->e->nb_morceaux; i++)
         if (vu[i] && l->morceaux[i].genre == DECOR)
-            faces_de(base, &l->morceaux[i].m, l->morceaux[i].peints, l->morceaux[i].m.nb_indices - l->morceaux[i].peints);
+            faces_de(base, &l->morceaux[i].m, l->morceaux[i].m.peints, l->morceaux[i].m.nb_indices - l->morceaux[i].m.peints);
     // les vitres : ciel le jour, lampe la nuit
     couleur_unie(.62f * teinte[0] * (1 - nuit) + nuit, .87f * teinte[1] * (1 - nuit) + .84f * nuit,
                  teinte[2] * (1 - nuit) + .42f * nuit);
@@ -671,7 +705,9 @@ static void dessine_acteur(const Acteur *a) {
         Mtx_Translate(&m, x, 0, z, true);
         Mtx_Scale(&m, .85f * (1 - s), .85f * (1 + s), .85f);
         os(0, &m);
+        matieres(1);
         peau(casiers[c].donnees, &casiers[c].m);
+        matieres(0);
         return;
     }
     if (a->apparence >= nb_gens - 9) return; // après : le matériel de pêche
@@ -765,11 +801,11 @@ static void prepare_la_peche(void) { // le bout de la canne, le bouchon et la co
         float px = b.x + (d.x - b.x) * v, pz = b.z + (d.z - b.z) * v;
         for (int k = 0; k < 2; k++) {
             int e = k ? 1 : -1;
-            s[i * 2 + k] = (Sommet3){(px + e * ux) * 256, (py + e * L * .6f) * 256, (pz + e * uz) * 256, 0, 0, 127, 0, 0, 250, 244, 226, 255};
+            s[i * 2 + k] = (Sommet3){(px + e * ux) * 256, (py + e * L * .6f) * 256, (pz + e * uz) * 256, 0, 0, 127, 0, 0, 250, 244, 226, 255, 0, 0};
         }
     }
     GSPGPU_FlushDataCache(s, 2 * (SEG_FIL + 1) * sizeof(Sommet3));
-    modele_fil = (Modele){jeu * 2 * (SEG_FIL + 1) * sizeof(Sommet3), 2 * (SEG_FIL + 1), 4 * (SEG_FIL + 1) * sizeof(Sommet3), SEG_FIL * 6, 0};
+    modele_fil = (Modele){jeu * 2 * (SEG_FIL + 1) * sizeof(Sommet3), 2 * (SEG_FIL + 1), 4 * (SEG_FIL + 1) * sizeof(Sommet3), SEG_FIL * 6, 0, 0};
 }
 
 static void place(float x, float y, float z, float t, float tour) {
@@ -785,7 +821,7 @@ static void dessine_la_peche(void) {
     const Peche *q = &scene.peche;
     if (!q->active || !peche.fil) return;
     float X = scene.acteurs[0].px / 16.f + .5f, Z = scene.acteurs[0].py / 16.f + .6f, x = q->x / 16.f, z = q->y / 16.f;
-    encre(GPU_TEXTURE0, &tex_rampe, 0);
+    matieres(0);
     eclaire();
     if (q->saut) { // la prise sort de l'eau et vole vers le héros
         float t = (q->saut - 1) / 30.f, x1 = X + sinf(angles[0]) * .5f, z1 = Z + cosf(angles[0]) * .5f;
@@ -793,7 +829,7 @@ static void dessine_la_peche(void) {
         place(x + (x1 - x) * t, y, z + (z1 - z) * t, q->prise >= 0 ? .7f : 1.1f, t * 2 * M_PI);
         if (q->prise >= 0) {
             int c = casier(q->prise, 0, 0);
-            if (c >= 0) peau(casiers[c].donnees, &casiers[c].m);
+            if (c >= 0) matieres(1), peau(casiers[c].donnees, &casiers[c].m);
         } else if (q->prise >= -3)
             peau(gens, materiel(P_BOTTE - 1 - q->prise));
         return;
@@ -887,7 +923,7 @@ static void ombres_et_halos_du_monde(void) {
 
 // Fond tout ce qui suit dans une couleur unie. force : de 0 à 1.
 static void eclaircit(u16 c, float force) {
-    C3D_TexEnv *e = C3D_GetTexEnv(1);
+    C3D_TexEnv *e = C3D_GetTexEnv(2);
     C3D_TexEnvInit(e);
     if (force <= 0) return;
     C3D_TexEnvColor(e, (c & 31) * 255 / 31 | (c >> 5 & 31) * 255 / 31 << 8 | (c >> 10 & 31) * 255 / 31 << 16 | (u32)(force * 255) << 24);
@@ -949,7 +985,7 @@ static void dessine_combattants(void) {
             Mtx_RotateX(&m, bond * .3f - sinf(choc * M_PI) * .34f, true);
             Mtx_RotateZ(&m, chute * 1.35f, true);
             Mtx_Scale(&m, taille * (1 - souffle), taille * (1 + souffle), taille * (1 - souffle));
-            encre(GPU_TEXTURE0, &tex_rampe, 0);
+            matieres(1);
             eclaire();
             os(0, &m);
             if (c->blanc)
@@ -1002,7 +1038,7 @@ void scene3d_portrait(int n, float grand, float ecart) {
     Mtx_RotateY(&m, (s->miroir ? -.3f : .3f) + sinf(t * .8f) * .42f, true);
     Mtx_Scale(&m, 1 - souffle, 1 + souffle, 1 - souffle);
     os(0, &m);
-    encre(GPU_TEXTURE0, &tex_rampe, 0);
+    matieres(1);
     eclaircit(c->lumiere, c->blanc / 16.f);
     peau(casiers[q].donnees, &casiers[q].m);
     eclaircit(0, 0);
@@ -1041,7 +1077,7 @@ void scene3d_dessine(float ecart) {
         tourne_les_acteurs();
         dessine_lieu(&monde);
         uni(u_flamme, f[0], f[1], f[2], 0);
-        encre(GPU_TEXTURE0, &tex_rampe, 0);
+        matieres(0);
         for (int i = 0; i < scene.nb_acteurs; i++) {
             eclaire();
             dessine_acteur(&scene.acteurs[i]);
